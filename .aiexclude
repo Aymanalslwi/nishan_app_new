@@ -1,0 +1,22 @@
+# Exclude large environment directories
+backend/venv/
+backend/.venv/
+
+# Exclude Flutter build and tool directories
+frontend/build/
+frontend/.dart_tool/
+frontend/android/.gradle/
+frontend/android/app/build/
+
+# Exclude IDE settings and git
+.idea/
+.vscode/
+.git/
+
+# Exclude databases and logs
+*.db
+*.sqlite3
+*.log
+backend/db.sqlite3
+backend/db.sqlite3.bak
+backend/logs/

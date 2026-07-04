@@ -1,0 +1,187 @@
+import 'dart:io';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
+import 'dart:math';
+import 'vpn_checker.dart';
+import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+
+class AdHelper {
+  // Test IDs
+  static String get interstitialAdUnitId {
+    if (Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/1033173712';
+    } else if (Platform.isIOS) {
+      return 'ca-app-pub-3940256099942544/4411468910';
+    } else {
+      throw UnsupportedError('Unsupported platform');
+    }
+  }
+
+  static String get rewardedAdUnitId {
+    if (Platform.isAndroid) {
+      return 'ca-app-pub-3940256099942544/5224354917';
+    } else if (Platform.isIOS) {
+      return 'ca-app-pub-3940256099942544/1712485313';
+    } else {
+      throw UnsupportedError('Unsupported platform');
+    }
+  }
+
+  static InterstitialAd? _interstitialAd;
+  static bool _isInterstitialAdLoading = false;
+  static DateTime _lastAdShownTime = DateTime.now();
+  static int _activityCount = 0;
+
+  static RewardedAd? _rewardedAd;
+  static bool _isRewardedAdLoading = false;
+
+  /// Load Interstitial Ad
+  static void loadInterstitialAd() {
+    if (_isInterstitialAdLoading || _interstitialAd != null) return;
+    _isInterstitialAdLoading = true;
+
+    InterstitialAd.load(
+      adUnitId: interstitialAdUnitId,
+      request: const AdRequest(),
+      adLoadCallback: InterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _interstitialAd = ad;
+          _isInterstitialAdLoading = false;
+        },
+        onAdFailedToLoad: (err) {
+          _isInterstitialAdLoading = false;
+        },
+      ),
+    );
+  }
+
+  /// Show Interstitial Ad (Randomly based on probability 0.0 to 1.0)
+  /// e.g. probability = 0.5 means 50% chance to show
+  static void showRandomInterstitialAd({double probability = 0.5}) async {
+    final random = Random();
+    if (random.nextDouble() > probability) {
+      return; // Skip showing ad
+    }
+    
+    bool isVpn = await VpnChecker.isVpnActive();
+    if (isVpn) return; // Silent abort if VPN is active
+
+    if (_interstitialAd == null) {
+      loadInterstitialAd();
+      return;
+    }
+
+    _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _interstitialAd = null;
+        loadInterstitialAd(); // Reload for next time
+      },
+      onAdFailedToShowFullScreenContent: (ad, err) {
+        ad.dispose();
+        _interstitialAd = null;
+        loadInterstitialAd();
+      },
+    );
+
+    _interstitialAd!.show();
+    _lastAdShownTime = DateTime.now();
+    _activityCount = 0;
+  }
+
+  /// Records a user activity (like tab changes, navigation) and triggers interstitial ad if cooldown and activity requirements are met
+  static void recordActivityAndMaybeShow(BuildContext context) async {
+    _activityCount++;
+
+    // 1. Cooldown check: At least 120 seconds must pass since last ad display
+    final timePassed = DateTime.now().difference(_lastAdShownTime);
+    if (timePassed.inSeconds < 120) {
+      return;
+    }
+
+    // 2. Activity threshold: At least 3 navigation actions
+    if (_activityCount < 3) {
+      return;
+    }
+
+    // 3. Admin protection: Ads are disabled for admin users
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      if (authProvider.user?.isAdmin == true) return;
+    } catch (_) {}
+
+    // 4. Trigger showing of ad (resets cooldown & count on successful display)
+    if (_interstitialAd != null) {
+      showRandomInterstitialAd(probability: 1.0);
+    } else {
+      // Pre-load in the background if not cached yet
+      loadInterstitialAd();
+    }
+  }
+
+  /// Load Rewarded Ad
+  static void loadRewardedAd() {
+    if (_isRewardedAdLoading || _rewardedAd != null) return;
+    _isRewardedAdLoading = true;
+
+    RewardedAd.load(
+      adUnitId: rewardedAdUnitId,
+      request: const AdRequest(),
+      rewardedAdLoadCallback: RewardedAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedAd = ad;
+          _isRewardedAdLoading = false;
+        },
+        onAdFailedToLoad: (err) {
+          _isRewardedAdLoading = false;
+        },
+      ),
+    );
+  }
+
+  /// Show Rewarded Ad and trigger callback if rewarded
+  static void showRewardedAd(Function onRewardEarned, Function onAdFailedOrClosed, {Function? onAdNotReady, Function? onVpnDetected}) async {
+    bool isVpn = await VpnChecker.isVpnActive();
+    if (isVpn) {
+      if (onVpnDetected != null) {
+        onVpnDetected();
+      } else if (onAdNotReady != null) {
+        onAdNotReady();
+      } else {
+        onAdFailedOrClosed();
+      }
+      return;
+    }
+
+    if (_rewardedAd == null) {
+      // Ad is not ready yet
+      if (onAdNotReady != null) {
+        onAdNotReady();
+      } else {
+        onAdFailedOrClosed();
+      }
+      loadRewardedAd();
+      return;
+    }
+
+    _rewardedAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _rewardedAd = null;
+        loadRewardedAd(); // Reload for next time
+        onAdFailedOrClosed();
+      },
+      onAdFailedToShowFullScreenContent: (ad, err) {
+        ad.dispose();
+        _rewardedAd = null;
+        loadRewardedAd();
+        onAdFailedOrClosed();
+      },
+    );
+
+    _rewardedAd!.show(onUserEarnedReward: (AdWithoutView ad, RewardItem rewardItem) {
+      onRewardEarned();
+    });
+  }
+}

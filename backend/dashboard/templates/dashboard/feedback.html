@@ -1,0 +1,129 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}الشكاوي والذكاء الاصطناعي | Nishan Admin{% endblock %}
+
+{% block content %}
+<div x-data="{ showAISummary: false, replyOpen: false, replyUser: '' }" class="space-y-6">
+    <!-- Header -->
+    <div class="flex justify-between items-end">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-1">الشكاوي والذكاء الاصطناعي <i data-lucide="message-square-dashed" class="inline-block w-8 h-8 text-pink-500 ml-2"></i></h2>
+            <p class="text-slate-400 text-sm">تتبع رسائل الدعم الفني، وقم بتوليد خلاصة ذكية للمشاكل المتكررة.</p>
+        </div>
+        <div class="flex gap-3">
+            <button @click="showAISummary = !showAISummary" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-bold text-sm hover:opacity-90 transition-opacity flex items-center gap-2 shadow-lg shadow-pink-500/20">
+                <i data-lucide="sparkles" class="w-5 h-5"></i>
+                توليد خلاصة بالذكاء الاصطناعي
+            </button>
+        </div>
+    </div>
+
+    <!-- AI Summary Panel -->
+    <div class="glass-panel p-6 rounded-2xl border border-pink-500/30 relative overflow-hidden" x-show="showAISummary" x-transition x-cloak>
+        <div class="absolute top-0 right-0 w-full h-1 bg-gradient-to-l from-pink-500 to-rose-500"></div>
+        <div class="flex justify-between items-start mb-4">
+            <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                <i data-lucide="bot" class="w-6 h-6 text-pink-400"></i>
+                تحليل الذكاء الاصطناعي لشكاوى ومقترحات العملاء 🤖
+            </h3>
+            <button @click="showAISummary = false" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="prose prose-invert max-w-none text-slate-300">
+            <p class="mb-3">تم تحليل عدد <strong>{{ ai_summary.total }}</strong> شكوى واقتراح من قاعدة البيانات. إليك الخلاصة الذكية للأداء الفعلي للتطبيق:</p>
+            <ul class="space-y-2 mt-2">
+                <li><strong class="text-pink-400">🔴 المشكلة الأكثر تكراراً:</strong> {{ ai_summary.main_issue }}</li>
+                <li><strong class="text-emerald-400">💡 الاقتراح الأبرز من المستخدمين:</strong> {{ ai_summary.top_suggestion }}</li>
+                <li><strong class="text-amber-400">🟢 مؤشر الرضا العام:</strong> {{ ai_summary.satisfaction }}</li>
+                <li><strong class="text-primary">📌 نسبة الرسائل العالقة:</strong> {{ ai_summary.unresolved }} رسالة غير محلولة.</li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Feedback List -->
+    <div class="glass-panel p-6 rounded-2xl shadow-xl border border-white/5">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-bold text-white">صندوق الوارد ({{ unresolved_count }} رسالة غير محلولة)</h3>
+            <select onchange="window.location.href='?type=' + this.value" class="bg-dark border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white outline-none cursor-pointer">
+                <option value="all" {% if filter_type == 'all' or not filter_type %}selected{% endif %}>الكل</option>
+                <option value="unresolved" {% if filter_type == 'unresolved' %}selected{% endif %}>غير محلولة</option>
+                <option value="complaint" {% if filter_type == 'complaint' %}selected{% endif %}>شكاوي فقط</option>
+                <option value="bug" {% if filter_type == 'bug' %}selected{% endif %}>مشاكل تقنية</option>
+                <option value="suggestion" {% if filter_type == 'suggestion' %}selected{% endif %}>اقتراحات</option>
+            </select>
+        </div>
+
+        <div class="space-y-4">
+            {% for feedback in feedbacks %}
+            <div class="bg-dark/50 p-4 rounded-xl border {% if feedback.is_resolved %}border-white/5 opacity-60{% else %}border-primary/30{% endif %} hover:border-primary/50 transition-colors">
+                <div class="flex justify-between items-start mb-2">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-tr from-purple-500 to-pink-500 flex items-center justify-center text-white font-bold">
+                            {{ feedback.user.username|make_list|first|upper }}
+                        </div>
+                        <div>
+                            <h4 class="text-white font-bold">{{ feedback.user.username }}</h4>
+                            <p class="text-xs text-slate-400">{{ feedback.created_at|date:"Y-m-d H:i" }}</p>
+                        </div>
+                    </div>
+                    <div>
+                        {% if feedback.type == 'Complaint' %}
+                            <span class="px-2.5 py-1 text-[10px] font-bold bg-pink-500/20 text-pink-400 rounded border border-pink-500/30">شكوى</span>
+                        {% elif feedback.type == 'Bug' %}
+                            <span class="px-2.5 py-1 text-[10px] font-bold bg-orange-500/20 text-orange-400 rounded border border-orange-500/30">مشكلة تقنية</span>
+                        {% else %}
+                            <span class="px-2.5 py-1 text-[10px] font-bold bg-emerald-500/20 text-emerald-400 rounded border border-emerald-500/30">اقتراح</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <p class="text-sm text-slate-300 mt-3 leading-relaxed bg-white/5 p-3 rounded-lg">{{ feedback.content }}</p>
+                
+                <div class="flex justify-end mt-4 gap-2">
+                    {% if not feedback.is_resolved %}
+                        <a href="{% url 'dashboard_feedback_resolve' feedback.id %}" class="px-3 py-1.5 text-xs bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-400 border border-emerald-500/30 rounded-lg transition-colors flex items-center gap-1">
+                            <i data-lucide="check" class="w-3 h-3"></i> تحديد كمحلولة
+                        </a>
+                    {% endif %}
+                    <button @click="replyUser = '{{ feedback.user.username }}'; replyOpen = true" class="px-3 py-1.5 text-xs bg-white/5 hover:bg-white/10 text-white rounded-lg transition-colors flex items-center gap-1">
+                        <i data-lucide="reply" class="w-3 h-3"></i> رد على المستخدم
+                    </button>
+                </div>
+            </div>
+            {% empty %}
+            <div class="py-12 text-center text-slate-500">
+                <i data-lucide="mail-check" class="w-12 h-12 mx-auto mb-3 opacity-50"></i>
+                <p>صندوق الوارد فارغ. لا توجد رسائل حالياً.</p>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Reply Modal -->
+    <div x-show="replyOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" x-cloak>
+        <div class="glass-panel w-full max-w-md p-6 rounded-2xl border border-white/10 shadow-2xl" @click.away="replyOpen = false">
+            <div class="flex justify-between items-center mb-6 border-b border-white/10 pb-3">
+                <h3 class="text-xl font-bold text-white flex items-center gap-2">
+                    <i data-lucide="reply" class="text-primary"></i> إرسال رد للمستخدم
+                </h3>
+                <button @click="replyOpen = false" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <p class="text-sm text-slate-400 mb-4">الرد على المستخدم: <strong class="text-white" x-text="replyUser"></strong> (سيصله كإشعار نظام)</p>
+            <form method="POST" action="{% url 'dashboard_notification_send' %}" class="space-y-4">
+                {% csrf_token %}
+                <input type="hidden" name="target_user" :value="replyUser">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">عنوان الرد / الرسالة</label>
+                    <input type="text" name="title" required value="رد من الدعم الفني لتطبيق نيشان" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2 text-white outline-none focus:border-primary transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">نص الرد</label>
+                    <textarea name="body" required rows="4" placeholder="اكتب ردك الفني للمستخدم هنا..." class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2 text-white outline-none focus:border-primary transition-colors"></textarea>
+                </div>
+                <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-white/10">
+                    <button type="button" @click="replyOpen = false" class="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-white transition-colors">إلغاء</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-gradient-to-r from-primary to-secondary text-white font-semibold transition-opacity hover:opacity-90">إرسال الرد</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

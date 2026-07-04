@@ -1,0 +1,466 @@
+﻿Analyzing frontend...                                           
+
+   info - Don't use 'BuildContext's across async gaps - lib\main.dart:108:56 - use_build_context_synchronously
+  error - Undefined name 'AppColors' - lib\main.dart:135:24 - undefined_identifier
+  error - Invalid constant value - lib\main.dart:147:28 - invalid_constant
+  error - The values in a const list literal must be constants - lib\main.dart:147:28 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\main.dart:147:28 - undefined_identifier
+  error - The values in a const list literal must be constants - lib\main.dart:147:47 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\main.dart:147:47 - undefined_identifier
+  error - Invalid constant value - lib\main.dart:171:65 - invalid_constant
+  error - Undefined name 'AppColors' - lib\main.dart:171:65 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\main.dart:173:34 - undefined_identifier
+   info - Unnecessary use of '??' with 'null' - lib\models\game.dart:36:52 - unnecessary_null_in_if_null_operators
+   info - Unnecessary use of '??' with 'null' - lib\models\game.dart:37:29 - unnecessary_null_in_if_null_operators
+   info - Unnecessary 'this.' qualifier - lib\models\user.dart:99:39 - unnecessary_this
+warning - Unnecessary type check; the result is always 'true' - lib\providers\auth_provider.dart:149:9 - unnecessary_type_check
+   info - Statements in an if should be enclosed in a block - lib\screens\admin_dashboard_screen.dart:101:19 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\screens\admin_dashboard_screen.dart:103:19 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\screens\admin_dashboard_screen.dart:107:19 - curly_braces_in_flow_control_structures
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\screens\admin_dashboard_screen.dart:183:50 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\screens\admin_dashboard_screen.dart:184:41 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\screens\admin_dashboard_screen.dart:187:53 - prefer_const_constructors
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin_dashboard_screen.dart:201:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin_dashboard_screen.dart:216:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin_dashboard_screen.dart:236:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\admin_dashboard_screen.dart:284:62 - deprecated_member_use
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:205:24 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:227:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:248:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:267:29 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:307:40 - invalid_constant
+  error - The values in a const list literal must be constants - lib\screens\auth_screen.dart:307:40 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:307:40 - undefined_identifier
+  error - The values in a const list literal must be constants - lib\screens\auth_screen.dart:307:59 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:307:59 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:313:40 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:345:36 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:345:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:356:34 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:359:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:368:38 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:424:47 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:425:47 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:426:69 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:471:42 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:489:44 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:523:36 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:523:36 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:599:37 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:599:37 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:602:44 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:602:44 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:603:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:606:20 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:614:47 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:614:47 - undefined_identifier
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\auth_screen.dart:631:7 - deprecated_member_use
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:632:22 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:633:37 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:633:37 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:636:44 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:636:44 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:637:62 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:637:62 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:639:20 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:647:47 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:647:47 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:653:56 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:653:56 - undefined_identifier
+  error - Invalid constant value - lib\screens\auth_screen.dart:713:24 - invalid_constant
+  error - The values in a const list literal must be constants - lib\screens\auth_screen.dart:713:24 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:713:24 - undefined_identifier
+  error - The values in a const list literal must be constants - lib\screens\auth_screen.dart:713:43 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:713:43 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\auth_screen.dart:720:24 - undefined_identifier
+warning - Unnecessary type check; the result is always 'true' - lib\screens\change_password_screen.dart:51:11 - unnecessary_type_check
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:127:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:155:69 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:155:102 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:158:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:271:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:316:61 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\change_password_screen.dart:316:94 - deprecated_member_use
+warning - The method doesn't override an inherited method - lib\screens\edit_profile_screen.dart:15:10 - override_on_non_overriding_member
+   info - Don't use 'BuildContext's across async gaps - lib\screens\edit_profile_screen.dart:163:56 - use_build_context_synchronously
+   info - Use 'const' for final variables initialized to a constant value - lib\screens\edit_profile_screen.dart:207:5 - prefer_const_declarations
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:245:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:293:69 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:293:102 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:296:45 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\edit_profile_screen.dart:368:25 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:406:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:451:61 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\edit_profile_screen.dart:451:94 - deprecated_member_use
+warning - The declaration '_buildCurrencyIcon' isn't referenced - lib\screens\game_details_screen.dart:32:10 - unused_element
+   info - Don't use 'BuildContext's across async gaps - lib\screens\game_details_screen.dart:121:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\game_details_screen.dart:136:28 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\game_details_screen.dart:164:7 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\game_details_screen.dart:205:20 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\game_details_screen.dart:206:28 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\game_details_screen.dart:316:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\game_details_screen.dart:317:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\game_details_screen.dart:386:36 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\screens\game_details_screen.dart:402:43 - prefer_const_constructors
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:117:11 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:118:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:118:50 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:162:16 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:188:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:189:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:196:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:197:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:205:23 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:206:23 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:217:32 - invalid_constant
+  error - The values in a const list literal must be constants - lib\screens\home_screen.dart:217:32 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:217:32 - undefined_identifier
+  error - The values in a const list literal must be constants - lib\screens\home_screen.dart:217:51 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:217:51 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:223:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:254:41 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:258:42 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:285:45 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:285:71 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:296:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:297:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:303:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:303:65 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:309:53 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:338:62 - undefined_identifier
+warning - The declaration '_buildGameCard' isn't referenced - lib\screens\home_screen.dart:366:10 - unused_element
+  error - Invalid constant value - lib\screens\home_screen.dart:487:21 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:487:21 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:499:51 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:499:51 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:503:51 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:503:51 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:528:51 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:528:51 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:541:53 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:541:53 - undefined_identifier
+  error - Invalid constant value - lib\screens\home_screen.dart:545:53 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:545:53 - undefined_identifier
+warning - The declaration '_buildGameImage' isn't referenced - lib\screens\home_screen.dart:552:10 - unused_element
+warning - The declaration '_showTopupModal' isn't referenced - lib\screens\home_screen.dart:607:8 - unused_element
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:614:28 - undefined_identifier
+warning - The value of the field '_scaleAnim' isn't used - lib\screens\home_screen.dart:663:26 - unused_field
+warning - The value of the field '_opacityAnim' isn't used - lib\screens\home_screen.dart:664:26 - unused_field
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:702:40 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:702:66 - undefined_identifier
+   info - Don't use 'BuildContext's across async gaps - lib\screens\home_screen.dart:854:23 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\screens\home_screen.dart:855:30 - use_build_context_synchronously
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:879:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:880:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:880:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:915:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:947:37 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:947:57 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:976:44 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:977:58 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:977:83 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:982:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:982:62 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\home_screen.dart:1002:34 - undefined_identifier
+   info - Don't use 'BuildContext's across async gaps - lib\screens\purchase_balance_screen.dart:52:28 - use_build_context_synchronously
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:135:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:147:26 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:150:30 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:157:38 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:157:38 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:164:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:165:25 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:174:26 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:174:26 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:213:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:217:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:264:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:269:26 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:294:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:297:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:311:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:312:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:323:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:324:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:334:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:335:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:338:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:350:37 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:351:37 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:358:38 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:358:38 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:375:31 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:375:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:387:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:391:34 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:548:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:548:53 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:550:34 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:550:54 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:564:28 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:564:54 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:589:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:590:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:637:37 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:642:41 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:643:41 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:652:43 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:653:43 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:670:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:671:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:681:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:682:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:725:21 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:726:12 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:746:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:746:49 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:820:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:836:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:859:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:860:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:861:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:864:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:865:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:866:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:873:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:877:34 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:891:40 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:891:40 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:897:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:898:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:911:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:912:35 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:921:40 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:921:40 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:928:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:929:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:963:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:964:39 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:971:40 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:971:40 - undefined_identifier
+  error - Invalid constant value - lib\screens\rewards_screen.dart:988:33 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:988:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1007:37 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1016:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1017:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1044:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1046:55 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1058:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1060:55 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1072:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1074:55 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1088:36 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\rewards_screen.dart:1090:46 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:20:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:20:57 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:21:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:21:58 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:32:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:32:57 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:37:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:37:63 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:70:21 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:87:21 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:155:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:155:58 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:156:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:156:61 - undefined_identifier
+warning - The value of the local variable 'mutedColor' isn't used - lib\screens\settings_screen.dart:157:11 - unused_local_variable
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:157:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:157:61 - undefined_identifier
+  error - Invalid constant value - lib\screens\settings_screen.dart:184:30 - invalid_constant
+  error - The values in a const list literal must be constants - lib\screens\settings_screen.dart:184:30 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:184:30 - undefined_identifier
+  error - The values in a const list literal must be constants - lib\screens\settings_screen.dart:184:49 - non_constant_list_element
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:184:49 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:266:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:266:58 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:273:24 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:285:24 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:298:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:298:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:324:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:324:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:327:66 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:364:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:364:53 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:365:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:365:52 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:427:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:427:59 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:428:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:428:61 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:457:23 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:457:46 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:473:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:473:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:474:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:474:50 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:481:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:503:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:503:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:510:20 - undefined_identifier
+   info - 'activeColor' is deprecated and shouldn't be used. Use activeThumbColor or activeTrackColor instead. This feature was deprecated after v3.31.0-2.0.pre - lib\screens\settings_screen.dart:516:13 - deprecated_member_use
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:516:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:516:55 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:532:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:532:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:535:66 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:555:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:555:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:556:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:556:50 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:559:66 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:585:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:585:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:586:30 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:586:50 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:618:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:623:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:623:55 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:630:27 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:630:53 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:680:41 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:685:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:685:63 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:692:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:692:61 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:702:39 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\settings_screen.dart:702:65 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:41:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:41:54 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:51:26 - undefined_identifier
+  error - Invalid constant value - lib\screens\transactions_screen.dart:54:38 - invalid_constant
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:54:38 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:61:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:62:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:72:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:73:25 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:85:33 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:85:52 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:90:29 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:90:57 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:94:35 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:94:54 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:105:42 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:105:62 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:116:41 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:116:65 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:121:43 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:121:66 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:131:37 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:132:37 - undefined_identifier
+   info - Use the null-aware operator '?.' rather than an explicit 'null' comparison - lib\screens\transactions_screen.dart:149:37 - prefer_null_aware_operators
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:151:24 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:152:26 - prefer_const_constructors
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:278:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:278:52 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:281:24 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:281:48 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:285:28 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:285:51 - undefined_identifier
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\screens\transactions_screen.dart:306:34 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:307:25 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:310:37 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\screens\transactions_screen.dart:344:34 - prefer_const_literals_to_create_immutables
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:345:25 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\screens\transactions_screen.dart:348:37 - prefer_const_constructors
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:363:31 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:438:38 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:438:58 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:440:38 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:445:32 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:445:60 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:469:40 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:469:68 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:474:40 - undefined_identifier
+  error - Undefined name 'AppColors' - lib\screens\transactions_screen.dart:474:66 - undefined_identifier
+   info - Use 'const' with the constructor to improve performance - lib\screens\welcome_screen.dart:61:21 - prefer_const_constructors
+   info - Use 'const' with the constructor to improve performance - lib\screens\welcome_screen.dart:62:21 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\screens\welcome_screen.dart:65:21 - prefer_const_literals_to_create_immutables
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\welcome_screen.dart:86:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\welcome_screen.dart:91:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\welcome_screen.dart:120:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\welcome_screen.dart:132:41 - deprecated_member_use
+warning - Unnecessary type check; the result is always 'true' - lib\services\api_service.dart:169:28 - unnecessary_type_check
+   info - Don't use 'BuildContext's across async gaps - lib\services\api_service.dart:343:52 - use_build_context_synchronously
+warning - Unnecessary type check; the result is always 'true' - lib\services\api_service.dart:640:28 - unnecessary_type_check
+warning - Unused import: '../models/user.dart' - lib\services\cache_service.dart:6:8 - unused_import
+warning - Unused import: '../utils/constants.dart' - lib\services\cache_service.dart:7:8 - unused_import
+warning - The value of the field '_keyBalance' isn't used - lib\services\cache_service.dart:12:16 - unused_field
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\utils\app_theme.dart:30:9 - deprecated_member_use
+   info - 'background' is deprecated and shouldn't be used. Use surface instead. This feature was deprecated after v3.18.0-0.1.pre - lib\utils\app_theme.dart:92:9 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\rewards\arena_doors_dialog.dart:14:9 - use_super_parameters
+   info - The private field _rollAnimationValue could be 'final' - lib\widgets\rewards\arena_doors_dialog.dart:40:10 - prefer_final_fields
+warning - The value of the field '_rollAnimationValue' isn't used - lib\widgets\rewards\arena_doors_dialog.dart:40:10 - unused_field
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:163:26 - prefer_single_quotes
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:163:49 - prefer_single_quotes
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:169:26 - prefer_single_quotes
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:169:47 - prefer_single_quotes
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:181:26 - prefer_single_quotes
+   info - Unnecessary use of double quotes - lib\widgets\rewards\arena_doors_dialog.dart:181:52 - prefer_single_quotes
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:254:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:255:54 - deprecated_member_use
+   info - Use 'const' with the constructor to improve performance - lib\widgets\rewards\arena_doors_dialog.dart:325:15 - prefer_const_constructors
+   info - Use 'const' literals as arguments to constructors of '@immutable' classes - lib\widgets\rewards\arena_doors_dialog.dart:326:27 - prefer_const_literals_to_create_immutables
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:341:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:369:65 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:416:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:453:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:480:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:513:60 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:517:76 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:608:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:625:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:636:69 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:643:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\arena_doors_dialog.dart:660:41 - deprecated_member_use
+   info - The private field _balls could be 'final' - lib\widgets\rewards\lucky_ball_dialog.dart:28:18 - prefer_final_fields
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:181:57 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:184:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:207:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:215:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:217:62 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:250:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:251:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:252:40 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:256:50 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:261:52 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:277:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:283:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:335:53 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:337:65 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:418:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:450:19 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_ball_dialog.dart:457:26 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:208:49 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:208:80 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:245:58 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:257:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:281:62 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:299:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:311:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:334:70 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:409:37 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:411:56 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\lucky_wheel_dialog.dart:457:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:218:74 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:218:105 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\widgets\rewards\scratch_card_dialog.dart:261:25 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\widgets\rewards\scratch_card_dialog.dart:262:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\widgets\rewards\scratch_card_dialog.dart:263:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\widgets\rewards\scratch_card_dialog.dart:264:30 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\widgets\rewards\scratch_card_dialog.dart:265:30 - curly_braces_in_flow_control_structures
+   info - Unnecessary use of string interpolation - lib\widgets\rewards\scratch_card_dialog.dart:271:16 - unnecessary_string_interpolations
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:290:32 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:302:34 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:326:36 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:344:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:356:42 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:375:45 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:377:64 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:408:55 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:447:74 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\rewards\scratch_card_dialog.dart:475:58 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\user_avatar.dart:10:9 - use_super_parameters
+

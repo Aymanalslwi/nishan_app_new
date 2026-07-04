@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "741433562163",
+    "project_id": "nishan-99309",
+    "storage_bucket": "nishan-99309.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:741433562163:android:18c971a06084caea437f46",
+        "android_client_info": {
+          "package_name": "com.nishan.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "741433562163-ikq66sp4f0hm0jk3uhc3b6jpvkkncsvn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.app",
+            "certificate_hash": "181c7d877bc662781544ec4aca45acbe15ed8feb"
+          }
+        },
+        {
+          "client_id": "741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1mtQbinB62Sfw9c6EL5CjLDKwQU9l8B0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

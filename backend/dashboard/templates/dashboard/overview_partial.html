@@ -1,0 +1,398 @@
+<!-- overview_partial.html -->
+<div class="space-y-6" id="overview-content">
+    
+    <!-- 1. شريط المراقبة الحية (Live Bar) -->
+    <div class="glass-panel p-4 rounded-xl flex flex-wrap gap-4 items-center justify-between border-t-4 border-t-primary">
+        <div class="flex items-center gap-3">
+            <div class="w-3 h-3 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.8)]"></div>
+            <h3 class="text-white font-bold text-lg">بث مباشر <span class="text-slate-400 text-sm font-normal">(يُحدث كل 5 ثوانٍ)</span></h3>
+        </div>
+        <div class="flex gap-6 flex-wrap">
+            <div class="flex flex-col items-end">
+                <span class="text-slate-400 text-xs font-semibold">المستخدمون النشطون الآن</span>
+                <span class="text-emerald-400 font-black text-xl">{{ live_active_users }}</span>
+            </div>
+            <div class="flex flex-col items-end border-r border-slate-700 pr-6">
+                <span class="text-slate-400 text-xs font-semibold">الطلبات الجارية</span>
+                <span class="text-amber-400 font-black text-xl">{{ live_processing_orders }}</span>
+            </div>
+            <div class="flex flex-col items-end border-r border-slate-700 pr-6">
+                <span class="text-slate-400 text-xs font-semibold">الطلبات الناجحة</span>
+                <span class="text-emerald-400 font-black text-xl">{{ successful_orders }}</span>
+            </div>
+            <div class="flex flex-col items-end border-r border-slate-700 pr-6">
+                <span class="text-slate-400 text-xs font-semibold">الطلبات الفاشلة</span>
+                <span class="text-red-400 font-black text-xl">{{ failed_orders }}</span>
+            </div>
+            <div class="flex flex-col items-end border-r border-slate-700 pr-6">
+                <span class="text-slate-400 text-xs font-semibold">استقرار السيرفر</span>
+                <span class="text-emerald-500 font-bold text-lg flex items-center gap-1 mt-1">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i> {{ live_server_health }}
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. بطاقات الأداء (KPI Cards) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1 -->
+        <div class="glass-panel p-5 rounded-2xl relative overflow-hidden group hover:border-primary/40 transition-colors">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-primary/20 rounded-full blur-2xl group-hover:bg-primary/30 transition-colors"></div>
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-slate-400 text-sm font-medium mb-1">النقاط المكتسبة ({{ time_label }})</p>
+                    <h3 class="text-3xl font-black text-white">{{ kpi_points_earned }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
+                    <i data-lucide="trending-up"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2 -->
+        <div class="glass-panel p-5 rounded-2xl relative overflow-hidden group hover:border-secondary/40 transition-colors">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-secondary/20 rounded-full blur-2xl group-hover:bg-secondary/30 transition-colors"></div>
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-slate-400 text-sm font-medium mb-1">النقاط المستهلكة ({{ time_label }})</p>
+                    <h3 class="text-3xl font-black text-white">{{ kpi_points_spent }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-secondary/20 flex items-center justify-center text-secondary">
+                    <i data-lucide="shopping-bag"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3 -->
+        <div class="glass-panel p-5 rounded-2xl relative overflow-hidden group hover:border-sky-500/40 transition-colors">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-sky-500/20 rounded-full blur-2xl group-hover:bg-sky-500/30 transition-colors"></div>
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <p class="text-slate-400 text-sm font-medium mb-1">المستخدمون الجدد ({{ time_label }})</p>
+                    <h3 class="text-3xl font-black text-white">+{{ kpi_new_users }}</h3>
+                </div>
+                <div class="w-10 h-10 rounded-xl bg-sky-500/20 flex items-center justify-center text-sky-400">
+                    <i data-lucide="user-plus"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4 (New layout for operations, ads) -->
+        <div class="glass-panel p-5 rounded-2xl relative overflow-hidden group hover:border-amber-500/40 transition-colors">
+            <div class="absolute -right-6 -top-6 w-24 h-24 bg-amber-500/20 rounded-full blur-2xl group-hover:bg-amber-500/30 transition-colors"></div>
+            <div class="flex flex-col gap-3 h-full justify-center relative z-10">
+                <div class="flex justify-between items-center bg-white/5 p-2 rounded-lg border border-white/5">
+                    <span class="text-slate-400 text-xs font-semibold flex items-center gap-1"><i data-lucide="shopping-cart" class="w-3 h-3 text-emerald-400"></i> عمليات شراء النقاط</span>
+                    <span class="text-white font-bold text-sm">{{ total_purchases }}</span>
+                </div>
+                <div class="flex justify-between items-center bg-white/5 p-2 rounded-lg border border-white/5">
+                    <span class="text-slate-400 text-xs font-semibold flex items-center gap-1"><i data-lucide="play-circle" class="w-3 h-3 text-indigo-400"></i> مشاهدات الإعلانات</span>
+                    <span class="text-white font-bold text-sm">{{ total_ad_views }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2.5. إحصاءات العروض الترويجية والخصومات (Promotions & Discounts Statistics) -->
+    <div class="glass-panel p-6 rounded-2xl border border-amber-500/20 bg-gradient-to-l from-amber-500/5 to-transparent">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="tag" class="text-amber-500 w-6 h-6 animate-pulse"></i> تحليلات وإحصاءات العروض الترويجية والخصومات
+            </h3>
+            <span class="text-xs bg-amber-500/20 text-amber-400 px-3 py-1.5 rounded-full font-semibold">تحديث مباشر</span>
+        </div>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- كروت أرقام سريعة -->
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-dark/40 border border-white/5 p-4 rounded-xl flex flex-col justify-between">
+                        <span class="text-slate-400 text-xs font-semibold">العروض المفعلة</span>
+                        <h4 class="text-2xl font-black text-emerald-400 mt-2">{{ active_promotions }}</h4>
+                    </div>
+                    <div class="bg-dark/40 border border-white/5 p-4 rounded-xl flex flex-col justify-between">
+                        <span class="text-slate-400 text-xs font-semibold">إجمالي العروض</span>
+                        <h4 class="text-2xl font-black text-amber-500 mt-2">{{ total_promotions }}</h4>
+                    </div>
+                </div>
+                
+                <div class="bg-dark/40 border border-white/5 p-4 rounded-xl flex justify-between items-center">
+                    <div>
+                        <span class="text-slate-400 text-xs font-semibold">عدد مرات استخدام العروض</span>
+                        <h4 class="text-2xl font-black text-sky-400 mt-1">{{ promo_usages }} استخدام</h4>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/10 flex items-center justify-center text-sky-400">
+                        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+                    </div>
+                </div>
+                
+                <div class="bg-dark/40 border border-white/5 p-4 rounded-xl flex justify-between items-center">
+                    <div>
+                        <span class="text-slate-400 text-xs font-semibold">أفضل عرض ترويجي استخداماً</span>
+                        <h4 class="text-lg font-black text-pink-400 mt-1 truncate max-w-[200px]">{{ best_promo_name }}</h4>
+                        <span class="text-xs text-slate-500">تم استخدامه {{ best_promo_count }} مرة</span>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-pink-500/10 flex items-center justify-center text-pink-400">
+                        <i data-lucide="trophy" class="w-5 h-5"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- جدول أحدث العروض الجارية -->
+            <div class="bg-dark/30 border border-white/5 rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-slate-300 text-sm font-bold mb-3 flex items-center gap-1.5">
+                    <i data-lucide="zap" class="w-4 h-4 text-amber-500"></i> أحدث 5 عروض جارية حالياً
+                </span>
+                
+                <div class="overflow-x-auto custom-scrollbar flex-1">
+                    <table class="w-full text-right text-xs">
+                        <thead>
+                            <tr class="text-slate-500 border-b border-white/5">
+                                <th class="pb-2">اسم العرض</th>
+                                <th class="pb-2">الخصم</th>
+                                <th class="pb-2">النوع</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-white/5">
+                            {% for p in active_promos_detailed %}
+                            <tr class="text-slate-300 hover:bg-white/5 transition-colors">
+                                <td class="py-2.5 font-bold text-white">{{ p.name }}</td>
+                                <td class="py-2.5"><span class="bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-mono font-bold">{{ p.discount_percent }}%</span></td>
+                                <td class="py-2.5 font-semibold">
+                                    {% if p.target_type == 'all' %}
+                                    <span class="text-sky-400">شامل</span>
+                                    {% elif p.target_type == 'price_range' %}
+                                    <span class="text-amber-400">نطاق</span>
+                                    {% elif p.target_type == 'category' %}
+                                    <span class="text-purple-400">أقسام</span>
+                                    {% elif p.target_type == 'game' %}
+                                    <span class="text-pink-400">ألعاب</span>
+                                    {% elif p.target_type == 'package' %}
+                                    <span class="text-indigo-400">باقات</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="3" class="py-6 text-center text-slate-500 font-medium">لا توجد عروض جارية حالياً</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- الباقات الأكثر شحناً بالعروض -->
+            <div class="bg-dark/30 border border-white/5 rounded-xl p-4 flex flex-col justify-between">
+                <span class="text-slate-300 text-sm font-bold mb-3 flex items-center gap-1.5">
+                    <i data-lucide="package" class="w-4 h-4 text-emerald-400"></i> أعلى الباقات شحناً بالعروض
+                </span>
+                
+                <div class="space-y-3 flex-1 overflow-y-auto max-h-48 custom-scrollbar">
+                    {% for pkg in top_promo_packages %}
+                    <div class="flex justify-between items-center p-2 rounded-lg bg-dark/20 border border-white/5">
+                        <span class="text-xs font-bold text-white truncate max-w-[150px]">{{ pkg.package_name }}</span>
+                        <span class="text-xs bg-emerald-500/20 text-emerald-400 px-2 py-0.5 rounded font-bold">{{ pkg.usage_count }} شحن</span>
+                    </div>
+                    {% empty %}
+                    <p class="text-center text-slate-500 text-xs py-8">لا توجد عمليات شحن بعروض بعد</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. الجداول والألعاب (Moved Up!) -->
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- الألعاب الأكثر شعبية -->
+        <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border border-primary/20">
+            <div class="p-4 border-b border-white/5 bg-gradient-to-l from-primary/10 to-transparent">
+                <h3 class="font-bold text-primary flex items-center gap-2"><i data-lucide="gamepad-2" class="w-5 h-5"></i> الألعاب الأكثر شحناً</h3>
+            </div>
+            <div class="p-4 space-y-3 flex-1">
+                {% for g in top_games_stats %}
+                <div class="flex justify-between items-center p-3 rounded-lg bg-dark/40 hover:bg-dark/80 transition-colors border border-white/5 hover:border-primary/30 group">
+                    <span class="text-sm font-bold text-white group-hover:text-primary transition-colors">{{ g.game__name }}</span>
+                    <span class="text-xs bg-primary/20 text-primary px-2 py-1 rounded-md">{{ g.total }} طلب</span>
+                </div>
+                {% empty %}
+                <p class="text-center text-slate-500 text-sm py-4">لا توجد بيانات كافية</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- الباقات الأكثر طلباً -->
+        <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border border-secondary/20">
+            <div class="p-4 border-b border-white/5 bg-gradient-to-l from-secondary/10 to-transparent">
+                <h3 class="font-bold text-secondary flex items-center gap-2"><i data-lucide="package" class="w-5 h-5"></i> الباقات الأكثر مبيعاً</h3>
+            </div>
+            <div class="p-4 space-y-3 flex-1">
+                {% for pkg in top_packages %}
+                <div class="flex justify-between items-center p-3 rounded-lg bg-dark/40 hover:bg-dark/80 transition-colors border border-white/5 hover:border-secondary/30 group">
+                    <span class="text-sm font-bold text-white group-hover:text-secondary transition-colors">{{ pkg.package_name|default:"باقة غير معروفة" }}</span>
+                    <span class="text-xs bg-secondary/20 text-secondary px-2 py-1 rounded-md">{{ pkg.total }} طلب</span>
+                </div>
+                {% empty %}
+                <p class="text-center text-slate-500 text-sm py-4">لا توجد بيانات كافية</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- متصدرو الاستهلاك (الحيتان) -->
+        <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border border-amber-500/20">
+            <div class="p-4 border-b border-white/5 bg-gradient-to-l from-amber-500/10 to-transparent">
+                <h3 class="font-bold text-amber-400 flex items-center gap-2"><i data-lucide="crown" class="w-5 h-5"></i> متصدرو صرف النقاط</h3>
+            </div>
+            <div class="p-4 space-y-3 flex-1">
+                {% for u in top_spenders %}
+                <div class="flex justify-between items-center p-3 rounded-lg bg-dark/40 hover:bg-dark/80 transition-colors border border-white/5">
+                    <div class="flex items-center gap-2">
+                        <div class="w-6 h-6 rounded-full bg-gradient-to-tr from-amber-500 to-amber-700 flex items-center justify-center text-xs font-bold shadow-lg shadow-amber-500/20">{{ forloop.counter }}</div>
+                        <span class="text-sm font-bold text-white">@{{ u.username }}</span>
+                    </div>
+                    <span class="text-xs text-amber-400 font-bold" dir="ltr">{{ u.spent|default:0 }} ✪</span>
+                </div>
+                {% empty %}
+                <p class="text-center text-slate-500 text-sm py-4">لا توجد بيانات كافية</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- ألعاب التذاكر المفضلة -->
+        <div class="glass-panel rounded-2xl overflow-hidden flex flex-col border border-sky-500/20">
+            <div class="p-4 border-b border-white/5 bg-gradient-to-l from-sky-500/10 to-transparent">
+                <h3 class="font-bold text-sky-400 flex items-center gap-2"><i data-lucide="ticket" class="w-5 h-5"></i> ألعاب التذاكر </h3>
+            </div>
+            <div class="p-4 space-y-3 flex-1">
+                {% for mg in minigames_stats %}
+                <div class="flex flex-col p-3 rounded-lg bg-dark/40 hover:bg-dark/80 transition-colors border border-white/5 hover:border-sky-500/30">
+                    <div class="flex justify-between items-center">
+                        <span class="text-sm font-bold text-white">{{ mg.clean_name }}</span>
+                        <span class="text-xs bg-sky-500/20 text-sky-400 px-2 py-1 rounded-md">{{ mg.total_plays }} لعب</span>
+                    </div>
+                    <div class="flex justify-between items-center mt-2 border-t border-white/5 pt-2">
+                        <span class="text-xs text-slate-400">نقاط ({{ time_label }}):</span>
+                        <span class="text-xs text-amber-400 font-bold" dir="ltr">+{{ mg.today_points|default:0 }} ✪</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-center text-slate-500 text-sm py-4">لا توجد بيانات كافية</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. التحليلات والمخططات + تفاصيل لعبة المكافآت -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        
+        <!-- تفاصيل أكثر لعبة لعباً في قائمة المكافآت -->
+        <div class="glass-panel p-6 rounded-2xl border border-primary/30 relative overflow-hidden col-span-1 lg:col-span-1">
+            <div class="absolute -right-10 -top-10 w-32 h-32 bg-primary/20 rounded-full blur-3xl"></div>
+            <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                <i data-lucide="trophy" class="text-primary w-6 h-6"></i> نجمة المكافآت الأولى
+            </h3>
+            
+            {% if top_game_detailed %}
+            <div class="flex flex-col items-center mb-6">
+                <div class="w-24 h-24 rounded-2xl bg-dark/50 flex items-center justify-center mb-3 border-2 border-primary shadow-[0_0_15px_rgba(var(--color-primary-rgb),0.5)]">
+                    <i data-lucide="gamepad" class="w-12 h-12 text-primary"></i>
+                </div>
+                <h4 class="text-2xl font-black text-white text-center">{{ top_game_detailed.game__name }}</h4>
+                <p class="text-sm text-slate-400 mt-1">اللعبة الأكثر طلباً في التطبيق</p>
+            </div>
+            
+            <div class="space-y-3 mt-4">
+                <div class="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                    <span class="text-slate-400 text-sm"><i data-lucide="shopping-bag" class="w-4 h-4 inline text-primary mr-1"></i> عدد الطلبات الناجحة</span>
+                    <span class="text-white font-bold">{{ top_game_detailed.total_orders }} طلب</span>
+                </div>
+                <div class="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                    <span class="text-slate-400 text-sm"><i data-lucide="users" class="w-4 h-4 inline text-indigo-400 mr-1"></i> المستخدمين الفريدين</span>
+                    <span class="text-white font-bold">{{ top_game_detailed.users_count }} لاعب</span>
+                </div>
+                <div class="flex justify-between items-center bg-white/5 p-3 rounded-lg">
+                    <span class="text-slate-400 text-sm"><i data-lucide="coins" class="w-4 h-4 inline text-amber-400 mr-1"></i> النقاط المستهلكة عليها</span>
+                    <span class="text-amber-400 font-bold" dir="ltr">{{ top_game_detailed.total_spent }} ✪</span>
+                </div>
+            </div>
+            {% else %}
+            <div class="flex flex-col items-center justify-center h-40 text-slate-500">
+                <i data-lucide="ghost" class="w-10 h-10 mb-2"></i>
+                <p>لا توجد بيانات متاحة بعد</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- مصادر النقاط المكتسبة -->
+        <div class="glass-panel p-6 rounded-2xl col-span-1 lg:col-span-1">
+            <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2"><i data-lucide="pie-chart" class="text-primary"></i> مصادر النقاط المكتسبة</h3>
+            <div class="space-y-6">
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-300 font-medium">الشراء المباشر والباقات</span>
+                        <span class="text-white font-bold">{{ purchase_points }} ✪</span>
+                    </div>
+                    <div class="w-full bg-dark rounded-full h-2.5 shadow-inner">
+                        <div class="bg-primary h-2.5 rounded-full shadow-[0_0_8px_rgba(6,182,212,0.6)]" style="width: {% if purchase_points > 0 %}100{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-300 font-medium">مشاهدة الإعلانات</span>
+                        <span class="text-white font-bold">{{ ad_points }} ✪</span>
+                    </div>
+                    <div class="w-full bg-dark rounded-full h-2.5 shadow-inner">
+                        <div class="bg-secondary h-2.5 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.6)]" style="width: {% if ad_points > 0 %}100{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-sm mb-2">
+                        <span class="text-slate-300 font-medium">المكافآت اليومية</span>
+                        <span class="text-white font-bold">{{ daily_reward_points }} ✪</span>
+                    </div>
+                    <div class="w-full bg-dark rounded-full h-2.5 shadow-inner">
+                        <div class="bg-amber-500 h-2.5 rounded-full shadow-[0_0_8px_rgba(245,158,11,0.6)]" style="width: {% if daily_reward_points > 0 %}100{% else %}0{% endif %}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- تفصيل الإعلانات -->
+        <div class="glass-panel p-6 rounded-2xl col-span-1 lg:col-span-1">
+            <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2"><i data-lucide="play-square" class="text-secondary"></i> تفصيل مشاهدات الإعلانات</h3>
+            <div class="flex gap-4 h-40 items-end justify-around mt-4">
+                <!-- Bar 1 -->
+                <div class="flex flex-col items-center gap-3 group w-16">
+                    <span class="text-primary font-bold opacity-0 group-hover:opacity-100 transition-opacity">{{ rewarded_ads }}</span>
+                    <div class="w-full bg-primary/10 rounded-t-lg relative overflow-hidden border border-primary/20 border-b-0" style="height: 120px;">
+                        <div class="absolute bottom-0 w-full bg-gradient-to-t from-cyan-600 to-cyan-400 rounded-t-lg transition-all duration-500 shadow-[0_0_10px_rgba(6,182,212,0.5)]" style="height: {% if rewarded_ads > 0 %}80{% else %}10{% endif %}%;"></div>
+                    </div>
+                    <span class="text-xs text-slate-400 text-center font-medium">مكافآت</span>
+                </div>
+                <!-- Bar 2 -->
+                <div class="flex flex-col items-center gap-3 group w-16">
+                    <span class="text-secondary font-bold opacity-0 group-hover:opacity-100 transition-opacity">{{ interstitial_ads }}</span>
+                    <div class="w-full bg-secondary/10 rounded-t-lg relative overflow-hidden border border-secondary/20 border-b-0" style="height: 120px;">
+                        <div class="absolute bottom-0 w-full bg-gradient-to-t from-blue-600 to-blue-400 rounded-t-lg transition-all duration-500 shadow-[0_0_10px_rgba(59,130,246,0.5)]" style="height: {% if interstitial_ads > 0 %}60{% else %}10{% endif %}%;"></div>
+                    </div>
+                    <span class="text-xs text-slate-400 text-center font-medium">بينية</span>
+                </div>
+                <!-- Bar 3 -->
+                <div class="flex flex-col items-center gap-3 group w-16">
+                    <span class="text-amber-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">{{ multiplier_ads }}</span>
+                    <div class="w-full bg-amber-500/10 rounded-t-lg relative overflow-hidden border border-amber-500/20 border-b-0" style="height: 120px;">
+                        <div class="absolute bottom-0 w-full bg-gradient-to-t from-amber-600 to-amber-400 rounded-t-lg transition-all duration-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]" style="height: {% if multiplier_ads > 0 %}40{% else %}10{% endif %}%;"></div>
+                    </div>
+                    <span class="text-xs text-slate-400 text-center font-medium">مضاعفة</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Re-initialize Lucide Icons after HTMX load -->
+    <script>
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    </script>
+</div>

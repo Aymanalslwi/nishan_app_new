@@ -1,0 +1,92 @@
+{% extends 'dashboard/base.html' %}
+
+{% block title %}السجلات المالية والنقاط - Nishan Admin{% endblock %}
+
+{% block content %}
+<div class="space-y-6 relative min-h-[calc(100vh-8rem)]">
+
+    <!-- Page Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-white mb-1">الشؤون المالية واقتصاد التطبيق</h2>
+            <p class="text-slate-400 text-sm">مراقبة دقيقة لكل نقطة يتم تداولها في النظام</p>
+        </div>
+    </div>
+
+    <!-- Hidden form to hold HTMX state and auto-refresh -->
+    <form id="financials-filter-form"
+          hx-get="{% url 'dashboard_financials' %}"
+          hx-target="#financials-table-container"
+          hx-swap="outerHTML"
+          hx-trigger="submit, change from:select, keyup delay:500ms from:input[name='q'], every 3s"
+          class="hidden">
+        <input type="hidden" name="time" id="hidden-time" value="all">
+        <input type="hidden" name="source" id="hidden-source" value="all">
+        <input type="hidden" name="q" id="hidden-q" value="">
+    </form>
+
+    <!-- Financial KPIs (will be swapped out-of-band by HTMX) -->
+    {% include 'dashboard/financials_kpis.html' %}
+
+    <!-- Filters & Actions -->
+    <div class="flex flex-col lg:flex-row gap-3 mb-6">
+        <div class="bg-dark rounded-xl px-4 py-2 border border-white/5 flex items-center gap-2">
+            <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+            <select onchange="document.getElementById('hidden-time').value = this.value; document.getElementById('financials-filter-form').dispatchEvent(new Event('submit'))" class="bg-transparent border-none outline-none text-sm text-white text-right cursor-pointer">
+                <option value="all" class="text-black">كل الأوقات</option>
+                <option value="last_hour" class="text-black">آخر ساعة</option>
+                <option value="today" class="text-black">اليوم</option>
+                <option value="week" class="text-black">آخر أسبوع</option>
+                <option value="month" class="text-black">آخر شهر</option>
+            </select>
+        </div>
+        
+        <div class="bg-dark rounded-xl px-4 py-2 border border-white/5 flex items-center gap-2">
+            <i data-lucide="filter" class="w-4 h-4 text-slate-400"></i>
+            <select onchange="document.getElementById('hidden-source').value = this.value; document.getElementById('financials-filter-form').dispatchEvent(new Event('submit'))" class="bg-transparent border-none outline-none text-sm text-white text-right cursor-pointer">
+                <option value="all" class="text-black">كل المصادر</option>
+                <option value="Purchase" class="text-black">شراء باقة</option>
+                <option value="Ad" class="text-black">إعلانات</option>
+                <option value="DailyReward" class="text-black">مكافآت يومية</option>
+                <option value="Game" class="text-black">ألعاب</option>
+                <option value="Admin" class="text-black">من الإدارة</option>
+                <option value="Other" class="text-black">أخرى</option>
+            </select>
+        </div>
+        
+        <div class="flex-1 bg-dark rounded-xl px-4 py-2 border border-white/5 flex items-center gap-2 relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400"></i>
+            <input type="text" 
+                   onkeyup="document.getElementById('hidden-q').value = this.value; htmx.trigger('#financials-filter-form', 'submit')" 
+                   placeholder="ابحث باسم المستخدم أو التفاصيل..." 
+                   class="bg-transparent border-none outline-none text-sm text-white w-full peer">
+                   
+            <!-- HTMX Indicator -->
+            <div class="absolute left-4 top-1/2 -translate-y-1/2 htmx-indicator">
+                <i data-lucide="loader-2" class="w-4 h-4 text-primary animate-spin"></i>
+            </div>
+        </div>
+        
+        <a href="#" class="btn-primary py-2 flex items-center justify-center gap-2 text-sm w-full lg:w-auto">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            تصدير CSV
+        </a>
+    </div>
+
+    <!-- Table Container -->
+    {% include 'dashboard/financials_table.html' %}
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+<script>
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        // Re-initialize icons if HTMX replaced content
+        if (evt.detail.target.id === 'financials-table-container' || evt.detail.target.id === 'financials-kpis') {
+            lucide.createIcons();
+        }
+    });
+</script>
+{% endblock %}

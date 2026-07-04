@@ -1,0 +1,81 @@
+<div id="financials-kpis" hx-swap-oob="true" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+    <!-- Revenue -->
+    <div class="bg-dark/50 p-6 rounded-2xl border border-emerald-500/20 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-emerald-500/10 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-emerald-500/20 transition-all duration-500"></div>
+        <div class="flex justify-between items-start mb-4 relative z-10">
+            <div>
+                <p class="text-slate-400 text-xs font-bold mb-1 uppercase tracking-wider">إجمالي الإيرادات (المكتملة)</p>
+                <h3 class="text-3xl font-black text-emerald-400">{{ total_sales_amount|floatformat:0 }} نقطة</h3>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/20 flex items-center justify-center text-emerald-500">
+                <i data-lucide="dollar-sign" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="text-xs text-slate-500 relative z-10">من مبيعات الباقات وشحن الرصيد</div>
+    </div>
+
+    <!-- Total Points Distributed -->
+    <div class="bg-dark/50 p-6 rounded-2xl border border-primary/20 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-primary/10 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-primary/20 transition-all duration-500"></div>
+        <div class="flex justify-between items-start mb-4 relative z-10">
+            <div>
+                <p class="text-slate-400 text-xs font-bold mb-1 uppercase tracking-wider">إجمالي النقاط الموزعة</p>
+                <h3 class="text-3xl font-black text-white">{{ total_points_distributed|default:0 }}</h3>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center text-primary">
+                <i data-lucide="coins" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="w-full bg-dark rounded-full h-1.5 mt-2 relative z-10">
+            <div class="bg-primary h-1.5 rounded-full" style="width: 100%"></div>
+        </div>
+    </div>
+
+    <!-- Ad Points (Free) -->
+    <div class="bg-dark/50 p-6 rounded-2xl border border-yellow-500/20 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-yellow-500/10 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-yellow-500/20 transition-all duration-500"></div>
+        <div class="flex justify-between items-start mb-4 relative z-10">
+            <div>
+                <p class="text-slate-400 text-xs font-bold mb-1 uppercase tracking-wider">نقاط من الإعلانات (مجانية)</p>
+                <h3 class="text-3xl font-black text-yellow-400">{{ ad_points|default:0 }}</h3>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-yellow-500/20 flex items-center justify-center text-yellow-500">
+                <i data-lucide="monitor-play" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="text-xs text-slate-500 flex justify-between relative z-10">
+            <span>النسبة من الإجمالي:</span>
+            <span class="font-bold">
+                {% if total_points_distributed > 0 %}
+                    {% widthratio ad_points total_points_distributed 100 %}%
+                {% else %}
+                    0%
+                {% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- Bought Points (Paid) -->
+    <div class="bg-dark/50 p-6 rounded-2xl border border-purple-500/20 relative overflow-hidden group">
+        <div class="absolute top-0 right-0 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl -mr-12 -mt-12 group-hover:bg-purple-500/20 transition-all duration-500"></div>
+        <div class="flex justify-between items-start mb-4 relative z-10">
+            <div>
+                <p class="text-slate-400 text-xs font-bold mb-1 uppercase tracking-wider">نقاط مشتراة (مدفوعة)</p>
+                <h3 class="text-3xl font-black text-purple-400">{{ bought_points|default:0 }}</h3>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center text-purple-500">
+                <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+            </div>
+        </div>
+        <div class="text-xs text-slate-500 flex justify-between relative z-10">
+            <span>النسبة من الإجمالي:</span>
+            <span class="font-bold">
+                {% if total_points_distributed > 0 %}
+                    {% widthratio bought_points total_points_distributed 100 %}%
+                {% else %}
+                    0%
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</div>

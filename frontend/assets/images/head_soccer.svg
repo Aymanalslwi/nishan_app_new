@@ -1,0 +1,11 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="50" cy="50" r="42" fill="#EAEAEA" stroke="#4CD964" stroke-width="6"/>
+  <!-- Central Pentagon -->
+  <polygon points="50,32 35,43 41,60 59,60 65,43" fill="#1C1C2E" stroke="#1C1C2E" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Lines to edges -->
+  <line x1="50" y1="32" x2="50" y2="8" stroke="#1C1C2E" stroke-width="5"/>
+  <line x1="35" y1="43" x2="11" y2="35" stroke="#1C1C2E" stroke-width="5"/>
+  <line x1="65" y1="43" x2="89" y2="35" stroke="#1C1C2E" stroke-width="5"/>
+  <line x1="41" y1="60" x2="25" y2="84" stroke="#1C1C2E" stroke-width="5"/>
+  <line x1="59" y1="60" x2="75" y2="84" stroke="#1C1C2E" stroke-width="5"/>
+</svg>

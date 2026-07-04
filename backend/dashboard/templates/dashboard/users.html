@@ -1,0 +1,320 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="space-y-6 relative min-h-[calc(100vh-8rem)]" x-data="{ 
+    addUserOpen: false, 
+    userDetailsOpen: {% if request.GET.open_user %}true{% else %}false{% endif %}, 
+    selectedUser: null,
+    closeUserDetails() {
+        this.userDetailsOpen = false;
+        setTimeout(() => {
+            document.getElementById('user-details-container').innerHTML = '<div class=\'flex items-center justify-center py-20\'><i data-lucide=\'loader-2\' class=\'w-8 h-8 animate-spin text-primary\'></i></div>';
+            lucide.createIcons();
+        }, 300);
+    },
+    init() {
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('open_user')) {
+            window.history.replaceState({}, '', '/dashboard/users/');
+        }
+    }
+}" @close-add-user.window="addUserOpen = false">
+
+    <!-- Glowing background blobs -->
+    <div class="absolute top-10 left-10 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+    <div class="absolute bottom-20 right-20 w-80 h-80 bg-secondary/15 rounded-full blur-3xl pointer-events-none -z-10"></div>
+    <div class="absolute top-1/2 left-1/3 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none -z-10"></div>
+
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
+        <div>
+            <h2 class="text-3xl font-bold text-white mb-1 flex items-center gap-2">
+                <i data-lucide="users" class="w-8 h-8 text-secondary"></i> إدارة المستخدمين
+            </h2>
+            <p class="text-slate-400 text-sm">إدارة حسابات المستخدمين، الأرصدة، والصلاحيات.</p>
+        </div>
+        
+        <form id="users-filter-form" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-trigger="submit" class="flex flex-col md:flex-row flex-wrap items-stretch md:items-center gap-3 w-full md:w-auto mt-4 md:mt-0">
+            <button type="button" @click="addUserOpen = true" class="px-4 py-2 rounded-lg bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-white font-semibold transition-all flex items-center justify-center gap-2 shadow-lg shadow-primary/20 w-full md:w-auto active:scale-95">
+                <i data-lucide="user-plus" class="w-5 h-5"></i>
+                إضافة مستخدم
+            </button>
+            
+            <div class="bg-dark rounded-xl px-4 py-2 border border-white/5 flex items-center gap-2 w-full md:w-auto focus-within:ring-1 focus-within:ring-white/20">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 flex-shrink-0"></i>
+                <input type="text" name="q" value="{{ query }}" placeholder="ابحث باسم أو إيميل..." class="bg-transparent border-none outline-none text-sm text-white w-full md:w-48 placeholder-slate-500" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-include="#users-filter-form" hx-trigger="keyup changed delay:500ms">
+            </div>
+            
+            <!-- Hidden input for current sort direction -->
+            <input type="hidden" name="sort" id="sort-input" value="{{ sort_param }}">
+            
+            <div class="flex gap-3 w-full md:w-auto">
+                <select name="time" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-include="#users-filter-form" hx-trigger="change" class="flex-1 bg-dark rounded-xl px-4 py-2.5 border border-white/5 text-sm text-slate-300 outline-none cursor-pointer">
+                    <option value="all" {% if time_param == 'all' %}selected{% endif %}>كل الأوقات</option>
+                    <option value="last_hour" {% if time_param == 'last_hour' %}selected{% endif %}>آخر ساعة</option>
+                    <option value="today" {% if time_param == 'today' %}selected{% endif %}>اليوم</option>
+                    <option value="week" {% if time_param == 'week' %}selected{% endif %}>هذا الأسبوع</option>
+                    <option value="last_month" {% if time_param == 'last_month' %}selected{% endif %}>آخر شهر</option>
+                    <option value="month_1" {% if time_param == 'month_1' %}selected{% endif %}>يناير</option>
+                    <option value="month_2" {% if time_param == 'month_2' %}selected{% endif %}>فبراير</option>
+                    <option value="month_3" {% if time_param == 'month_3' %}selected{% endif %}>مارس</option>
+                    <option value="month_4" {% if time_param == 'month_4' %}selected{% endif %}>أبريل</option>
+                    <option value="month_5" {% if time_param == 'month_5' %}selected{% endif %}>مايو</option>
+                    <option value="month_6" {% if time_param == 'month_6' %}selected{% endif %}>يونيو</option>
+                    <option value="month_7" {% if time_param == 'month_7' %}selected{% endif %}>يوليو</option>
+                    <option value="month_8" {% if time_param == 'month_8' %}selected{% endif %}>أغسطس</option>
+                    <option value="month_9" {% if time_param == 'month_9' %}selected{% endif %}>سبتمبر</option>
+                    <option value="month_10" {% if time_param == 'month_10' %}selected{% endif %}>أكتوبر</option>
+                    <option value="month_11" {% if time_param == 'month_11' %}selected{% endif %}>نوفمبر</option>
+                    <option value="month_12" {% if time_param == 'month_12' %}selected{% endif %}>ديسمبر</option>
+                </select>
+                
+                <select name="status" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-include="#users-filter-form" hx-trigger="change" class="flex-1 bg-dark rounded-xl px-4 py-2.5 border border-white/5 text-sm text-slate-300 outline-none cursor-pointer">
+                    <option value="all" {% if status_param == 'all' %}selected{% endif %}>كل الحالات</option>
+                    <option value="active" {% if status_param == 'active' %}selected{% endif %}>نشط</option>
+                    <option value="banned" {% if status_param == 'banned' %}selected{% endif %}>محظور</option>
+                </select>
+            </div>
+            
+            <script>
+                function updateSort(base) {
+                    const current = document.getElementById('sort-input').value;
+                    const direction = current.includes('_asc') ? '_asc' : '_desc';
+                    document.getElementById('sort-input').value = base + direction;
+                    htmx.trigger('#users-filter-form', 'submit');
+                }
+                function toggleSort() {
+                    const current = document.getElementById('sort-input').value;
+                    if (current.includes('_desc')) {
+                        document.getElementById('sort-input').value = current.replace('_desc', '_asc');
+                    } else {
+                        document.getElementById('sort-input').value = current.replace('_asc', '_desc');
+                    }
+                    htmx.trigger('#users-filter-form', 'submit');
+                }
+                function setSort(base) {
+                    const current = document.getElementById('sort-input').value;
+                    if (current.startsWith(base + '_')) {
+                        toggleSort();
+                    } else {
+                        document.getElementById('sort-input').value = base + '_desc';
+                        htmx.trigger('#users-filter-form', 'submit');
+                    }
+                }
+            </script>
+        </form>
+    </div>
+
+    <!-- Users Table Container -->
+    <div id="users-container" class="relative" hx-get="{% url 'dashboard_users' %}?q={{ query }}&sort={{ sort_param }}&time={{ time_param }}&status={{ status_param }}" hx-trigger="load">
+        <div class="flex items-center justify-center py-32">
+            <i data-lucide="loader-2" class="w-12 h-12 animate-spin text-primary"></i>
+        </div>
+    </div>
+
+
+    <!-- Add User Modal (Alpine) -->
+    <div x-show="addUserOpen" 
+         x-transition.opacity
+         class="fixed inset-0 z-[100] flex items-center justify-center bg-darker/80 backdrop-blur-md"
+         style="display: none;">
+         
+        <div @click.away="addUserOpen = false" 
+             x-transition.scale.origin.bottom
+             class="relative w-full max-w-md mx-4">
+             
+            <!-- Decorative Glow -->
+            <div class="absolute -inset-1 bg-gradient-to-r from-primary to-secondary rounded-3xl blur opacity-30 group-hover:opacity-50 transition duration-1000 group-hover:duration-200"></div>
+            
+            <div class="relative glass-panel rounded-3xl border border-white/10 shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+                
+                <!-- Header -->
+                <div class="relative p-6 border-b border-white/5 overflow-hidden">
+                    <div class="absolute top-0 right-0 w-32 h-32 bg-primary/20 rounded-full blur-3xl -mr-16 -mt-16"></div>
+                    <div class="flex justify-between items-center relative z-10">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-white shadow-lg shadow-primary/30">
+                                <i data-lucide="user-plus" class="w-5 h-5"></i>
+                            </div>
+                            <h3 class="text-xl font-black text-white">إضافة مستخدم جديد</h3>
+                        </div>
+                        <button @click="addUserOpen = false" class="w-8 h-8 flex items-center justify-center rounded-full bg-white/5 text-slate-400 hover:bg-white/10 hover:text-white transition-all">
+                            <i data-lucide="x" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-6 overflow-y-auto custom-scrollbar">
+                    <form id="addUserForm" onsubmit="submitAddUser(event, this)" class="space-y-5" enctype="multipart/form-data" autocomplete="off">
+                        {% csrf_token %}
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-300 ml-1">اسم المستخدم</label>
+                            <input type="text" name="username" required autocomplete="new-password" class="w-full bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all shadow-inner" placeholder="مثال: ahmed123">
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-300 ml-1">البريد الإلكتروني</label>
+                            <input type="email" name="email" required autocomplete="new-password" class="w-full bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all shadow-inner" placeholder="ahmed@example.com">
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-300 ml-1">كلمة المرور</label>
+                            <input type="password" name="password" required minlength="8" autocomplete="new-password" class="w-full bg-dark/50 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-all shadow-inner" placeholder="•••••••• (8 أحرف على الأقل)">
+                        </div>
+                        
+                        <div class="space-y-1.5">
+                            <label class="text-sm font-bold text-slate-300 ml-1">الصورة الشخصية (اختياري)</label>
+                            <div class="relative border-2 border-dashed border-white/10 hover:border-primary/50 rounded-2xl p-6 text-center transition-colors bg-dark/20 group">
+                                <input type="file" name="avatar" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                <div class="flex flex-col items-center justify-center gap-2 group-hover:scale-105 transition-transform">
+                                    <div class="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+                                        <i data-lucide="image-plus" class="w-6 h-6"></i>
+                                    </div>
+                                    <span class="text-sm font-bold text-primary">اضغط لرفع صورة شخصية</span>
+                                    <span class="text-xs text-slate-500">PNG, JPG حتى 2MB</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="pt-6 flex gap-3">
+                            <button type="submit" class="flex-1 bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-white py-3.5 rounded-xl font-black flex items-center justify-center gap-2 transition-all shadow-lg shadow-primary/25 active:scale-[0.98]">
+                                إضافة مستخدم
+                            </button>
+                            <button type="button" @click="addUserOpen = false" class="px-6 py-3.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl font-bold text-slate-300 transition-all active:scale-[0.98]">
+                                إلغاء
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Details Modal (HTMX Target) -->
+    <div x-show="userDetailsOpen" 
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         style="display: none;">
+         
+        <div @click.away="closeUserDetails()" 
+             class="bg-darker border border-white/10 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl relative overflow-hidden"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-4"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0">
+             
+            <div class="absolute top-0 right-0 w-full h-1 bg-gradient-to-l from-primary to-secondary"></div>
+            
+            <div class="flex justify-between items-center p-4 border-b border-white/5 bg-panel/50 z-10">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="user" class="w-5 h-5 text-primary"></i> تفاصيل المستخدم
+                </h3>
+                <button @click="closeUserDetails()" class="p-1 rounded-lg text-slate-400 hover:bg-white/10 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            
+            <div class="p-6 overflow-y-auto custom-scrollbar flex-1 relative" id="user-details-container">
+                <!-- HTMX will inject the content here -->
+                {% if request.GET.open_user %}
+                <div hx-get="/dashboard/users/{{ request.GET.open_user }}/details/" hx-trigger="load" hx-target="#user-details-container" hx-swap="innerHTML">
+                    <div class="flex items-center justify-center py-20">
+                        <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-primary"></i>
+                    </div>
+                </div>
+                {% else %}
+                <div class="flex items-center justify-center py-20">
+                    <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-primary"></i>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- HTMX -->
+<script src="https://unpkg.com/htmx.org@1.9.10"></script>
+<script>
+    document.body.addEventListener('htmx:afterSwap', function(evt) {
+        if(evt.detail.target.id === 'user-details-container') {
+            lucide.createIcons();
+        }
+    });
+
+    // Handle Alpine actions globally (since the partial is injected)
+    function submitAddUser(event, form) {
+        event.preventDefault();
+        const formData = new FormData(form);
+        const pwd = formData.get('password');
+        if(pwd.length < 8) {
+            alert('كلمة المرور يجب أن لا تقل عن 8 أحرف!');
+            return;
+        }
+        
+        fetch("{% url 'dashboard_user_add' %}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(res => res.json())
+        .then(data => {
+            if(data.status === 'success') {
+                // Close modal via Alpine
+                const event = new CustomEvent('close-add-user');
+                window.dispatchEvent(event);
+                form.reset();
+                if(typeof htmx !== 'undefined') {
+                    htmx.trigger('#users-filter-form', 'submit');
+                }
+            } else {
+                alert(data.message || 'حدث خطأ');
+            }
+        })
+        .catch(err => alert('خطأ في الاتصال'));
+    }
+
+    function openUserAction(data) {
+        // Implement action handler if necessary (recharge, reset pwd, ban)
+        if(data.type === 'add_points') {
+            const pts = prompt("أدخل عدد النقاط لإضافتها لـ " + data.username + ":");
+            if(pts && !isNaN(pts)) {
+                // Post to dashboard_user_action using fetch or create form
+                postAction(data.id, 'add_points', {points: pts, reason: 'إضافة إدارية'});
+            }
+        } else if(data.type === 'ban') {
+            if(confirm("هل أنت متأكد من حظر " + data.username + "؟")) {
+                postAction(data.id, 'ban', {days: 0, reason: 'مخالفة الإرشادات'});
+            }
+        } else if(data.type === 'reset_password') {
+            if(confirm("إعادة تعيين كلمة المرور لـ " + data.username + "؟")) {
+                postAction(data.id, 'reset_password', {});
+            }
+        }
+    }
+
+    function postAction(userId, actionType, params) {
+        const formData = new URLSearchParams();
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+        formData.append('action', actionType);
+        for(const key in params) formData.append(key, params[key]);
+
+        fetch(`/dashboard/users/${userId}/action/`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: formData.toString()
+        }).then(res => res.json()).then(data => {
+            if(data.status === 'success') {
+                alert(data.message || 'تمت العملية بنجاح');
+                window.location.reload();
+            } else {
+                alert(data.message || 'حدث خطأ');
+            }
+        }).catch(err => alert('خطأ في الاتصال'));
+    }
+</script>
+{% endblock %}

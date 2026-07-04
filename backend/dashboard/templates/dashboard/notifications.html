@@ -1,0 +1,379 @@
+{% extends 'dashboard/base.html' %}
+{% block title %}إرسال الإشعارات | لوحة التحكم{% endblock %}
+
+{% block content %}
+<div class="h-[calc(100vh-100px)] overflow-y-auto pr-2 custom-scrollbar" x-data="notificationsApp()" x-init="fetchUsers()">
+    <!-- Header -->
+    <div class="flex justify-between items-end mb-6">
+        <div>
+            <h1 class="text-3xl font-black text-white tracking-tight">إرسال الإشعارات 🔔</h1>
+            <p class="text-[#a0a0b8] mt-2 text-sm">أرسل تنبيهات أو عروض للمستخدمين المستهدفين مع دعم الصور المخصصة</p>
+        </div>
+    </div>
+
+    {% if messages %}
+    <div class="mb-6 space-y-2">
+        {% for message in messages %}
+        <div class="p-4 rounded-xl {% if message.tags == 'success' %}bg-green-500/10 text-green-400 border border-green-500/20{% else %}bg-red-500/10 text-red-400 border border-red-500/20{% endif %} flex items-center justify-between">
+            <span>{{ message }}</span>
+            <button onclick="this.parentElement.remove()" class="opacity-50 hover:opacity-100"><i class="fas fa-times"></i></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Compose Notification -->
+        <!-- أزلت sticky top-0 ليتحرك بشكل طبيعي للأسفل -->
+        <div class="lg:col-span-1 relative">
+            <div class="bg-[#1e1e2d] rounded-2xl border p-6 transition-colors" :class="form.notif_id ? 'border-amber-500/50 shadow-[0_0_15px_rgba(245,158,11,0.1)]' : 'border-[#2b2b40]'">
+                
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i x-show="!form.notif_id" class="fas fa-plus-circle text-primary"></i>
+                        <i x-show="form.notif_id" class="fas fa-pen text-amber-500" x-cloak></i>
+                        <span x-text="form.notif_id ? 'تعديل الإشعار' : 'إشعار جديد'"></span>
+                    </h2>
+                    <button type="button" x-show="form.notif_id" @click="cancelEdit()" class="text-xs bg-slate-800 text-slate-300 px-3 py-1.5 rounded-lg hover:bg-slate-700 transition-colors" x-cloak>
+                        إلغاء التعديل
+                    </button>
+                </div>
+
+                <form method="POST" action="{% url 'dashboard_notifications' %}" enctype="multipart/form-data" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="notif_id" x-model="form.notif_id">
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-[#a0a0b8] mb-2">نوع الإشعار</label>
+                        <select name="type" x-model="form.type" class="w-full bg-[#151521] border border-[#2b2b40] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors cursor-pointer">
+                            <option value="system">تنبيه نظام</option>
+                            <option value="offer">عروض ومكافآت</option>
+                            <option value="support">دعم فني</option>
+                        </select>
+                    </div>
+
+
+
+                    <div>
+                        <label class="block text-sm font-medium text-[#a0a0b8] mb-2">عنوان الإشعار</label>
+                        <input type="text" name="title" x-model="form.title" required class="w-full bg-[#151521] border border-[#2b2b40] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors" placeholder="مثال: خصم 50% اليوم!">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-[#a0a0b8] mb-2">نص الإشعار</label>
+                        <textarea name="body" x-model="form.body" required rows="4" class="w-full bg-[#151521] border border-[#2b2b40] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors resize-none custom-scrollbar" placeholder="اكتب تفاصيل الإشعار هنا..."></textarea>
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-end mb-2">
+                            <label class="block text-sm font-medium text-[#a0a0b8]">إرسال إلى (اختياري)</label>
+                            <button type="button" @click="showUserModal = true" class="text-xs font-bold bg-primary/20 text-primary hover:bg-primary/30 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                                <i class="fas fa-users"></i> اختيار المستخدمين
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 mb-2 leading-relaxed">أدخل أسماء المستخدمين أو قم باختيارهم عبر الزر أعلاه. اتركه فارغاً للإرسال <span class="text-emerald-400 font-bold">للجميع</span>.</p>
+                        <input type="text" id="targetUserInput" name="target_user" x-model="form.target_user" class="w-full bg-[#151521] border border-[#2b2b40] rounded-xl px-4 py-3 text-white focus:outline-none focus:border-primary transition-colors placeholder:text-slate-600" placeholder="user1, user2...">
+                    </div>
+                    
+                    <button type="submit" class="w-full py-3 text-white rounded-xl font-bold transition-all mt-4 flex items-center justify-center gap-2" :class="form.notif_id ? 'bg-gradient-to-r from-amber-500 to-orange-500 hover:shadow-[0_0_15px_rgba(245,158,11,0.3)]' : 'bg-gradient-to-r from-primary to-secondary hover:shadow-[0_0_15px_rgba(79,70,229,0.3)]'">
+                        <i class="fas fa-paper-plane"></i> <span x-text="form.notif_id ? 'تعديل وإعادة إرسال' : 'إرسال الإشعار'"></span>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- History -->
+        <div class="lg:col-span-2">
+            <div class="bg-[#1e1e2d] rounded-2xl border border-[#2b2b40] p-6 min-h-full">
+                <h2 class="text-xl font-bold text-white mb-6 flex items-center gap-2">
+                    <i class="fas fa-history text-slate-400"></i> سجل الإشعارات (آخر 50)
+                </h2>
+                <div class="space-y-4">
+                    {% for notif in recent_notifications %}
+                    <div id="notif-{{ notif.id }}" class="flex flex-col sm:flex-row gap-4 p-4 rounded-xl bg-[#151521] border border-[#2b2b40] hover:border-slate-600 transition-colors group">
+                        
+                        <!-- Icon / Image -->
+                        <div class="w-14 h-14 rounded-2xl flex items-center justify-center flex-shrink-0 overflow-hidden relative shadow-inner
+                            {% if not notif.image %}
+                                {% if notif.notification_type == 'system' %}bg-blue-500/10 text-blue-500 border border-blue-500/20
+                                {% elif notif.notification_type == 'offer' %}bg-amber-500/10 text-amber-500 border border-amber-500/20
+                                {% elif notif.notification_type == 'support' %}bg-emerald-500/10 text-emerald-500 border border-emerald-500/20
+                                {% else %}bg-purple-500/10 text-purple-500 border border-purple-500/20{% endif %}
+                            {% else %}
+                                border border-white/10
+                            {% endif %}">
+                            
+                                <i class="fas {% if notif.notification_type == 'system' %}fa-bell{% elif notif.notification_type == 'offer' %}fa-gift{% elif notif.notification_type == 'support' %}fa-headset{% else %}fa-bell{% endif %} text-2xl"></i>
+                        </div>
+
+                        <!-- Content -->
+                        <div class="flex-1">
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="font-bold text-white text-base">{{ notif.title }}</h3>
+                                <span class="text-xs text-[#a0a0b8] bg-slate-800 px-2 py-1 rounded-md">{{ notif.created_at|date:"Y-m-d H:i" }}</span>
+                            </div>
+                            <p class="text-sm text-[#a0a0b8] mb-3 leading-relaxed">{{ notif.body }}</p>
+                            
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-3 text-xs font-medium">
+                                    <span class="bg-primary/10 text-primary px-2 py-1 rounded-md border border-primary/20">
+                                        <i class="fas {% if notif.target_user %}fa-user{% else %}fa-users{% endif %} ml-1"></i> 
+                                        {% if notif.target_user %}
+                                            {{ notif.target_user.username }}
+                                        {% else %}
+                                            الجميع
+                                        {% endif %}
+                                    </span>
+                                    {% if notif.is_read %}
+                                        <span class="text-emerald-500"><i class="fas fa-check-double ml-1"></i> مقروء</span>
+                                    {% else %}
+                                        <span class="text-amber-500"><i class="fas fa-check ml-1"></i> غير مقروء</span>
+                                    {% endif %}
+                                </div>
+                                
+                                <!-- Actions -->
+                                <div class="flex items-center gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                                    <button @click="editNotification({{ notif.id }}, '{{ notif.notification_type }}', '{{ notif.title|escapejs }}', '{{ notif.body|escapejs }}', '{% if notif.target_user %}{{ notif.target_user.username }}{% endif %}')" 
+                                            class="w-8 h-8 rounded-lg bg-amber-500/10 text-amber-500 flex items-center justify-center hover:bg-amber-500 hover:text-white transition-colors tooltip" title="تعديل وإعادة إرسال">
+                                        <i class="fas fa-pen text-sm"></i>
+                                    </button>
+                                    <button @click="deleteNotification({{ notif.id }})" 
+                                            class="w-8 h-8 rounded-lg bg-red-500/10 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors tooltip" title="حذف الإشعار">
+                                        <i class="fas fa-trash text-sm"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="flex flex-col items-center justify-center py-16 opacity-50 bg-[#151521] rounded-2xl border border-dashed border-[#2b2b40]">
+                        <div class="w-16 h-16 rounded-full bg-slate-800 flex items-center justify-center mb-4">
+                            <i class="fas fa-bell-slash text-2xl text-[#a0a0b8]"></i>
+                        </div>
+                        <p class="text-[#a0a0b8] font-medium">لا توجد إشعارات سابقة</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- User Selection Modal -->
+    <div x-show="showUserModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm" x-cloak
+         x-transition:enter="transition ease-out duration-300"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-200"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0">
+        
+        <div class="bg-[#1e1e2d] border border-[#2b2b40] rounded-2xl w-full max-w-2xl max-h-[85vh] flex flex-col shadow-2xl overflow-hidden" @click.away="showUserModal = false"
+             x-transition:enter="transition ease-out duration-300"
+             x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+             x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+             x-transition:leave="transition ease-in duration-200"
+             x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+             x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95">
+             
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-[#2b2b40] flex justify-between items-center bg-[#151521]">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fas fa-users text-primary"></i> تحديد المستخدمين
+                </h3>
+                <button @click="showUserModal = false" class="text-slate-400 hover:text-white transition-colors w-8 h-8 flex items-center justify-center rounded-lg hover:bg-white/5">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            
+            <!-- Modal Body -->
+            <div class="p-6 flex-1 overflow-hidden flex flex-col">
+                <!-- Search Input -->
+                <div class="relative mb-4">
+                    <div class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none">
+                        <i class="fas fa-search text-slate-500"></i>
+                    </div>
+                    <input type="text" x-model="searchQuery" @input.debounce.300ms="fetchUsers()" class="w-full bg-[#151521] border border-[#2b2b40] rounded-xl pl-4 pr-10 py-3 text-white focus:outline-none focus:border-primary transition-colors placeholder:text-slate-600" placeholder="ابحث باستخدام اسم المستخدم أو ID...">
+                </div>
+
+                <!-- Users List -->
+                <div class="flex-1 overflow-y-auto custom-scrollbar border border-[#2b2b40] rounded-xl bg-[#151521] relative min-h-[300px]">
+                    <!-- Loading Indicator -->
+                    <div x-show="isLoading" class="absolute inset-0 bg-[#151521]/80 backdrop-blur-sm flex items-center justify-center z-10">
+                        <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                    </div>
+
+                    <table class="w-full text-right border-collapse">
+                        <thead class="sticky top-0 bg-[#1e1e2d] border-b border-[#2b2b40] shadow-sm z-0">
+                            <tr>
+                                <th class="p-3 w-12 text-center"></th>
+                                <th class="p-3 text-xs font-semibold text-slate-400 w-16">#</th>
+                                <th class="p-3 text-xs font-semibold text-slate-400">اسم المستخدم</th>
+                                <th class="p-3 text-xs font-semibold text-slate-400">ID</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <template x-for="(user, index) in users" :key="user.id">
+                                <tr class="border-b border-[#2b2b40]/50 hover:bg-white/[0.02] transition-colors cursor-pointer" @click="toggleUserSelection(user.username)">
+                                    <td class="p-3 text-center">
+                                        <div class="w-5 h-5 rounded border border-slate-500 flex items-center justify-center transition-colors mx-auto"
+                                             :class="selectedUsers.includes(user.username) ? 'bg-primary border-primary' : 'bg-[#151521]'">
+                                            <i class="fas fa-check text-white text-[10px]" x-show="selectedUsers.includes(user.username)"></i>
+                                        </div>
+                                    </td>
+                                    <td class="p-3 text-slate-400 text-sm" x-text="index + 1"></td>
+                                    <td class="p-3 text-white font-medium" x-text="user.username"></td>
+                                    <td class="p-3 text-slate-300 font-mono text-sm" x-text="user.account_id"></td>
+                                </tr>
+                            </template>
+                            <tr x-show="users.length === 0 && !isLoading">
+                                <td colspan="4" class="p-8 text-center text-slate-500">لا توجد نتائج مطابقة للبحث</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-3 flex items-center justify-between text-sm">
+                    <span class="text-slate-400">تم تحديد: <strong class="text-white" x-text="selectedUsers.length"></strong> مستخدم</span>
+                    <button @click="selectedUsers = []" class="text-red-400 hover:text-red-300 text-xs" x-show="selectedUsers.length > 0">إلغاء التحديد</button>
+                </div>
+            </div>
+            
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-[#2b2b40] flex justify-end gap-3 bg-[#151521]">
+                <button @click="showUserModal = false" class="px-5 py-2.5 rounded-xl border border-[#2b2b40] text-slate-300 hover:bg-white/5 transition-colors font-medium">إلغاء</button>
+                <button @click="confirmSelection()" class="px-5 py-2.5 rounded-xl bg-primary hover:bg-primary/90 text-white transition-colors font-bold shadow-lg shadow-primary/20 flex items-center gap-2">
+                    <i class="fas fa-check"></i> تأكيد وإضافة
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function notificationsApp() {
+    return {
+        form: {
+            notif_id: '',
+            type: 'system',
+            title: '',
+            body: '',
+            target_user: '',
+        },
+        
+        // Modal State
+        showUserModal: false,
+        searchQuery: '',
+        users: [],
+        selectedUsers: [],
+        isLoading: false,
+        
+        init() {
+            // Watch for modal opening to initialize selection from input
+            this.$watch('showUserModal', value => {
+                if(value) {
+                    this.syncSelectionFromInput();
+                    if(this.users.length === 0) {
+                        this.fetchUsers();
+                    }
+                }
+            });
+        },
+        
+        async fetchUsers() {
+            this.isLoading = true;
+            try {
+                const res = await fetch(`/dashboard/users/search/?q=${encodeURIComponent(this.searchQuery)}`);
+                const data = await res.json();
+                if(data.status === 'success') {
+                    this.users = data.users;
+                }
+            } catch (e) {
+                console.error("Error fetching users:", e);
+            } finally {
+                this.isLoading = false;
+            }
+        },
+        
+        toggleUserSelection(username) {
+            const index = this.selectedUsers.indexOf(username);
+            if (index === -1) {
+                this.selectedUsers.push(username);
+            } else {
+                this.selectedUsers.splice(index, 1);
+            }
+        },
+        
+        syncSelectionFromInput() {
+            if(!this.form.target_user.trim()) {
+                this.selectedUsers = [];
+                return;
+            }
+            this.selectedUsers = this.form.target_user.split(',').map(u => u.trim()).filter(u => u);
+        },
+        
+        confirmSelection() {
+            this.form.target_user = this.selectedUsers.join(', ');
+            this.showUserModal = false;
+        },
+
+        editNotification(id, type, title, body, target_user) {
+            this.form.notif_id = id;
+            this.form.type = type;
+            this.form.title = title;
+            this.form.body = body;
+            this.form.target_user = target_user || '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        
+        cancelEdit() {
+            this.form.notif_id = '';
+            this.form.title = '';
+            this.form.body = '';
+            this.form.target_user = '';
+        },
+        
+        async deleteNotification(id) {
+            if(!confirm('هل أنت متأكد من حذف هذا الإشعار؟ سيعتبر محذوفاً ولن يظهر للمستخدم بعد الآن.')) return;
+            try {
+                const res = await fetch(`/dashboard/notifications/delete/${id}/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    }
+                });
+                const data = await res.json();
+                if (data.status === 'success') {
+                    const el = document.getElementById('notif-' + id);
+                    if (el) {
+                        el.style.opacity = '0';
+                        el.style.transform = 'scale(0.95)';
+                        setTimeout(() => el.remove(), 300);
+                    }
+                } else {
+                    alert('فشل الحذف: ' + data.message);
+                }
+            } catch(e) {
+                alert('حدث خطأ أثناء الاتصال بالخادم.');
+            }
+        },
+
+
+    }
+}
+</script>
+
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+[x-cloak] { display: none !important; }
+</style>
+{% endblock %}
