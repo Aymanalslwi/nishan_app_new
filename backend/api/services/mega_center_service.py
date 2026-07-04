@@ -10,6 +10,14 @@ logger = logging.getLogger(__name__)
 class MegaCenterService:
     @staticmethod
     def _get_credentials():
+        username = os.environ.get("MEGA_CENTER_USERNAME")
+        api_key = os.environ.get("MEGA_CENTER_API_KEY")
+        mock_mode_str = os.environ.get("MOCK_MODE")
+        
+        if username and api_key:
+            mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
+            return username, api_key, mock_mode
+
         config_path = os.path.join(settings.BASE_DIR, 'config.json')
         config = {}
         if os.path.exists(config_path):
