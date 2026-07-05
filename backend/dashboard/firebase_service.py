@@ -29,8 +29,25 @@ def send_push_notification(fcm_token, title, body, data=None):
         payload_data['body'] = str(body)
         
         message = messaging.Message(
+            notification=messaging.Notification(
+                title=str(title),
+                body=str(body),
+            ),
             data=payload_data,
             token=fcm_token,
+            android=messaging.AndroidConfig(
+                priority='high',
+                notification=messaging.AndroidNotification(
+                    sound='default',
+                ),
+            ),
+            apns=messaging.APNSConfig(
+                payload=messaging.APNSPayload(
+                    aps=messaging.Aps(
+                        sound='default',
+                    ),
+                ),
+            ),
         )
 
         response = messaging.send(message)
