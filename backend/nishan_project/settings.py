@@ -26,7 +26,7 @@ else:
 SECRET_KEY = 'django-insecure-demo-key-for-local-development-only'
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = 'RENDER' not in os.environ
 
 ALLOWED_HOSTS = ['*']
 
