@@ -2359,3 +2359,7 @@ def promotion_delete(request, promo_id):
             return JsonResponse({'status': 'error', 'message': str(e)})
     return JsonResponse({'status': 'error', 'message': 'Invalid request method'})
 
+
+def landing_page(request):
+    return render(request, 'dashboard/landing.html')
+

@@ -30,10 +30,10 @@ def run_migrations(request):
     except Exception as e:
         return HttpResponse(f"Error applying migrations: {str(e)}")
 
-from django.views.generic import RedirectView
+from dashboard.views import landing_page
 
 urlpatterns = [
-    path('', RedirectView.as_view(url='/dashboard/', permanent=False)),
+    path('', landing_page, name='landing'),
     path('admin/', admin.site.urls),
     path('api/', include('api.urls')),
     path('dashboard/', include('dashboard.urls')),

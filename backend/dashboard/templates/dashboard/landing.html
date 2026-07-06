@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تطبيق نيشان - شحن ألعابك المفضلة وسحب الجوائز</title>
+    <meta name="description" content="نيشان هو تطبيقك الموثوق لشحن بطاقات الألعاب وشدات وجواهر الألعاب المفضلة لديك بسرعة وسهولة. كسب النقاط، عجلة الحظ، وجوائز قيمة يومياً!">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --bg-color: #0d0c1d;
+            --card-bg: rgba(25, 23, 49, 0.6);
+            --primary-color: #6366f1;
+            --primary-glow: rgba(99, 102, 241, 0.15);
+            --gold-color: #d4af37;
+            --text-color: #f1f5f9;
+            --muted-text: #94a3b8;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --success-color: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Cairo', sans-serif;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 40%);
+            background-attachment: fixed;
+        }
+
+        /* Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(13, 12, 29, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            transition: all 0.3s ease;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 80px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text-color);
+        }
+
+        .logo-img {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--primary-color), #4f46e5);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 15px var(--primary-glow);
+            color: white;
+            font-size: 20px;
+        }
+
+        .logo-text {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: 0.5px;
+            background: linear-gradient(to left, #fff, #a5b4fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+        }
+
+        nav a {
+            color: var(--muted-text);
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 600;
+            transition: color 0.25s ease;
+            cursor: pointer;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--primary-color);
+        }
+
+        .btn-nav-login {
+            background: transparent;
+            color: var(--text-color);
+            border: 1px solid var(--primary-color);
+            padding: 8px 18px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.25s ease;
+        }
+
+        .btn-nav-login:hover {
+            background: var(--primary-color);
+            box-shadow: 0 4px 15px var(--primary-glow);
+            color: white;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 160px 0 80px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+        }
+
+        .hero-badge {
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.3);
+            color: #a5b4fc;
+            padding: 6px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hero h1 {
+            font-size: 48px;
+            font-weight: 900;
+            line-height: 1.2;
+            margin-bottom: 20px;
+            max-width: 800px;
+            background: linear-gradient(to left, #ffffff, #c7d2fe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--muted-text);
+            font-size: 18px;
+            max-width: 600px;
+            margin-bottom: 35px;
+        }
+
+        .download-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-download {
+            background: #ffffff;
+            color: #09090b;
+            text-decoration: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-download:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-download.secondary {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            box-shadow: none;
+        }
+
+        .btn-download.secondary:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Features Section */
+        .features {
+            padding: 80px 0;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .section-title h2 {
+            font-size: 32px;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .section-title p {
+            color: var(--muted-text);
+            font-size: 16px;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .feature-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 35px 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(8px);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(99, 102, 241, 0.3);
+            box-shadow: 0 10px 30px var(--primary-glow);
+        }
+
+        .feature-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(99, 102, 241, 0.1);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            font-size: 24px;
+            margin: 0 auto 24px auto;
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            background: var(--primary-color);
+            color: white;
+            box-shadow: 0 4px 15px var(--primary-glow);
+        }
+
+        .feature-card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 12px;
+        }
+
+        .feature-card p {
+            color: var(--muted-text);
+            font-size: 14px;
+        }
+
+        /* Content / Doc Pages (Hidden by default, displayed via JS) */
+        .content-section {
+            padding: 120px 0 80px 0;
+            display: none;
+        }
+
+        .content-section.active {
+            display: block;
+        }
+
+        .doc-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 24px;
+            padding: 40px;
+            backdrop-filter: blur(8px);
+        }
+
+        .doc-header {
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 24px;
+            margin-bottom: 30px;
+        }
+
+        .doc-header h2 {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-color);
+        }
+
+        .doc-body h3 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 24px 0 12px 0;
+            color: #a5b4fc;
+        }
+
+        .doc-body p {
+            color: var(--muted-text);
+            font-size: 15px;
+            margin-bottom: 16px;
+            text-align: justify;
+        }
+
+        .doc-body ul {
+            margin-right: 24px;
+            margin-bottom: 20px;
+            color: var(--muted-text);
+            font-size: 15px;
+        }
+
+        .doc-body li {
+            margin-bottom: 8px;
+        }
+
+        /* Footer */
+        footer {
+            border-top: 1px solid var(--border-color);
+            background: rgba(13, 12, 29, 0.95);
+            padding: 50px 0;
+            margin-top: 80px;
+        }
+
+        .footer-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            text-align: center;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 24px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .footer-links a {
+            color: var(--muted-text);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color 0.25s ease;
+        }
+
+        .footer-links a:hover {
+            color: var(--primary-color);
+        }
+
+        .copyright {
+            color: rgba(255, 255, 255, 0.3);
+            font-size: 13px;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            color: var(--text-color);
+            font-size: 24px;
+            cursor: pointer;
+        }
+
+        @media (max-width: 768px) {
+            .menu-btn {
+                display: block;
+            }
+
+            nav {
+                display: none;
+                position: absolute;
+                top: 80px;
+                left: 0;
+                right: 0;
+                background: #0d0c1d;
+                border-bottom: 1px solid var(--border-color);
+                flex-direction: column;
+                padding: 24px;
+                gap: 20px;
+            }
+
+            nav.show {
+                display: flex;
+            }
+
+            .hero h1 {
+                font-size: 36px;
+            }
+
+            .doc-card {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header / Navbar -->
+    <header>
+        <div class="container header-content">
+            <a href="#" class="logo" onclick="showSection('home')">
+                <div class="logo-img">
+                    <i class="fa-solid fa-crosshairs"></i>
+                </div>
+                <span class="logo-text">نيشان</span>
+            </a>
+            
+            <button class="menu-btn" onclick="toggleMenu()">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            
+            <nav id="nav-links">
+                <a onclick="showSection('home')" class="nav-item active" id="nav-home">الرئيسية</a>
+                <a onclick="showSection('about')" class="nav-item" id="nav-about">عن التطبيق</a>
+                <a onclick="showSection('privacy')" class="nav-item" id="nav-privacy">سياسة الخصوصية</a>
+                <a onclick="showSection('terms')" class="nav-item" id="nav-terms">الشروط والأحكام</a>
+                <a href="/dashboard/login/" class="btn-nav-login">لوحة الإدارة</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- HOME SECTION -->
+    <main id="home-section" class="content-section active">
+        <!-- Hero Section -->
+        <section class="container hero">
+            <div class="hero-badge">
+                <i class="fa-solid fa-shield-halved"></i>
+                تطبيق آمن ومعتمد 100%
+            </div>
+            <h1>طريقتك الأسهل لشحن ألعابك المفضلة وسحب الهدايا!</h1>
+            <p>
+                نيشان هو منصة متكاملة تتيح لك شحن جواهر فري فاير، شدات ببجي، بطاقات جوجل بلاي، وآيتونز والعديد من الخدمات بشكل فوري ومباشر وآمن.
+            </p>
+            <div class="download-buttons">
+                <a href="#" class="btn-download">
+                    <i class="fa-brands fa-google-play"></i>
+                    تحميل للأندرويد
+                </a>
+                <a href="#" class="btn-download secondary" onclick="showSection('about')">
+                    <i class="fa-solid fa-circle-info"></i>
+                    تعرف على المزيد
+                </a>
+            </div>
+        </section>
+
+        <!-- Features Section -->
+        <section class="container features">
+            <div class="section-title">
+                <h2>لماذا تختار تطبيق نيشان؟</h2>
+                <p>صُمم التطبيق ليوفر لك تجربة فريدة وسلسة ومربحة</p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <h3>شحن فوري مباشر</h3>
+                    <p>نقوم بتسليم بطاقاتك الرقمية فوريّاً، ومعالجة شحن الألعاب بالمعرف خلال دقائق معدودة وبشكل مؤتمت.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-coins"></i>
+                    </div>
+                    <h3>نظام تجميع النقاط</h3>
+                    <p>احصل على نقاط يومية من خلال مشاهدة الإعلانات البسيطة، عجلة الحظ، وبطاقات الحك، واستبدلها بشحن حقيقي مجاناً.</p>
+                </div>
+                
+                <div class="feature-card">
+                    <div class="feature-icon">
+                        <i class="fa-solid fa-headset"></i>
+                    </div>
+                    <h3>دعم فني متكامل</h3>
+                    <p>فريق دعم فني متواجد على مدار الساعة من داخل التطبيق لحل أي مشكلة أو استفسار قد يواجهك فوراً.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ABOUT SECTION -->
+    <div id="about-section" class="content-section">
+        <div class="container">
+            <article class="doc-card">
+                <div class="doc-header">
+                    <h2>حول تطبيق نيشان</h2>
+                </div>
+                <div class="doc-body">
+                    <p>
+                        تطبيق <strong>نيشان (Nishan App)</strong> هو تطبيق ترفيهي خدمي صُمم خصيصاً لمجتمع اللاعبين والمهتمين بالخدمات الرقمية في الوطن العربي. يسعى التطبيق لتقديم خدمات شحن فوري بأسعار تنافسية بالإضافة إلى إعطاء فرصة فريدة للمستخدمين لكسب نقاط واستبدالها بمكافآت حقيقية.
+                    </p>
+                    <h3>رؤيتنا</h3>
+                    <p>
+                        أن نصبح المنصة الأولى والرائدة في تقديم وتسهيل الحصول على البطاقات الرقمية ومحتوى الألعاب بشكل آمن وسريع وبأساليب مبتكرة تعود بالنفع والتوفير على المستخدمين.
+                    </p>
+                    <h3>مميزات التطبيق الأساسية:</h3>
+                    <ul>
+                        <li>شحن الألعاب والبطاقات الرقمية العالمية والمحلية في مكان واحد.</li>
+                        <li>عروض حصرية وخصومات يومية متجددة على باقات الشحن.</li>
+                        <li>ألعاب مصغرة وأنشطة ترفيهية مسلية لجمع النقاط مجاناً.</li>
+                        <li>واجهة مستخدم حديثة، بسيطة، وسهلة الاستخدام بالكامل باللغة العربية.</li>
+                        <li>شفافية تامة ومصداقية في معالجة وتسليم طلبات الشحن.</li>
+                    </ul>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <!-- PRIVACY SECTION (CRITICAL FOR GOOGLE PLAY REVIEW) -->
+    <div id="privacy-section" class="content-section">
+        <div class="container">
+            <article class="doc-card">
+                <div class="doc-header">
+                    <h2>سياسة الخصوصية (Privacy Policy)</h2>
+                </div>
+                <div class="doc-body">
+                    <p>آخر تحديث: 6 يوليو 2026</p>
+                    <p>
+                        نهتم في تطبيق <strong>نيشان</strong> بخصوصية بيانات مستخدمينا بشكل كبير. توضح سياسة الخصوصية هذه أنواع المعلومات التي نجمعها، وكيفية استخدامها وحمايتها عند استخدامك لتطبيقنا وخدماتنا.
+                    </p>
+                    
+                    <h3>1. المعلومات التي نجمعها وكيفية جمعها</h3>
+                    <p>
+                        نقوم بجمع المعلومات لمساعدتنا في تقديم وتحسين وتأمين خدماتنا لك. تتضمن البيانات التي نجمعها ما يلي:
+                    </p>
+                    <ul>
+                        <li><strong>بيانات الحساب:</strong> عند قيامك بإنشاء حساب في التطبيق، نطلب منك بيانات مثل اسم المستخدم، البريد الإلكتروني، ورقم الهاتف.</li>
+                        <li><strong>بيانات الألعاب والمعرّف:</strong> عند قيامك بطلب شحن للعبة معينة، فإننا نطلب منك معرّف اللاعب الخاص بك (Player ID) لنتمكن من توصيل الخدمة بنجاح. ونحن لا نطلب كلمات مرور حسابات ألعابك أبداً.</li>
+                        <li><strong>معلومات الجهاز:</strong> قد نجمع معلومات حول جهازك المحمول مثل طراز الجهاز، نظام التشغيل، ومعرف الإعلانات الفريد للجهاز ورمز الـ FCM لإرسال الإشعارات.</li>
+                    </ul>
+
+                    <h3>2. كيفية استخدام المعلومات الخاصة بك</h3>
+                    <p>
+                        نستخدم البيانات التي نجمعها للأغراض التالية:
+                    </p>
+                    <ul>
+                        <li>تشغيل وتقديم الخدمات وتأكيد عمليات الشحن وتوصيل البطاقات الرقمية.</li>
+                        <li>توفير ميزات تجميع النقاط والتحقق من مشاهدة الإعلانات والأنشطة اليومية.</li>
+                        <li>إرسال إشعارات النظام المهمة حول حالة طلبات الشحن وتنبيهات العروض والمكافآت عبر الـ Push Notifications.</li>
+                        <li>تقديم الدعم الفني والإجابة على استفساراتك وحل الشكاوى.</li>
+                        <li>تأمين التطبيق ومنع الأنشطة الاحتيالية ومحاولات التلاعب بالنقاط.</li>
+                    </ul>
+
+                    <h3>3. مشاركة البيانات والجهات الخارجية (Third-Party Services)</h3>
+                    <p>
+                        نحن لا نبيع أو نؤجر بياناتك الشخصية لأطراف خارجية. ولكن، لكي يعمل التطبيق بشكل صحيح، قد نشارك بعض البيانات المحدودة مع خدمات معالجة تابعة لأطراف خارجية موثوقة:
+                    </p>
+                    <ul>
+                        <li><strong>Google AdMob:</strong> لعرض الإعلانات داخل التطبيق والتي تتيح للمستخدمين كسب النقاط مجاناً.</li>
+                        <li><strong>Firebase (Google):</strong> لإدارة الإشعارات الفورية (FCM Token) وقاعدة البيانات اللحظية والتحليلات الأساسية للتطبيق.</li>
+                        <li><strong>مزودي خدمات الشحن (مثل Mega Center):</strong> نرسل لهم فقط معرف اللاعب والخدمة المطلوبة لإتمام عملية شحن اللعبة بنجاح.</li>
+                    </ul>
+
+                    <h3>4. أمان البيانات وحفظها</h3>
+                    <p>
+                        نحن نستخدم إجراءات أمنية تقنية وإدارية متقدمة لحماية بياناتك الشخصية من الوصول غير المصرح به أو الفقدان أو التعديل. يتم الاحتفاظ ببياناتك طالما كان حسابك نشطاً لتزويدك بالخدمات.
+                    </p>
+
+                    <h3>5. حقوق المستخدم</h3>
+                    <p>
+                        لديك الحق الكامل في الوصول إلى معلوماتك الشخصية، أو تصحيحها، أو طلب حذف حسابك وبياناتك بالكامل من خوادمنا في أي وقت عن طريق خيار الدعم الفني في التطبيق أو التواصل معنا عبر البريد الإلكتروني.
+                    </p>
+
+                    <h3>6. التغييرات على سياسة الخصوصية</h3>
+                    <p>
+                        قد نقوم بتحديث سياسة الخصوصية هذه من وقت لآخر لتعكس التغييرات في ممارساتنا أو لأسباب قانونية وتنظيمية أخرى. سنقوم بإعلامك بأي تغييرات جوهرية عن طريق نشر سياسة الخصوصية الجديدة على هذه الصفحة.
+                    </p>
+
+                    <h3>7. اتصل بنا</h3>
+                    <p>
+                        إذا كان لديك أي أسئلة أو مخاوف بشأن سياسة الخصوصية هذه، يمكنك التواصل معنا عبر البريد الإلكتروني المخصص للعملاء:
+                        <br>
+                        <strong>hsabshkhsy90@gmail.com</strong>
+                    </p>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <!-- TERMS SECTION -->
+    <div id="terms-section" class="content-section">
+        <div class="container">
+            <article class="doc-card">
+                <div class="doc-header">
+                    <h2>الشروط والأحكام (Terms & Conditions)</h2>
+                </div>
+                <div class="doc-body">
+                    <p>آخر تحديث: 6 يوليو 2026</p>
+                    <p>
+                        يرجى قراءة هذه الشروط والأحكام بدقة قبل استخدام تطبيق <strong>نيشان</strong>. استخدامك للتطبيق يعني موافقتك الكاملة على هذه الشروط.
+                    </p>
+                    <h3>1. شروط إنشاء الحساب</h3>
+                    <p>
+                        يجب أن تكون المعلومات التي تقدمها لنا عند التسجيل دقيقة وكاملة وحديثة في جميع الأوقات. يتحمل المستخدم مسؤولية الحفاظ على سرية حسابه وكلمة المرور الخاصة به.
+                    </p>
+                    <h3>2. استخدام الخدمات والشحن</h3>
+                    <p>
+                        يتعهد المستخدم بكتابة معرّف اللاعب (Player ID) أو البيانات المطلوبة للشحن بدقة متناهية. لا يتحمل التطبيق أي مسؤولية عن عمليات الشحن التي تتم لمعرفات خاطئة يُدخلها المستخدم.
+                    </p>
+                    <h3>3. نظام النقاط والأنشطة</h3>
+                    <p>
+                        يُحظر تماماً استخدام أي وسائل غش، محاكيات، أجهزة وهمية، تطبيقات لتغيير الـ IP أو الـ VPN، أو برمجيات بروتوكول تلاعب للحصول على نقاط بطريقة غير مشروعة. يحتفظ التطبيق بالحق الكامل في حظر أي حساب يثبت تلاعبه وسحب نقاطه وإلغاء طلباته المعلقة.
+                    </p>
+                    <h3>4. سياسة الإلغاء والاسترجاع</h3>
+                    <p>
+                        نظراً لطبيعة المنتجات الرقمية (البطاقات الرقمية وشدات/جواهر الألعاب)، فإن جميع عمليات الشحن المكتملة نهائية وغير قابلة للإلغاء أو الاسترجاع بمجرد تسليمها بنجاح. وفي حال فشل العملية من جهة المزود، يتم استرجاع النقاط تلقائياً وفوراً لحساب المستخدم.
+                    </p>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container footer-content">
+            <div class="footer-links">
+                <a onclick="showSection('home')">الرئيسية</a>
+                <a onclick="showSection('about')">من نحن</a>
+                <a onclick="showSection('privacy')">سياسة الخصوصية</a>
+                <a onclick="showSection('terms')">الشروط والأحكام</a>
+                <a href="/dashboard/login/">لوحة الإدارة</a>
+            </div>
+            <p class="copyright">جميع الحقوق محفوظة © 2026 تطبيق نيشان</p>
+        </div>
+    </footer>
+
+    <script>
+        function showSection(sectionId) {
+            // Hide all sections
+            const sections = document.querySelectorAll('.content-section');
+            sections.forEach(sec => sec.classList.remove('active'));
+            
+            // Show target section
+            const targetSection = document.getElementById(sectionId + '-section');
+            if (targetSection) {
+                targetSection.classList.add('active');
+            }
+            
+            // Update nav links active class
+            const navItems = document.querySelectorAll('.nav-item');
+            navItems.forEach(item => item.classList.remove('active'));
+            
+            const activeNavItem = document.getElementById('nav-' + sectionId);
+            if (activeNavItem) {
+                activeNavItem.classList.add('active');
+            }
+
+            // Close mobile menu if open
+            const nav = document.getElementById('nav-links');
+            if (nav) {
+                nav.classList.remove('show');
+            }
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        function toggleMenu() {
+            const nav = document.getElementById('nav-links');
+            if (nav) {
+                nav.classList.toggle('show');
+            }
+        }
+    </script>
+</body>
+</html>
