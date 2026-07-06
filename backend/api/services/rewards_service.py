@@ -101,16 +101,16 @@ class RewardsService:
     @staticmethod
     def _calculate_wheel_scratch_luck_points():
         rand = random.randint(1, 100)
-        if rand <= 30:
-            return 1       # 30%
-        elif rand <= 70:
-            return 2       # 40%
-        elif rand <= 90:
-            return 3       # 20%
+        if rand <= 35:
+            return 1       # 35%
+        elif rand <= 75:
+            return 2       # 40% (Total 1-2 points is 75%, highest chance)
+        elif rand <= 89:
+            return 3       # 14%
         elif rand <= 99:
-            return 0       # 9%
+            return 0       # 10% (Total 0-3 points is 24%, lower chance)
         else:
-            return random.choice([4, 5]) # 1%
+            return random.choice([4, 5]) # 1% (Extremely rare/near impossible)
 
     @staticmethod
     def play_game(user, game_name, points=None):
