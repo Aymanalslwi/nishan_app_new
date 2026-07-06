@@ -600,25 +600,27 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                         // Action Buttons for State 2
                         Row(
                           children: [
-                            Expanded(
-                              child: OutlinedButton(
-                                onPressed: inputType == 'none' ? null : () {
-                                  // Go back to State 1 to edit ID
-                                  setSheetState(() {
-                                    isReviewingDetails = false;
-                                  });
-                                },
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(vertical: 14),
-                                  side: BorderSide(color: mutedColor.withValues(alpha: 0.5)),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            if (inputType != 'none') ...[
+                              Expanded(
+                                child: OutlinedButton(
+                                  onPressed: () {
+                                    // Go back to State 1 to edit ID
+                                    setSheetState(() {
+                                      isReviewingDetails = false;
+                                    });
+                                  },
+                                  style: OutlinedButton.styleFrom(
+                                    padding: const EdgeInsets.symmetric(vertical: 14),
+                                    side: BorderSide(color: mutedColor.withValues(alpha: 0.5)),
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                  ),
+                                  child: Text(context.tr('edit_action'), style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
                                 ),
-                                child: Text(context.tr('edit_action'), style: TextStyle(color: textColor, fontWeight: FontWeight.bold)),
                               ),
-                            ),
-                            const SizedBox(width: 12),
+                              const SizedBox(width: 12),
+                            ],
                             Expanded(
-                              flex: 2,
+                              flex: inputType == 'none' ? 1 : 2,
                               child: ElevatedButton(
                                 onPressed: () {
                                   final authProvider = Provider.of<AuthProvider>(context, listen: false);
@@ -1320,7 +1322,17 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                   final isAr = Provider.of<LocaleProvider>(context, listen: false).isArabic;
                                   final rawPkgName = isAr ? (pkg.nameAr ?? pkg.name) : (pkg.nameEn ?? pkg.name);
                                   final localizedPkgName = PackageTranslator.translate(rawPkgName, isAr);
-                                  final localizedNote = isAr ? (pkg.noteAr ?? pkg.note) : (pkg.noteEn ?? pkg.note);
+                                  final String rawNote = isAr ? (pkg.noteAr ?? pkg.note ?? '') : (pkg.noteEn ?? pkg.note ?? '');
+                                  final String localizedNote;
+                                  if (rawNote.isNotEmpty && rawNote != 'شحن مباشر' && rawNote != 'Direct Topup' && rawNote != 'Direct topup' && rawNote != 'Direct') {
+                                    localizedNote = rawNote;
+                                  } else {
+                                    if (game.inputType == 'none') {
+                                      localizedNote = isAr ? 'تسليم فوري' : 'Instant Delivery';
+                                    } else {
+                                      localizedNote = isAr ? 'وقت التنفيذ: 5-15 دقيقة' : 'Execution time: 5-15 mins';
+                                    }
+                                  }
                                   final selected = _selectedIndex == index;
                                   final borderColor = selected ? primaryColor : borderCol;
                                   final cardBg = selected
