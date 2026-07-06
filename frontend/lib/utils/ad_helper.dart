@@ -15,10 +15,12 @@ class AdHelper {
   // Google Test IDs
   static const String testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
   static const String testRewardedId = 'ca-app-pub-3940256099942544/5224354917';
+  static const String testRewardedInterstitialId = 'ca-app-pub-3940256099942544/5354046379';
 
   // Your Real AdMob IDs
   static const String realInterstitialId = 'ca-app-pub-3718776907196936/3407171196';
   static const String realRewardedId = 'ca-app-pub-3718776907196936/5092622106';
+  static const String realRewardedInterstitialId = 'ca-app-pub-3718776907196936/8876908731';
 
   static String get interstitialAdUnitId {
     if (isTestingPhase) {
@@ -46,6 +48,19 @@ class AdHelper {
     }
   }
 
+  static String get rewardedInterstitialAdUnitId {
+    if (isTestingPhase) {
+      return testRewardedInterstitialId;
+    }
+    if (Platform.isAndroid) {
+      return realRewardedInterstitialId;
+    } else if (Platform.isIOS) {
+      return 'ca-app-pub-3940256099942544/5354046379';
+    } else {
+      throw UnsupportedError('Unsupported platform');
+    }
+  }
+
   static InterstitialAd? _interstitialAd;
   static bool _isInterstitialAdLoading = false;
   static DateTime _lastAdShownTime = DateTime.now();
@@ -53,6 +68,9 @@ class AdHelper {
 
   static RewardedAd? _rewardedAd;
   static bool _isRewardedAdLoading = false;
+
+  static RewardedInterstitialAd? _rewardedInterstitialAd;
+  static bool _isRewardedInterstitialLoading = false;
 
   /// Load Interstitial Ad
   static void loadInterstitialAd() {
@@ -112,14 +130,14 @@ class AdHelper {
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
-    // 1. Cooldown check: At least 120 seconds must pass since last ad display
+    // 1. Cooldown check: At least 300 seconds (5 minutes) must pass since last ad display
     final timePassed = DateTime.now().difference(_lastAdShownTime);
-    if (timePassed.inSeconds < 120) {
+    if (timePassed.inSeconds < 300) {
       return;
     }
 
-    // 2. Activity threshold: At least 3 navigation actions
-    if (_activityCount < 3) {
+    // 2. Activity threshold: At least 6 navigation actions
+    if (_activityCount < 6) {
       return;
     }
 
@@ -131,7 +149,7 @@ class AdHelper {
 
     // 4. Trigger showing of ad (resets cooldown & count on successful display)
     if (_interstitialAd != null) {
-      showRandomInterstitialAd(probability: 1.0);
+      showRandomInterstitialAd(probability: 0.4);
     } else {
       // Pre-load in the background if not cached yet
       loadInterstitialAd();
@@ -199,6 +217,68 @@ class AdHelper {
     );
 
     _rewardedAd!.show(onUserEarnedReward: (AdWithoutView ad, RewardItem rewardItem) {
+      onRewardEarned();
+    });
+  }
+
+  /// Load Rewarded Interstitial Ad
+  static void loadRewardedInterstitialAd() {
+    if (_isRewardedInterstitialLoading || _rewardedInterstitialAd != null) return;
+    _isRewardedInterstitialLoading = true;
+
+    RewardedInterstitialAd.load(
+      adUnitId: rewardedInterstitialAdUnitId,
+      request: const AdRequest(),
+      rewardedInterstitialAdLoadCallback: RewardedInterstitialAdLoadCallback(
+        onAdLoaded: (ad) {
+          _rewardedInterstitialAd = ad;
+          _isRewardedInterstitialLoading = false;
+        },
+        onAdFailedToLoad: (err) {
+          _isRewardedInterstitialLoading = false;
+        },
+      ),
+    );
+  }
+
+  /// Show Rewarded Interstitial Ad
+  static void showRewardedInterstitialAd(Function onRewardEarned, Function onAdFailedOrClosed, {Function? onAdNotReady, Function? onVpnDetected}) async {
+    bool isVpn = await VpnChecker.isVpnActive();
+    if (isVpn) {
+      if (onVpnDetected != null) {
+        onVpnDetected();
+      } else {
+        onAdFailedOrClosed();
+      }
+      return;
+    }
+
+    if (_rewardedInterstitialAd == null) {
+      if (onAdNotReady != null) {
+        onAdNotReady();
+      } else {
+        onAdFailedOrClosed();
+      }
+      loadRewardedInterstitialAd();
+      return;
+    }
+
+    _rewardedInterstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+      onAdDismissedFullScreenContent: (ad) {
+        ad.dispose();
+        _rewardedInterstitialAd = null;
+        loadRewardedInterstitialAd();
+        onAdFailedOrClosed();
+      },
+      onAdFailedToShowFullScreenContent: (ad, err) {
+        ad.dispose();
+        _rewardedInterstitialAd = null;
+        loadRewardedInterstitialAd();
+        onAdFailedOrClosed();
+      },
+    );
+
+    _rewardedInterstitialAd!.show(onUserEarnedReward: (AdWithoutView ad, RewardItem rewardItem) {
       onRewardEarned();
     });
   }

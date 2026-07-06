@@ -272,6 +272,35 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
     );
   }
 
+  void _maybeShowRewardedInterstitialAd(BuildContext context) {
+    try {
+      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+      final token = authProvider.token;
+      if (authProvider.user?.isAdmin == true) return;
+
+      // 15% probability (shows at varying intervals, very rare)
+      final random = Random();
+      if (random.nextDouble() < 0.15) {
+        AdHelper.showRewardedInterstitialAd(
+          () async { // onRewardEarned
+            if (token != null) {
+              await ApiService.updateUser(
+                token,
+                pointsDelta: 1,
+                description: '${context.tr('compensation_reward_prefix')} ${widget.gameName ?? context.tr('the_game')}',
+                source: 'Ad'
+              );
+              await authProvider.refreshProfile();
+            }
+          },
+          () { // onAdFailedOrClosed
+            // Handled silently
+          }
+        );
+      }
+    } catch (_) {}
+  }
+
   Widget _getGameIcon() {
     if (widget.gameName == null) {
       return Icon(
@@ -475,6 +504,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
                         ),
                         child: ElevatedButton(
                           onPressed: () {
+                            _maybeShowRewardedInterstitialAd(context);
                             Navigator.of(context).pop();
                             if (widget.onContinue != null) widget.onContinue!();
                           },
@@ -673,6 +703,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
                     ),
                     child: ElevatedButton(
                       onPressed: () {
+                        _maybeShowRewardedInterstitialAd(context);
                         Navigator.of(context).pop();
                         if (widget.onContinue != null) widget.onContinue!();
                       },

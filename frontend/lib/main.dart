@@ -24,6 +24,8 @@ Future<void> main() async {
   await Firebase.initializeApp();
   await MobileAds.instance.initialize();
   AdHelper.loadInterstitialAd();
+  AdHelper.loadRewardedAd();
+  AdHelper.loadRewardedInterstitialAd();
   await LocalNotificationService.initialize();
   await FCMService.initialize();
   runApp(const NishanApp());

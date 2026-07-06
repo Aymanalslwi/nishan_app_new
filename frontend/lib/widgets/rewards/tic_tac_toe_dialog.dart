@@ -268,22 +268,27 @@ class _TicTacToeDialogState extends State<TicTacToeDialog> with TickerProviderSt
     int winMove = _findWinningMove(_botSide!);
     if (winMove != -1) return winMove;
 
-    // 2. Try to block user
+    // 2. Try to block user (always block, 100% chance)
     int blockMove = _findWinningMove(_userSide!);
-    if (blockMove != -1) {
-      if (Random().nextDouble() > 0.15) { // 85% chance to block
-        return blockMove;
-      }
-    }
+    if (blockMove != -1) return blockMove;
 
-    // 3. Random center or corner or available
+    // 3. Get available slots
     List<int> available = [];
     for (int i = 0; i < 9; i++) {
       if (_board[i] == 0) available.add(i);
     }
     
-    if (available.contains(4) && Random().nextBool()) return 4;
+    // 4. Take center if available
+    if (available.contains(4)) return 4;
     
+    // 5. Take corners if available (0, 2, 6, 8)
+    List<int> corners = [0, 2, 6, 8].where((c) => available.contains(c)).toList();
+    if (corners.isNotEmpty) {
+      corners.shuffle();
+      return corners.first;
+    }
+    
+    // 6. Take remaining available (edges)
     available.shuffle();
     return available.first;
   }
