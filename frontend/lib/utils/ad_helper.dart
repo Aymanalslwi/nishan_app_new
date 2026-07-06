@@ -7,10 +7,25 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 
 class AdHelper {
-  // Test IDs
+  // Safety switch for 14-day closed testing.
+  // Set to true during testing phase to force test ads.
+  // Set to false after Google approval to enable real production ads.
+  static const bool isTestingPhase = true;
+
+  // Google Test IDs
+  static const String testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';
+  static const String testRewardedId = 'ca-app-pub-3940256099942544/5224354917';
+
+  // Your Real AdMob IDs
+  static const String realInterstitialId = 'ca-app-pub-3718776907196936/3407171196';
+  static const String realRewardedId = 'ca-app-pub-3718776907196936/5092622106';
+
   static String get interstitialAdUnitId {
+    if (isTestingPhase) {
+      return testInterstitialId;
+    }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/1033173712';
+      return realInterstitialId;
     } else if (Platform.isIOS) {
       return 'ca-app-pub-3940256099942544/4411468910';
     } else {
@@ -19,8 +34,11 @@ class AdHelper {
   }
 
   static String get rewardedAdUnitId {
+    if (isTestingPhase) {
+      return testRewardedId;
+    }
     if (Platform.isAndroid) {
-      return 'ca-app-pub-3940256099942544/5224354917';
+      return realRewardedId;
     } else if (Platform.isIOS) {
       return 'ca-app-pub-3940256099942544/1712485313';
     } else {
