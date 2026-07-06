@@ -84,7 +84,7 @@
             formData.append('note', this.selectedTx.note);
         }
 
-        fetch(`/dashboard/transactions/update/${this.selectedTx.id}/`, {
+        fetch(`/nishan-owner-panel/transactions/update/${this.selectedTx.id}/`, {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
             body: formData.toString()

@@ -34,9 +34,9 @@ from dashboard.views import landing_page
 
 urlpatterns = [
     path('', landing_page, name='landing'),
-    path('admin/', admin.site.urls),
+    path('nishan-secure-admin/', admin.site.urls),
     path('api/', include('api.urls')),
-    path('dashboard/', include('dashboard.urls')),
+    path('nishan-owner-panel/', include('dashboard.urls')),
     path('migrate_db/', run_migrations),
 ]
 
