@@ -74,7 +74,7 @@ class RewardsService:
             user=user,
             amount=1,
             source='Ad',
-            description='تم الحصول على نقطة من مشاهدة إعلان'
+            description='حصلت على نقطة من مشاهدة إعلان'
         )
         
         today = date.today()
