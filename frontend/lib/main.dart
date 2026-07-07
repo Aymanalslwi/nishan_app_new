@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'dart:math' as math;
 import 'dart:async';
 import 'dart:io';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'services/api_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:provider/provider.dart';
 import 'providers/auth_provider.dart';
@@ -62,6 +65,7 @@ class AppInitializer extends StatefulWidget {
 
 class _AppInitializerState extends State<AppInitializer> {
   bool _hasInternet = true;
+  bool _isMaintenance = false;
   bool _isChecking = false;
   Timer? _timer;
 
@@ -69,7 +73,7 @@ class _AppInitializerState extends State<AppInitializer> {
   void initState() {
     super.initState();
     _checkInternetConnection();
-    // Check every 5 seconds to ensure active connection
+    // Check every 5 seconds to ensure active connection and update status
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
       _checkInternetConnection();
     });
@@ -102,6 +106,25 @@ class _AppInitializerState extends State<AppInitializer> {
           _hasInternet = connected;
         });
       }
+
+      if (connected) {
+        // Connected to internet: check maintenance status from backend API
+        try {
+          final response = await http.get(Uri.parse('${ApiService.baseUrl}/config'))
+              .timeout(const Duration(seconds: 3));
+          if (response.statusCode == 200) {
+            final Map<String, dynamic> data = jsonDecode(response.body);
+            if (data['status'] == 'success') {
+              final status = data['app_status']?.toString();
+              setState(() {
+                _isMaintenance = (status == 'maintenance');
+              });
+            }
+          }
+        } catch (_) {
+          // Keep state as is on connection error to server
+        }
+      }
     } catch (_) {
       if (_hasInternet != false) {
         setState(() {
@@ -115,6 +138,134 @@ class _AppInitializerState extends State<AppInitializer> {
         });
       }
     }
+  }
+
+  Widget _buildMaintenanceScreen(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFF010E24), // Premium dark mode background only
+      body: Stack(
+        children: [
+          // Background Glows
+          Positioned(
+            top: -100,
+            right: -100,
+            child: Container(
+              width: 300,
+              height: 300,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF1E3A8A).withOpacity(0.3),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -150,
+            left: -150,
+            child: Container(
+              width: 400,
+              height: 400,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: const Color(0xFF3B82F6).withOpacity(0.1),
+              ),
+            ),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 24.0),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  const Spacer(),
+                  // Glowing Construction Icon
+                  Container(
+                    width: 130,
+                    height: 130,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF1E3A8A).withOpacity(0.1),
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: const Color(0xFF3B82F6).withOpacity(0.25),
+                        width: 1.5,
+                      ),
+                    ),
+                    child: const Center(
+                      child: Icon(
+                        Icons.construction_rounded,
+                        size: 60,
+                        color: Color(0xFF3B82F6),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 36),
+                  // Title
+                  const Text(
+                    'التطبيق في وضع صيانة مؤقت',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 22,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.amberAccent,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 14),
+                  // Subtitle
+                  const Text(
+                    'التطبيق حالياً تحت الصيانة لتحسين أداء الخدمات وإضافة ميزات جديدة ومثيرة. سنعود للعمل قريباً جداً، شكراً لتفهمكم وصبركم.',
+                    style: TextStyle(
+                      fontFamily: 'Cairo',
+                      fontSize: 14,
+                      height: 1.6,
+                      color: Colors.white70,
+                    ),
+                    textAlign: TextAlign.center,
+                  ),
+                  const Spacer(),
+                  // Action Button
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        _checkInternetConnection();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF2563EB),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: _isChecking
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : const Text(
+                              'تحديث الحالة',
+                              style: TextStyle(
+                                fontFamily: 'Cairo',
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildNoInternetScreen(BuildContext context, bool isDark) {
@@ -272,6 +423,9 @@ class _AppInitializerState extends State<AppInitializer> {
           builder: (context, child) {
             if (!_hasInternet) {
               return _buildNoInternetScreen(context, isDark);
+            }
+            if (_isMaintenance) {
+              return _buildMaintenanceScreen(context);
             }
             return child!;
           },

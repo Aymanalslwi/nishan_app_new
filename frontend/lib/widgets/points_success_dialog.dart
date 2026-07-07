@@ -314,7 +314,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
     String svgPath = '';
     if (widget.gameName!.contains('عجلة') || widget.gameName!.contains('Wheel')) svgPath = 'assets/images/lucky_wheel.svg';
     else if (widget.gameName!.contains('الخدش') || widget.gameName!.contains('Scratch')) svgPath = 'assets/images/scratch_card.svg';
-    else if (widget.gameName!.contains('إكس أو') || widget.gameName!.contains('Tic')) svgPath = 'assets/images/tic_tac_toe.svg';
+    else if (widget.gameName!.contains('إكس أو') || widget.gameName!.contains('Tic') || widget.gameName!.contains('X vs O') || widget.gameName!.contains('X') || widget.gameName!.contains('O')) svgPath = 'assets/images/tic_tac_toe.svg';
     else if (widget.gameName!.contains('تحدي') || widget.gameName!.contains('Challenge') || widget.gameName!.contains('Soccer')) svgPath = 'assets/images/head_soccer.svg';
     
     if (svgPath.isNotEmpty) {

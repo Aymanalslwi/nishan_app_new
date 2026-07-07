@@ -88,7 +88,8 @@ class _RewardsScreenState extends State<RewardsScreen>
                 _tickets = res['tickets'] ?? _tickets;
                 _dailyTicketsEarned = res['daily_tickets_earned'] ?? _dailyTicketsEarned;
               });
-              _showSnack(context.tr('ticket_added_successfully'), color: Colors.green);
+              await authProvider.refreshProfile();
+              _showSnack(context.tr('ticket_added_successfully') ?? 'تم إضافة التذكرة والنقطة بنجاح!', color: Colors.green);
             } else {
               _showSnack(res['message'] ?? context.tr('general_error'), color: Colors.red);
             }

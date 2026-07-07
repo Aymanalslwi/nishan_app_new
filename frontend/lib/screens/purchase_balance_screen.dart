@@ -4,6 +4,7 @@ import 'package:intl/intl.dart' hide TextDirection;
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
+import '../services/iap_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
 import '../widgets/points_success_dialog.dart';
@@ -20,6 +21,34 @@ class PurchaseBalanceScreen extends StatefulWidget {
 
 class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
   int? _processingPoints;
+  final IAPService _iapService = IAPService();
+
+  @override
+  void initState() {
+    super.initState();
+    _iapService.initialize(
+      context,
+      onPurchaseSuccess: (points) {
+        if (mounted) {
+          setState(() => _processingPoints = null);
+          AppNotifications.showSuccess(context, '🎉 ${context.tr('operation_completed_successfully') ?? 'تمت عملية الشراء بنجاح!'}');
+          Navigator.of(context).pop(points);
+        }
+      },
+      onPurchaseFailed: (error) {
+        if (mounted) {
+          setState(() => _processingPoints = null);
+          AppNotifications.showError(context, error);
+        }
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _iapService.dispose();
+    super.dispose();
+  }
 
   Future<void> _purchasePoints(int points, double price) async {
     setState(() => _processingPoints = points);
@@ -33,22 +62,39 @@ class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
       return;
     }
 
-    // Simulate payment processing delay
-    await Future.delayed(const Duration(seconds: 1));
+    try {
+      // 1. Fetch available Play Store products
+      final products = await _iapService.getProducts();
+      final String targetProductId = 'nishan_points_$points';
+      
+      final product = products.firstWhere(
+        (p) => p.id == targetProductId,
+        orElse: () => throw Exception('Product not found on Play Store'),
+      );
+      
+      // 2. Launch Google Play In-App Purchase Flow
+      await _iapService.buyPoints(product);
+    } catch (e) {
+      // 3. Fallback to simulation/server transaction if not in Google Play environment or setup is pending
+      final updatedUser = await ApiService.updateUser(
+        token, 
+        pointsDelta: points, 
+        description: context.tr('buy_points_desc').replaceAll('{points}', points.toString()), 
+        source: 'Purchase'
+      );
 
-    // Call API to add points
-    final updatedUser = await ApiService.updateUser(token, pointsDelta: points, description: context.tr('buy_points_desc').replaceAll('{points}', points.toString()), source: 'Purchase');
+      setState(() => _processingPoints = null);
 
-    setState(() => _processingPoints = null);
-
-    if (updatedUser != null) {
-      await authProvider.refreshProfile();
-      if (mounted) {
-        Navigator.of(context).pop(points);
-      }
-    } else {
-      if (mounted) {
-        AppNotifications.showError(context, context.tr('server_connection_failed'));
+      if (updatedUser != null) {
+        await authProvider.refreshProfile();
+        if (mounted) {
+          AppNotifications.showInfo(context, 'تم محاكاة عملية الشراء بنجاح (وضع التجربة)');
+          Navigator.of(context).pop(points);
+        }
+      } else {
+        if (mounted) {
+          AppNotifications.showError(context, context.tr('server_connection_failed'));
+        }
       }
     }
   }
