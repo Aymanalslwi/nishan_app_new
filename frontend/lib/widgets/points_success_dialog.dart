@@ -280,7 +280,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
 
       // Capture ScaffoldMessenger state before dialog pops so we can safely show SnackBar
       final messenger = ScaffoldMessenger.of(context);
-      final String desc = 'تم الحصول على نقطة من مشاهدة إعلان بيني بمكافأة';
+      final String desc = 'حصلت على نقطة من مشاهدة إعلان';
 
       // 15% probability (shows at varying intervals, very rare)
       final random = Random();

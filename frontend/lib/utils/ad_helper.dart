@@ -126,7 +126,6 @@ class AdHelper {
     _activityCount = 0;
   }
 
-  /// Records a user activity (like tab changes, navigation) and triggers interstitial ad if cooldown and activity requirements are met
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
@@ -147,12 +146,73 @@ class AdHelper {
       if (authProvider.user?.isAdmin == true) return;
     } catch (_) {}
 
-    // 4. Trigger showing of ad (resets cooldown & count on successful display)
-    if (_interstitialAd != null) {
-      showRandomInterstitialAd(probability: 0.4);
-    } else {
-      // Pre-load in the background if not cached yet
-      loadInterstitialAd();
+    // 4. VPN check
+    bool isVpn = await VpnChecker.isVpnActive();
+    if (isVpn) return;
+
+    // 5. Trigger showing of ad based on 40% probability
+    final random = Random();
+    if (random.nextDouble() < 0.4) {
+      bool showRewarded = false;
+      if (_rewardedInterstitialAd != null && _interstitialAd != null) {
+        showRewarded = random.nextBool(); // 50% chance if both loaded
+      } else if (_rewardedInterstitialAd != null) {
+        showRewarded = true;
+      }
+      
+      if (showRewarded) {
+        final messenger = ScaffoldMessenger.of(context);
+        try {
+          final authProvider = Provider.of<AuthProvider>(context, listen: false);
+          final token = authProvider.token;
+          
+          showRewardedInterstitialAd(
+            () async { // onRewardEarned
+              if (token != null) {
+                final updatedUser = await ApiService.updateUser(
+                  token,
+                  pointsDelta: 1,
+                  description: 'حصلت على نقطة من مشاهدة إعلان',
+                  source: 'Ad'
+                );
+                if (updatedUser != null) {
+                  await authProvider.refreshProfile();
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('🎉 ربحت نقطة واحدة مقابل مشاهدة الإعلان!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                }
+              }
+            },
+            () {}
+          );
+          _lastAdShownTime = DateTime.now();
+          _activityCount = 0;
+        } catch (_) {}
+      } else if (_interstitialAd != null) {
+        _interstitialAd!.fullScreenContentCallback = FullScreenContentCallback(
+          onAdDismissedFullScreenContent: (ad) {
+            ad.dispose();
+            _interstitialAd = null;
+            loadInterstitialAd(); // Reload for next time
+          },
+          onAdFailedToShowFullScreenContent: (ad, err) {
+            ad.dispose();
+            _interstitialAd = null;
+            loadInterstitialAd();
+          },
+        );
+
+        _interstitialAd!.show();
+        _lastAdShownTime = DateTime.now();
+        _activityCount = 0;
+      } else {
+        // Pre-load in background if not cached yet
+        loadInterstitialAd();
+        loadRewardedInterstitialAd();
+      }
     }
   }
 
