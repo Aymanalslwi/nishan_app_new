@@ -66,16 +66,25 @@ class RewardsService:
             
         user.tickets += 1
         user.daily_tickets_earned += 1
+        user.points += 1
         user.save()
+
+        # Log point transaction in PointLedger
+        PointLedger.objects.create(
+            user=user,
+            amount=1,
+            source='Ad',
+            description='تم الحصول على نقطة من مشاهدة إعلان'
+        )
         
         today = date.today()
         AdView.objects.create(user=user, viewed_at=today)
         
-        logger.info(f"User {user.username} claimed ticket. Total tickets: {user.tickets}, Daily: {user.daily_tickets_earned}/20")
+        logger.info(f"User {user.username} claimed ticket & point. Total tickets: {user.tickets}, Points: {user.points}, Daily: {user.daily_tickets_earned}/20")
         
         return {
             'status': 'success',
-            'message': 'تم إضافة تذكرة بنجاح!',
+            'message': 'تم إضافة تذكرة ونقطة بنجاح!',
             'tickets': user.tickets,
             'daily_tickets_earned': user.daily_tickets_earned
         }

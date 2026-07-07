@@ -73,6 +73,7 @@ class MegaCenterService:
                 'status': 'success',
                 'order_id': f'MOCK-{reference_id}',
                 'message': 'تم شحن الطلب تجريبياً بنجاح (وضع التجربة نشط)',
+                'delivery_code': 'MOCK-CODE-987654321',
                 'is_mock': True
             }
 
@@ -130,10 +131,13 @@ class MegaCenterService:
                     }
                 else:
                     raw_msg = resp_json.get('message', '')
-                    if 'balance' in raw_msg.lower() or 'رصيد' in raw_msg:
-                        friendly_msg = 'عذراً، الخدمة غير متوفرة حالياً (رصيد المزود غير كافٍ)'
+                    raw_msg_lower = raw_msg.lower()
+                    if 'balance' in raw_msg_lower or 'رصيد' in raw_msg or 'insufficient' in raw_msg_lower:
+                        friendly_msg = 'عذراً، الخدمة غير متوفرة مؤقتاً، يرجى المحاولة لاحقاً.'
+                    elif 'id' in raw_msg_lower or 'player' in raw_msg_lower or 'parameter' in raw_msg_lower or 'wrong' in raw_msg_lower or 'معرف' in raw_msg or 'حساب' in raw_msg:
+                        friendly_msg = 'معرف اللاعب غير صحيح، يرجى التحقق من البيانات المدخلة.'
                     else:
-                        friendly_msg = f'خطأ من مزود الخدمة: {raw_msg}'
+                        friendly_msg = 'عذراً، تعذر معالجة الطلب من مزود الخدمة حالياً، يرجى التواصل مع الدعم.'
                     return {
                         'status': 'error',
                         'message': friendly_msg,
