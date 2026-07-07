@@ -130,15 +130,15 @@ class AdHelper {
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
-    // 1. Cooldown check: 15s in testing, 300s (5 minutes) in production
+    // 1. Cooldown check: 60s in testing, 300s (5 minutes) in production
     final timePassed = DateTime.now().difference(_lastAdShownTime);
-    final cooldownLimit = isTestingPhase ? 15 : 300;
+    final cooldownLimit = isTestingPhase ? 60 : 300;
     if (timePassed.inSeconds < cooldownLimit) {
       return;
     }
 
-    // 2. Activity threshold: 2 actions in testing, 6 actions in production
-    final activityLimit = isTestingPhase ? 2 : 6;
+    // 2. Activity threshold: 4 actions in testing, 6 actions in production
+    final activityLimit = isTestingPhase ? 4 : 6;
     if (_activityCount < activityLimit) {
       return;
     }
@@ -153,9 +153,9 @@ class AdHelper {
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) return;
 
-    // 5. Trigger showing of ad based on probability (100% in testing, 60% in production)
+    // 5. Trigger showing of ad based on probability (50% in testing, 60% in production)
     final random = Random();
-    final double prob = isTestingPhase ? 1.0 : 0.6;
+    final double prob = isTestingPhase ? 0.5 : 0.6;
     if (random.nextDouble() < prob) {
       bool showRewarded = false;
       if (_rewardedInterstitialAd != null && _interstitialAd != null) {
