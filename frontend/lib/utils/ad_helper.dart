@@ -64,7 +64,7 @@ class AdHelper {
 
   static InterstitialAd? _interstitialAd;
   static bool _isInterstitialAdLoading = false;
-  static DateTime _lastAdShownTime = DateTime.now();
+  static DateTime _lastAdShownTime = DateTime.now().subtract(const Duration(minutes: 5));
   static int _activityCount = 0;
 
   static RewardedAd? _rewardedAd;
@@ -130,14 +130,16 @@ class AdHelper {
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
-    // 1. Cooldown check: At least 300 seconds (5 minutes) must pass since last ad display
+    // 1. Cooldown check: 15s in testing, 300s (5 minutes) in production
     final timePassed = DateTime.now().difference(_lastAdShownTime);
-    if (timePassed.inSeconds < 300) {
+    final cooldownLimit = isTestingPhase ? 15 : 300;
+    if (timePassed.inSeconds < cooldownLimit) {
       return;
     }
 
-    // 2. Activity threshold: At least 6 navigation actions
-    if (_activityCount < 6) {
+    // 2. Activity threshold: 2 actions in testing, 6 actions in production
+    final activityLimit = isTestingPhase ? 2 : 6;
+    if (_activityCount < activityLimit) {
       return;
     }
 
@@ -151,9 +153,10 @@ class AdHelper {
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) return;
 
-    // 5. Trigger showing of ad based on 40% probability
+    // 5. Trigger showing of ad based on probability (100% in testing, 40% in production)
     final random = Random();
-    if (random.nextDouble() < 0.4) {
+    final double prob = isTestingPhase ? 1.0 : 0.4;
+    if (random.nextDouble() < prob) {
       bool showRewarded = false;
       if (_rewardedInterstitialAd != null && _interstitialAd != null) {
         showRewarded = random.nextBool(); // 50% chance if both loaded
