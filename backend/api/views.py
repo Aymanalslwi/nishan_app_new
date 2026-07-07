@@ -47,12 +47,18 @@ def get_config(request):
         app_name = Setting.objects.filter(key='APP_NAME').first()
         app_status = Setting.objects.filter(key='APP_STATUS').first()
         support_whatsapp = Setting.objects.filter(key='SUPPORT_WHATSAPP').first()
+        app_version = Setting.objects.filter(key='APP_VERSION').first()
+        force_update = Setting.objects.filter(key='FORCE_UPDATE').first()
+        play_store_url = Setting.objects.filter(key='PLAY_STORE_URL').first()
         
         return Response({
             'status': 'success',
             'app_name': app_name.value if app_name else 'Nishan App',
             'app_status': app_status.value if app_status else 'active',
             'support_whatsapp': support_whatsapp.value if support_whatsapp else '',
+            'app_version': app_version.value if app_version else '1.0.0',
+            'force_update': force_update.value.lower() == 'true' if force_update else False,
+            'play_store_url': play_store_url.value if play_store_url else 'https://play.google.com/store/apps/details?id=com.nishan.app',
         })
     except Exception as e:
         return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
