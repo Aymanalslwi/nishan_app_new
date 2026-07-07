@@ -278,19 +278,31 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
       final token = authProvider.token;
       if (authProvider.user?.isAdmin == true) return;
 
+      // Capture ScaffoldMessenger state before dialog pops so we can safely show SnackBar
+      final messenger = ScaffoldMessenger.of(context);
+      final String desc = 'تم الحصول على نقطة من مشاهدة إعلان بيني بمكافأة';
+
       // 15% probability (shows at varying intervals, very rare)
       final random = Random();
       if (random.nextDouble() < 0.15) {
         AdHelper.showRewardedInterstitialAd(
           () async { // onRewardEarned
             if (token != null) {
-              await ApiService.updateUser(
+              final updatedUser = await ApiService.updateUser(
                 token,
                 pointsDelta: 1,
-                description: '${context.tr('compensation_reward_prefix')} ${widget.gameName ?? context.tr('the_game')}',
+                description: desc,
                 source: 'Ad'
               );
-              await authProvider.refreshProfile();
+              if (updatedUser != null) {
+                await authProvider.refreshProfile();
+                messenger.showSnackBar(
+                  const SnackBar(
+                    content: Text('🎉 ربحت نقطة واحدة مقابل مشاهدة الإعلان!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
             }
           },
           () { // onAdFailedOrClosed
