@@ -153,13 +153,13 @@ class AdHelper {
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) return;
 
-    // 5. Trigger showing of ad based on probability (100% in testing, 40% in production)
+    // 5. Trigger showing of ad based on probability (100% in testing, 60% in production)
     final random = Random();
-    final double prob = isTestingPhase ? 1.0 : 0.4;
+    final double prob = isTestingPhase ? 1.0 : 0.6;
     if (random.nextDouble() < prob) {
       bool showRewarded = false;
       if (_rewardedInterstitialAd != null && _interstitialAd != null) {
-        showRewarded = random.nextBool(); // 50% chance if both loaded
+        showRewarded = random.nextDouble() < 0.4; // 40% chance for Rewarded Interstitial, 60% chance for Standard Interstitial
       } else if (_rewardedInterstitialAd != null) {
         showRewarded = true;
       }
