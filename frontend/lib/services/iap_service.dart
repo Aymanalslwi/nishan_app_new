@@ -4,6 +4,7 @@ import 'package:in_app_purchase/in_app_purchase.dart';
 import 'api_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../l10n/app_translations.dart';
 
 class IAPService {
   static final IAPService _instance = IAPService._internal();
@@ -81,14 +82,16 @@ class IAPService {
         final errCode = purchaseDetails.error?.code?.toLowerCase() ?? '';
         final isCancel = errCode.contains('cancel') || errMsg.contains('cancel') || errMsg.contains('user');
         
-        if (!isCancel) {
+        if (isCancel) {
+          _onPurchaseFailed?.call(context.tr('purchase_cancelled'));
+        } else {
           _onPurchaseFailed?.call(purchaseDetails.error?.message ?? 'خطأ في عملية الدفع');
         }
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);
         }
       } else if (purchaseDetails.status == PurchaseStatus.canceled) {
-        // Silently handle cancellation without triggering error UI
+        _onPurchaseFailed?.call(context.tr('purchase_cancelled'));
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);
         }

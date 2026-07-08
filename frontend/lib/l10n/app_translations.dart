@@ -406,6 +406,7 @@ class AppTranslations {
       'buy_points_title': 'شراء نقاط',
       'current_points_balance': 'رصيدك الحالي من النقاط',
       'purchase_description_test': 'اختر باقة لشراء نقاط التطبيق. هذه عملية تجريبية تقبل أي بيانات بطاقة.',
+      'purchase_cancelled': 'تم إلغاء عملية الشراء',
       'available_packages': 'الباقات المتوفرة',
       'most_popular_badge': 'الأكثر شعبية 🔥',
 
@@ -818,6 +819,7 @@ class AppTranslations {
       'buy_points_title': 'Buy Points',
       'current_points_balance': 'Your current points balance',
       'purchase_description_test': 'Choose a package to buy app points. This is a test operation that accepts any card data.',
+      'purchase_cancelled': 'The purchase process was cancelled',
       'available_packages': 'Available Packages',
       'most_popular_badge': 'Most Popular 🔥',
 
