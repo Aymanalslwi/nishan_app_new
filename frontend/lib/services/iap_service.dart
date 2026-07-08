@@ -80,9 +80,8 @@ class IAPService {
         _onPurchaseFailed?.call(purchaseDetails.error?.message ?? 'خطأ في عملية الدفع');
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);
-        }
       } else if (purchaseDetails.status == PurchaseStatus.canceled) {
-        _onPurchaseFailed?.call('تم إلغاء عملية الشراء');
+        // Silently handle cancellation without triggering error UI
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);
         }
@@ -94,7 +93,7 @@ class IAPService {
         if (valid) {
           // Award points (e.g. 1000 points for 'nishan_points_1000')
           int pointsToAward = 1000;
-          if (purchaseDetails.productID == 'nishan-points-1000' || purchaseDetails.productID == 'nishan_points_1000') {
+          if (purchaseDetails.productID == 'nishan_points_1000' || purchaseDetails.productID == 'nishan-points-1000') {
             pointsToAward = 1000;
           }
           _onPurchaseSuccess?.call(pointsToAward);
@@ -117,7 +116,7 @@ class IAPService {
 
     // Call update user points endpoint
     int points = 1000;
-    if (purchaseDetails.productID == 'nishan-points-1000' || purchaseDetails.productID == 'nishan_points_1000') {
+    if (purchaseDetails.productID == 'nishan_points_1000' || purchaseDetails.productID == 'nishan-points-1000') {
       points = 1000;
     }
 
