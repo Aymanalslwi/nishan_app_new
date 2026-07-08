@@ -77,9 +77,16 @@ class IAPService {
       if (purchaseDetails.status == PurchaseStatus.pending) {
         // Purchase is pending approval/payment
       } else if (purchaseDetails.status == PurchaseStatus.error) {
-        _onPurchaseFailed?.call(purchaseDetails.error?.message ?? 'خطأ في عملية الدفع');
+        final errMsg = purchaseDetails.error?.message?.toLowerCase() ?? '';
+        final errCode = purchaseDetails.error?.code?.toLowerCase() ?? '';
+        final isCancel = errCode.contains('cancel') || errMsg.contains('cancel') || errMsg.contains('user');
+        
+        if (!isCancel) {
+          _onPurchaseFailed?.call(purchaseDetails.error?.message ?? 'خطأ في عملية الدفع');
+        }
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);
+        }
       } else if (purchaseDetails.status == PurchaseStatus.canceled) {
         // Silently handle cancellation without triggering error UI
         if (purchaseDetails.pendingCompletePurchase) {
