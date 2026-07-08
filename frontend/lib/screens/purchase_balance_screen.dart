@@ -65,7 +65,7 @@ class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
     try {
       // 1. Fetch available Play Store products
       final products = await _iapService.getProducts();
-      final String targetProductId = 'nishan_points_$points';
+      final String targetProductId = 'nishan-points-$points';
       
       final product = products.firstWhere(
         (p) => p.id == targetProductId,
