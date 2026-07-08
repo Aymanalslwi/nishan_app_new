@@ -62,7 +62,12 @@ class ApiService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email}),
       );
-      dynamic parsed = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      dynamic parsed;
+      try {
+        parsed = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+      } catch (e) {
+        parsed = {'status': 'error', 'message': 'Server error: ${response.body}'};
+      }
       return parsed;
     } catch (e) {
       return {'status': 'error', 'message': 'Network error: $e'};
