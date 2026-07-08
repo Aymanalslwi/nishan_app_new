@@ -20,7 +20,8 @@ class IAPService {
   
   // List of active product IDs in Google Play Console
   static const Set<String> _productIds = {
-    'nishan-points-1000', // Matches the 1000 points package ($1.00)
+    'nishan_points_1000',
+    'nishan-points-1000',
   };
 
   void initialize(
@@ -93,7 +94,7 @@ class IAPService {
         if (valid) {
           // Award points (e.g. 1000 points for 'nishan_points_1000')
           int pointsToAward = 1000;
-          if (purchaseDetails.productID == 'nishan-points-1000') {
+          if (purchaseDetails.productID == 'nishan-points-1000' || purchaseDetails.productID == 'nishan_points_1000') {
             pointsToAward = 1000;
           }
           _onPurchaseSuccess?.call(pointsToAward);
@@ -116,7 +117,7 @@ class IAPService {
 
     // Call update user points endpoint
     int points = 1000;
-    if (purchaseDetails.productID == 'nishan-points-1000') {
+    if (purchaseDetails.productID == 'nishan-points-1000' || purchaseDetails.productID == 'nishan_points_1000') {
       points = 1000;
     }
 
