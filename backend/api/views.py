@@ -86,6 +86,19 @@ def send_otp(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
+@api_view(['GET'])
+def test_send_otp_get(request):
+    try:
+        email = request.GET.get('email')
+        if not email:
+            return Response({'status': 'error', 'message': 'Email parameter required'}, status=400)
+        from .services.email_service import EmailService
+        result = EmailService.send_otp(email)
+        return Response(result)
+    except Exception as e:
+        tb = traceback.format_exc()
+        return Response({'status': 'error', 'message': str(e), 'traceback': tb}, status=500)
+
 
 @api_view(['POST'])
 def register(request):

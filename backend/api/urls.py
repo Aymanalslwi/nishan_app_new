@@ -10,6 +10,7 @@ urlpatterns = [
     
     # Auth
     path('auth/send-otp', views.send_otp, name='send_otp'),
+    path('auth/test-send-otp-get', views.test_send_otp_get, name='test_send_otp_get'),
     path('auth/register', views.register, name='register'),
     path('auth/login', views.login, name='login'),
     path('auth/google', views.google_auth, name='google_auth'),
