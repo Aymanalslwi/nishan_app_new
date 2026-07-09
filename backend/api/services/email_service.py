@@ -37,20 +37,28 @@ class EmailService:
         logger.info(f"Email OTP Sent to {email} with code {code}")
         # -----------------------------------------------------------
 
-        # ----------------- PRODUCTION INTEGRATIONS (RESEND API) -----------------
+        # ----------------- PRODUCTION INTEGRATIONS (BREVO API) -----------------
         try:
             import requests
-            api_key = "re_cTBzPg1R_LfS8HcZTuFJVvZuVxZKLmzJx"
-            resend_url = "https://api.resend.com/emails"
+            api_key = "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"
+            brevo_url = "https://api.brevo.com/v3/smtp/email"
             headers = {
-                "Authorization": f"Bearer {api_key}",
-                "Content-Type": "application/json"
+                "accept": "application/json",
+                "content-type": "application/json",
+                "api-key": api_key
             }
             payload = {
-                "from": "Nishan App <onboarding@resend.dev>",
-                "to": [email],
+                "sender": {
+                    "name": "Nishan App",
+                    "email": "nyshan999999@gmail.com"
+                },
+                "to": [
+                    {
+                        "email": email
+                    }
+                ],
                 "subject": "رمز التحقق الخاص بك لـ NISHAN",
-                "html": f"""
+                "htmlContent": f"""
                 <div style="direction: rtl; text-align: right; font-family: sans-serif; padding: 20px; background-color: #f4f4f4; border-radius: 8px;">
                     <h2 style="color: #58a6ff; margin-top: 0;">مرحباً بك في نيشان!</h2>
                     <p style="font-size: 16px; color: #333;">رمز التحقق الخاص بك لتفعيل الحساب هو:</p>
@@ -61,13 +69,13 @@ class EmailService:
                 </div>
                 """
             }
-            res = requests.post(resend_url, json=payload, headers=headers)
+            res = requests.post(brevo_url, json=payload, headers=headers)
             res_data = res.json()
-            if res.status_code not in [200, 201]:
-                raise Exception(res_data.get('message', 'Failed to send email via Resend API'))
+            if res.status_code not in [200, 201, 202]:
+                raise Exception(res_data.get('message', 'Failed to send email via Brevo API'))
         except Exception as e:
-            print(f"RESEND EMAIL SENDING FAILED: {e}")
-            logger.error(f"Failed to send email via Resend to {email}: {e}")
+            print(f"BREVO EMAIL SENDING FAILED: {e}")
+            logger.error(f"Failed to send email via Brevo to {email}: {e}")
             return {
                 'status': 'error',
                 'message': f'Email sending failed: {str(e)}'
