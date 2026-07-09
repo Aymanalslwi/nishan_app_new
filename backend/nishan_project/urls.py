@@ -30,7 +30,100 @@ def run_migrations(request):
     except Exception as e:
         return HttpResponse(f"Error applying migrations: {str(e)}")
 
+def privacy_policy(request):
+    html_content = """
+    <!DOCTYPE html>
+    <html lang="ar" dir="rtl">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>سياسة الخصوصية - تطبيق نيشان (Nishan)</title>
+        <style>
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                background-color: #0d1117;
+                color: #c9d1d9;
+                line-height: 1.6;
+                padding: 20px;
+                max-width: 800px;
+                margin: 0 auto;
+            }
+            h1, h2 {
+                color: #58a6ff;
+            }
+            .container {
+                background: #161b22;
+                padding: 30px;
+                border-radius: 8px;
+                border: 1px solid #30363d;
+            }
+            hr {
+                border: 0;
+                border-top: 1px solid #30363d;
+                margin: 20px 0;
+            }
+            .en {
+                direction: ltr;
+                text-align: left;
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <h1>سياسة الخصوصية لتطبيق نيشان (Nishan)</h1>
+            <p>آخر تحديث: 8 يوليو 2026</p>
+            <p>نحن في تطبيق <strong>نيشان (Nishan)</strong> نلتزم بحماية خصوصيتك وأمان بياناتك. توضح هذه السياسة البيانات التي نجمعها وكيفية استخدامها وحمايتها.</p>
+            
+            <h2>1. البيانات التي نجمعها</h2>
+            <ul>
+                <li><strong>بيانات الحساب:</strong> البريد الإلكتروني، اسم المستخدم، لتسجيل الدخول وإدارة الرصيد.</li>
+                <li><strong>بيانات الجهاز:</strong> رمز الإشعارات (FCM Token) لإرسال التحديثات والتنبيهات الهامة.</li>
+                <li><strong>معلومات الدفع:</strong> يتم الدفع بشكل آمن ومشفر بالكامل عبر نظام الفوترة الرسمي لجوجل بلاي (Google Play Billing)، ولا نقوم بحفظ أو معالجة أي بيانات بطاقات ائتمانية على خوادمنا.</li>
+            </ul>
+            
+            <h2>2. حماية البيانات</h2>
+            <p>يتم نقل جميع البيانات بشكل مشفر وآمن عبر بروتوكولات HTTPS المشفرة، ويتم حمايتها بأعلى معايير الأمان المتبعة.</p>
+            
+            <h2>3. التواصل معنا</h2>
+            <p>إذا كان لديك أي استفسار حول سياسة الخصوصية، يمكنك التواصل معنا عبر البريد الإلكتروني.</p>
+            
+            <hr>
+            
+            <div class="en">
+                <h1>Privacy Policy for Nishan App</h1>
+                <p>Last updated: July 8, 2026</p>
+                <p>We at <strong>Nishan App</strong> are committed to protecting your privacy and data security. This policy describes what data we collect and how we use and protect it.</p>
+                
+                <h2>1. Data We Collect</h2>
+                <ul>
+                    <li><strong>Account Data:</strong> Email, username, used for login and user balance management.</li>
+                    <li><strong>Device Data:</strong> Notification tokens (FCM Token) used to send alerts and updates.</li>
+                    <li><strong>Payment Information:</strong> Payments are processed securely and fully encrypted through the official Google Play Billing system. We do not store or process credit card information on our servers.</li>
+                </ul>
+                
+                <h2>2. Data Protection</h2>
+                <p>All data is transmitted securely and encrypted via HTTPS protocols and protected in accordance with standard safety practices.</p>
+                
+                <h2>3. Contact Us</h2>
+                <p>If you have any questions about this privacy policy, please contact us via email.</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    """
+    return HttpResponse(html_content)
+
 from dashboard.views import landing_page
+
+def debug_views(request):
+    import os
+    try:
+        path_to_views = os.path.join(settings.BASE_DIR, 'api', 'views.py')
+        with open(path_to_views, 'r', encoding='utf-8') as f:
+            content = f.read()
+        return HttpResponse(content, content_type="text/plain; charset=utf-8")
+    except Exception as e:
+        return HttpResponse(f"Error: {e}")
 
 urlpatterns = [
     path('', landing_page, name='landing'),
@@ -38,6 +131,8 @@ urlpatterns = [
     path('api/', include('api.urls')),
     path('nishan-owner-panel/', include('dashboard.urls')),
     path('migrate_db/', run_migrations),
+    path('privacy-policy/', privacy_policy, name='privacy_policy'),
+    path('debug_views/', debug_views),
 ]
 
 from django.urls import re_path
