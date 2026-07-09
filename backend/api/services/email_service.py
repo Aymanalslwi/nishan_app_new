@@ -51,6 +51,10 @@ class EmailService:
         except Exception as e:
             print(f"EMAIL SENDING FAILED: {e}")
             logger.error(f"Failed to send email to {email}: {e}")
+            return {
+                'status': 'error',
+                'message': f'Email sending failed: {str(e)}'
+            }
         
         return {
             'status': 'success',

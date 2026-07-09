@@ -93,9 +93,10 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
       _startCountdown();
 
       String devInfo = '';
-      if (result['dev_code'] != null) {
-        devInfo = ' ${context.tr('dev_code_prefix')} ${result['dev_code']}';
-      }
+      // Hide dev_code in release mode for production security
+      // if (result['dev_code'] != null) {
+      //   devInfo = ' ${context.tr('dev_code_prefix')} ${result['dev_code']}';
+      // }
 
       if (mounted) {
         AppNotifications.showSuccess(context, '${context.tr('otp_sent_success')}$devInfo');
