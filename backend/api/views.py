@@ -65,43 +65,59 @@ def get_config(request):
 
 
 # Auth endpoints
+import traceback
+
 @api_view(['POST'])
 def send_otp(request):
-    email = request.data.get('email')
-    if not email:
+    try:
+        email = request.data.get('email')
+        if not email:
+            return Response(
+                {'status': 'error', 'message': 'Email required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        from .services.email_service import EmailService
+        result = EmailService.send_otp(email)
+        return Response(result)
+    except Exception as e:
+        tb = traceback.format_exc()
         return Response(
-            {'status': 'error', 'message': 'Email required'},
-            status=status.HTTP_400_BAD_REQUEST
+            {'status': 'error', 'message': f'Server Debug Error: {str(e)}', 'traceback': tb},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
-    from .services.email_service import EmailService
-    result = EmailService.send_otp(email)
-    return Response(result)
 
 
 @api_view(['POST'])
 def register(request):
-    username = request.data.get('username')
-    password = request.data.get('password')
-    email = request.data.get('email', '')
-    otp_code = request.data.get('otp_code')
+    try:
+        username = request.data.get('username')
+        password = request.data.get('password')
+        email = request.data.get('email', '')
+        otp_code = request.data.get('otp_code')
 
-    if not username or not password or not email or not otp_code:
-        return Response(
-            {'status': 'error', 'message': 'Username, password, email, and verification code are required'},
-            status=status.HTTP_400_BAD_REQUEST
+        if not username or not password or not email or not otp_code:
+            return Response(
+                {'status': 'error', 'message': 'Username, password, email, and verification code are required'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        result = AuthService.register(
+            username=username,
+            password=password,
+            email=email,
+            otp_code=otp_code
         )
-
-    result = AuthService.register(
-        username=username,
-        password=password,
-        email=email,
-        otp_code=otp_code
-    )
-    
-    if result['status'] == 'error':
-        return Response(result, status=status.HTTP_400_BAD_REQUEST)
-    
-    return Response(result)
+        
+        if result['status'] == 'error':
+            return Response(result, status=status.HTTP_400_BAD_REQUEST)
+        
+        return Response(result)
+    except Exception as e:
+        tb = traceback.format_exc()
+        return Response(
+            {'status': 'error', 'message': f'Server Debug Error: {str(e)}', 'traceback': tb},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
 
 @api_view(['POST'])
