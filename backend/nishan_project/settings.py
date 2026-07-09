@@ -191,3 +191,4 @@ EMAIL_PORT = 587
 EMAIL_USE_TLS = True
 EMAIL_HOST_USER = 'nyshan999999@gmail.com'
 EMAIL_HOST_PASSWORD = 'rdanzyksumqwgina'
+EMAIL_TIMEOUT = 5
