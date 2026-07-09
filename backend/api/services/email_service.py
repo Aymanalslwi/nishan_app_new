@@ -37,20 +37,37 @@ class EmailService:
         logger.info(f"Email OTP Sent to {email} with code {code}")
         # -----------------------------------------------------------
 
-        # ----------------- PRODUCTION INTEGRATIONS -----------------
+        # ----------------- PRODUCTION INTEGRATIONS (RESEND API) -----------------
         try:
-            # Using Django's default email backend
-            # Make sure EMAIL_BACKEND, EMAIL_HOST, etc. are configured in settings.py
-            send_mail(
-                subject='رمز التحقق الخاص بك لـ NISHAN',
-                message=f'مرحباً بك في نيشان!\n\nرمز التحقق الخاص بك هو: {code}\n\nيرجى عدم مشاركة هذا الرمز مع أحد.',
-                from_email=settings.EMAIL_HOST_USER,
-                recipient_list=[email],
-                fail_silently=False,
-            )
+            import requests
+            api_key = "re_cTBzPg1R_LfS8HcZTuFJVvZuVxZKLmzJx"
+            resend_url = "https://api.resend.com/emails"
+            headers = {
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json"
+            }
+            payload = {
+                "from": "Nishan App <onboarding@resend.dev>",
+                "to": [email],
+                "subject": "رمز التحقق الخاص بك لـ NISHAN",
+                "html": f"""
+                <div style="direction: rtl; text-align: right; font-family: sans-serif; padding: 20px; background-color: #f4f4f4; border-radius: 8px;">
+                    <h2 style="color: #58a6ff; margin-top: 0;">مرحباً بك في نيشان!</h2>
+                    <p style="font-size: 16px; color: #333;">رمز التحقق الخاص بك لتفعيل الحساب هو:</p>
+                    <div style="background-color: #ffffff; padding: 15px; border-radius: 4px; display: inline-block; font-size: 24px; font-weight: bold; color: #d4af37; border: 1px solid #ddd; letter-spacing: 2px;">
+                        {code}
+                    </div>
+                    <p style="font-size: 14px; color: #666; margin-top: 20px;">يرجى عدم مشاركة هذا الرمز مع أي شخص.</p>
+                </div>
+                """
+            }
+            res = requests.post(resend_url, json=payload, headers=headers)
+            res_data = res.json()
+            if res.status_code not in [200, 201]:
+                raise Exception(res_data.get('message', 'Failed to send email via Resend API'))
         except Exception as e:
-            print(f"EMAIL SENDING FAILED: {e}")
-            logger.error(f"Failed to send email to {email}: {e}")
+            print(f"RESEND EMAIL SENDING FAILED: {e}")
+            logger.error(f"Failed to send email via Resend to {email}: {e}")
             return {
                 'status': 'error',
                 'message': f'Email sending failed: {str(e)}'
@@ -58,8 +75,7 @@ class EmailService:
         
         return {
             'status': 'success',
-            'message': 'Verification code sent successfully',
-            'dev_code': code # Only return in dev mode for easy testing on UI if needed
+            'message': 'Verification code sent successfully'
         }
 
     @staticmethod
