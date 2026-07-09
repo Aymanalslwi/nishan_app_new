@@ -115,16 +115,6 @@ def privacy_policy(request):
 
 from dashboard.views import landing_page
 
-def debug_views(request):
-    import os
-    try:
-        path_to_views = os.path.join(settings.BASE_DIR, 'api', 'views.py')
-        with open(path_to_views, 'r', encoding='utf-8') as f:
-            content = f.read()
-        return HttpResponse(content, content_type="text/plain; charset=utf-8")
-    except Exception as e:
-        return HttpResponse(f"Error: {e}")
-
 urlpatterns = [
     path('', landing_page, name='landing'),
     path('nishan-secure-admin/', admin.site.urls),
@@ -132,7 +122,6 @@ urlpatterns = [
     path('nishan-owner-panel/', include('dashboard.urls')),
     path('migrate_db/', run_migrations),
     path('privacy-policy/', privacy_policy, name='privacy_policy'),
-    path('debug_views/', debug_views),
 ]
 
 from django.urls import re_path
