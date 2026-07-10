@@ -69,4 +69,7 @@ urlpatterns = [
     path('admin/settings', admin_views.admin_settings, name='api_admin_settings'),
     path('admin/orders', admin_views.admin_orders, name='api_admin_orders'),
     path('admin/orders/<int:order_id>/action', admin_views.admin_order_action, name='api_admin_order_action'),
+    
+    # Sync prices webhook
+    path('sync-prices', views.sync_prices_webhook, name='sync_prices_webhook'),
 ]

@@ -1,4 +1,5 @@
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework import status
 from .models import User, Game, Transaction, Category, PointLedger, SupportTicket, SupportMessage
@@ -770,3 +771,22 @@ def update_fcm_token(request):
         user.save()
         return Response({'status': 'success'})
     return Response({'status': 'error', 'message': 'Token missing'}, status=status.HTTP_400_BAD_REQUEST)
+
+@api_view(['GET', 'POST'])
+@permission_classes([AllowAny])
+def sync_prices_webhook(request):
+    from django.core.management import call_command
+    from django.http import JsonResponse
+    import os
+
+    secret = request.GET.get('secret') or request.data.get('secret')
+    expected_secret = os.environ.get('SYNC_SECRET_KEY', 'nishan-secret-sync-12345')
+    
+    if secret != expected_secret:
+        return JsonResponse({'status': 'error', 'message': 'Unauthorized'}, status=403)
+        
+    try:
+        call_command('import_mega_services')
+        return JsonResponse({'status': 'success', 'message': 'Prices and services synchronized successfully!'})
+    except Exception as e:
+        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)

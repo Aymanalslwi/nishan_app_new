@@ -14,19 +14,25 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         self.stdout.write(self.style.WARNING("Starting Mega Center services import..."))
 
-        # Load credentials from config.json
+        # Load credentials (env variables first, then fallback to config.json)
+        username = os.environ.get("MEGA_CENTER_USERNAME")
+        api_key = os.environ.get("MEGA_CENTER_API_KEY")
+        mock_mode_str = os.environ.get("MOCK_MODE")
+        
         config_path = os.path.join(settings.BASE_DIR, 'config.json')
         config = {}
         if os.path.exists(config_path):
             with open(config_path, 'r', encoding='utf-8') as f:
                 config = json.load(f)
 
-        username = config.get("MEGA_CENTER_USERNAME")
-        api_key = config.get("MEGA_CENTER_API_KEY")
-        mock_mode = config.get("MOCK_MODE", True)
-        
+        if not username or not api_key:
+            username = config.get("MEGA_CENTER_USERNAME")
+            api_key = config.get("MEGA_CENTER_API_KEY")
+            mock_mode = config.get("MOCK_MODE", True)
+        else:
+            mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
+
         # Point Calculation Settings
-        # Default: 1 USD = 100 Points, with a 10% profit margin
         usd_to_points_rate = config.get("USD_TO_POINTS_RATE", 100)
         markup_percent = config.get("MARKUP_PERCENT", 10)
 
