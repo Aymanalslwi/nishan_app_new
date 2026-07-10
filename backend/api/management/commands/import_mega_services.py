@@ -32,9 +32,10 @@ class Command(BaseCommand):
         else:
             mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
 
-        # Point Calculation Settings
-        usd_to_points_rate = config.get("USD_TO_POINTS_RATE", 100)
-        markup_percent = config.get("MARKUP_PERCENT", 10)
+        # Point Calculation Settings (Configurable with defaults: 1 USD = 1000 Points, 15% Markup, +100 Flat Points)
+        usd_to_points_rate = config.get("USD_TO_POINTS_RATE", 1000)
+        markup_percent = config.get("MARKUP_PERCENT", 15)
+        flat_markup_points = config.get("FLAT_MARKUP_POINTS", 100)
 
         services = []
         is_mock_import = True
@@ -177,10 +178,8 @@ class Command(BaseCommand):
             if game_created:
                 imported_games += 1
 
-            # 3. Calculate points cost from USD price with custom rule:
-            # 1 USD = 1000 Points. Add 15% commission, then add 100 points.
-            # Final price = (Price_USD * 1000) * 1.15 + 100
-            points_price = int(round((price_usd * 1000.0) * 1.15 + 100.0))
+            # 3. Calculate points cost from USD price with custom configurable rules
+            points_price = int(round((price_usd * usd_to_points_rate) * (1.0 + markup_percent / 100.0) + flat_markup_points))
 
             # 4. Create or update the Package under the Game
             package, pkg_created = Package.objects.get_or_create(
