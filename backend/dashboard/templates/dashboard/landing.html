@@ -681,6 +681,11 @@
                 nav.classList.remove('show');
             }
 
+            // Update address bar hash
+            if (sectionId !== 'hero' && history.pushState) {
+                history.pushState(null, null, '#' + sectionId);
+            }
+
             // Scroll to top
             window.scrollTo(0, 0);
         }
