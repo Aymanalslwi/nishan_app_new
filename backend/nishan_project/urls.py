@@ -122,6 +122,10 @@ urlpatterns = [
     path('nishan-owner-panel/', include('dashboard.urls')),
     path('migrate_db/', run_migrations),
     path('privacy-policy/', privacy_policy, name='privacy_policy'),
+    path('privacy-policy', privacy_policy),
+    path('privacy/', privacy_policy, name='privacy_alias'),
+    path('privacy', privacy_policy),
+    path('privacy.html', privacy_policy, name='privacy_html'),
 ]
 
 from django.urls import re_path

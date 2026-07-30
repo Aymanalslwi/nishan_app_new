@@ -255,8 +255,25 @@ def update_user(request):
     description = request.data.get('description', '')
     source = request.data.get('source', 'Other')
 
-    # Only update points (points are integers)
+    # Security constraint: Non-admin users cannot directly inject positive points via API
+    if points_delta > 0 and not user.is_admin:
+        # Allow max +1 point if it's explicitly logged as an ad view reward, else reject
+        if source == 'Ad' and points_delta <= 2:
+            pass # Allowed for small ad rewards (max 2 points)
+        else:
+            logger.warning(f"SECURITY ALERT: User {user.username} (ID: {user.id}) attempted to tamper points by {points_delta}")
+            return Response(
+                {'status': 'error', 'message': 'غير مسموح بإضافة نقاط بهذه الطريقة'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+    # Allow deducting points (negative delta) or approved small delta
     if points_delta != 0:
+        if points_delta < 0 and user.points < abs(points_delta):
+            return Response(
+                {'status': 'error', 'message': 'رصيد نقاطك غير كافٍ'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
         user.points += points_delta
         user.save()
         

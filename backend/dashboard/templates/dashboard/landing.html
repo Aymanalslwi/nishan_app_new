@@ -691,6 +691,19 @@
                 nav.classList.toggle('show');
             }
         }
+
+        // Auto-show section based on URL hash or query param (e.g. #privacy)
+        window.addEventListener('DOMContentLoaded', function() {
+            const hash = window.location.hash.replace('#', '');
+            const params = new URLSearchParams(window.location.search);
+            const sectionParam = params.get('section');
+            
+            if (hash === 'privacy' || sectionParam === 'privacy') {
+                showSection('privacy');
+            } else if (hash === 'terms' || sectionParam === 'terms') {
+                showSection('terms');
+            }
+        });
     </script>
 </body>
 </html>

@@ -145,6 +145,12 @@ class TopupService:
                     'message': 'Package not found'
                 }
         else:
+            # Security: If game has active packages, package_id MUST be provided
+            if game.packages.filter(is_active=True).exists():
+                return {
+                    'status': 'error',
+                    'message': 'يرجى اختيار باقة محددة للشحن'
+                }
             try:
                 amount_int = int(amount)
             except Exception:
