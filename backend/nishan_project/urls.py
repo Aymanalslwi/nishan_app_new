@@ -115,11 +115,15 @@ def privacy_policy(request):
 
 def app_ads_txt(request):
     content = "google.com, pub-3718776907196936, DIRECT, f08c47fec0942fa0\n"
-    return HttpResponse(content, content_type="text/plain")
+    response = HttpResponse(content, content_type="text/plain; charset=utf-8")
+    response["Access-Control-Allow-Origin"] = "*"
+    return response
 
 from dashboard.views import landing_page
+from django.urls import re_path
 
 urlpatterns = [
+    re_path(r'^app-ads\.txt/?$', app_ads_txt, name='app_ads_txt'),
     path('', landing_page, name='landing'),
     path('nishan-secure-admin/', admin.site.urls),
     path('api/', include('api.urls')),
@@ -130,7 +134,6 @@ urlpatterns = [
     path('privacy/', privacy_policy, name='privacy_alias'),
     path('privacy', privacy_policy),
     path('privacy.html', privacy_policy, name='privacy_html'),
-    path('app-ads.txt', app_ads_txt, name='app_ads_txt'),
 ]
 
 from django.urls import re_path
