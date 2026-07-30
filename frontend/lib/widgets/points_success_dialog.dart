@@ -624,147 +624,155 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Icon Animation Area
-            SizedBox(
-              height: 120,
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  CustomPaint(
-                    size: const Size(150, 150),
-                    painter: ParticlePainter(_particles),
-                  ),
-                  AnimatedBuilder(
-                    animation: _animController,
-                    builder: (context, child) {
-                      double t = _animController.value;
-                      if (_type == DialogType.loss) {
-                        double shake = sin(t * pi * 8) * (1.0 - t.clamp(0.0, 1.0)) * 6;
-                        return Transform.translate(
-                          offset: Offset(shake, 0),
-                          child: Icon(Icons.sentiment_dissatisfied_rounded, size: 64, color: Colors.grey.shade400),
-                        );
-                      } else {
-                        double scale = Curves.elasticOut.transform(t);
-                        return Transform.scale(
-                          scale: scale,
-                          child: Container(
-                            padding: const EdgeInsets.all(24),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              gradient: RadialGradient(
-                                colors: [AppColors.gold.withValues(alpha: 0.3), Colors.transparent],
-                              ),
-                            ),
-                            child: _getGameIcon(),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-
-            // Title
-            Text(
-              widget.title,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isDark ? Colors.white : Colors.black87,
-                fontSize: 22,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 8),
-
-            // Points
-            if (_type != DialogType.loss)
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.baseline,
-                textBaseline: TextBaseline.alphabetic,
-                children: [
-                  Text(
-                    '+',
-                    style: TextStyle(color: mainColor, fontSize: 24, fontWeight: FontWeight.w900),
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    widget.points.toString(),
-                    style: TextStyle(color: mainColor, fontSize: 42, fontWeight: FontWeight.w900, height: 1.0),
-                  ),
-                ],
-              ),
-            const SizedBox(height: 32),
-
-            // Buttons
-            Row(
-              children: [
-                Expanded(
-                  child: Container(
-                    height: 52,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(14),
-                      color: _type == DialogType.loss ? Colors.grey.shade700 : mainColor,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Icon Animation Area
+              SizedBox(
+                height: 120,
+                child: Stack(
+                  alignment: Alignment.center,
+                  clipBehavior: Clip.none,
+                  children: [
+                    CustomPaint(
+                      size: const Size(150, 150),
+                      painter: ParticlePainter(_particles),
                     ),
-                    child: ElevatedButton(
-                      onPressed: () {
-                        _maybeShowRewardedInterstitialAd(context);
-                        Navigator.of(context).pop();
-                        if (widget.onContinue != null) widget.onContinue!();
+                    AnimatedBuilder(
+                      animation: _animController,
+                      builder: (context, child) {
+                        double t = _animController.value;
+                        if (_type == DialogType.loss) {
+                          double shake = sin(t * pi * 8) * (1.0 - t.clamp(0.0, 1.0)) * 6;
+                          return Transform.translate(
+                            offset: Offset(shake, 0),
+                            child: Icon(Icons.sentiment_dissatisfied_rounded, size: 64, color: Colors.grey.shade400),
+                          );
+                        } else {
+                          double scale = Curves.elasticOut.transform(t);
+                          return Transform.scale(
+                            scale: scale,
+                            child: Container(
+                              padding: const EdgeInsets.all(24),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [AppColors.gold.withValues(alpha: 0.3), Colors.transparent],
+                                ),
+                              ),
+                              child: _getGameIcon(),
+                            ),
+                          );
+                        }
                       },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // Title
+              Text(
+                widget.title,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isDark ? Colors.white : Colors.black87,
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 8),
+
+              // Points
+              if (_type != DialogType.loss)
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Text(
+                      '+',
+                      style: TextStyle(color: mainColor, fontSize: 24, fontWeight: FontWeight.w900),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      widget.points.toString(),
+                      style: TextStyle(color: mainColor, fontSize: 42, fontWeight: FontWeight.w900, height: 1.0),
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      widget.pointsLabel.isEmpty ? context.tr('point_suffix') : widget.pointsLabel,
+                      style: TextStyle(color: mainColor, fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+              
+              const SizedBox(height: 24),
+
+              // Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: Container(
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(14),
+                        color: _type == DialogType.loss ? Colors.grey.shade700 : mainColor,
                       ),
-                      child: Text(context.tr('done_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                      child: ElevatedButton(
+                        onPressed: () {
+                          _maybeShowRewardedInterstitialAd(context);
+                          Navigator.of(context).pop();
+                          if (widget.onContinue != null) widget.onContinue!();
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.transparent,
+                          shadowColor: Colors.transparent,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                        child: Text(context.tr('done_btn'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              
+              if (_type == DialogType.win && widget.onDoubleRewardAdWatched != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 52,
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isLoadingAd ? null : _watchAd,
+                    icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
+                    label: Text(context.tr('watch_ad_double_reward'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orangeAccent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                 ),
               ],
-            ),
-            
-            if (_type == DialogType.win && widget.onDoubleRewardAdWatched != null) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 52,
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isLoadingAd ? null : _watchAd,
-                  icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
-                  label: Text(context.tr('watch_ad_double_reward'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orangeAccent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              
+              if (_type == DialogType.loss && widget.onLossAdWatched != null) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 52,
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isLoadingAd ? null : _watchAd,
+                    icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
+                    label: Text(context.tr('watch_ad_win_point'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orangeAccent,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ],
-            
-            if (_type == DialogType.loss && widget.onLossAdWatched != null) ...[
-              const SizedBox(height: 12),
-              SizedBox(
-                height: 52,
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isLoadingAd ? null : _watchAd,
-                  icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
-                  label: Text(context.tr('watch_ad_win_point'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orangeAccent,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                  ),
-                ),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );

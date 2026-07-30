@@ -103,7 +103,7 @@ class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
   List<Map<String, dynamic>> get _packages => [
     {
       'points': 1000,
-      'price': 1.00,
+      'price': 0.99,
       'title': context.tr('package_title').replaceAll('{points}', '1000'),
       'subtitle': context.tr('package_subtitle'),
       'image': 'assets/images/nishan_coin.png',
@@ -214,7 +214,7 @@ class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
                       ),
                       const SizedBox(height: 6),
                       Text(
-                        context.tr('purchase_description_test'),
+                        context.tr('purchase_description'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: mutedTextColor,

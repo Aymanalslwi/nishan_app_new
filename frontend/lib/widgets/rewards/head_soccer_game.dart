@@ -146,8 +146,8 @@ class _HeadSoccerGameState extends State<HeadSoccerGame>
       if (playerScored) { _playerScore++; _goalMsg = '⚽  ${context.tr('goal_you_scored')}'; }
       else              { _botScore++;    _goalMsg = '😤  ${context.tr('bot_scored')}'; }
       
-      // Increase difficulty dynamically, but start with a strong baseline (8)
-      _p.difficulty = 8 + (_playerScore + _botScore) * 2;
+      // Balanced bot difficulty (60% power)
+      _p.difficulty = 4 + (_playerScore + _botScore);
     });
     _lockTimer?.cancel();
     _lockTimer = Timer(const Duration(milliseconds: 1700), () {
@@ -521,7 +521,7 @@ class _Player {
 class _Physics {
   double worldW = 800, worldH = 400;
   bool _ready = false;
-  int difficulty = 8; // Starts focused, scales up with every goal
+  int difficulty = 4; // Balanced 60% difficulty baseline
 
   late _Ball   ball;
   late _Player player;
@@ -721,10 +721,10 @@ class _Physics {
         // Bot is behind the ball and needs to move right to get to its target.
         // It must leap OVER the ball without kicking it.
         bot.moveRight();
-        bot.vx *= 1.8; // Super fast recovery to get back in front
+        bot.vx *= 1.3; // Balanced recovery
         if (bot.onGround) { bot.vy = _kJump * 0.8; bot.onGround = false; }
       } else {
-        double speedMult = 1.3 + (difficulty * 0.02); // Faster base movement
+        double speedMult = 1.05 + (difficulty * 0.015); // Balanced 60% movement speed
         if (dx < 0) { bot.moveLeft(); bot.vx *= speedMult; } else { bot.moveRight(); bot.vx *= speedMult; }
       }
     }

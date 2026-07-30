@@ -465,72 +465,82 @@ class _TicTacToeDialogState extends State<TicTacToeDialog> with TickerProviderSt
           ],
         ),
         const SizedBox(height: 30),
-        Container(
-          width: 280,
-          height: 280,
-          decoration: BoxDecoration(
-            color: isDark ? AppColors.darkElevated : AppColors.lightElevated,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: isDark 
-                    ? Colors.black.withValues(alpha: 0.5) 
-                    : AppColors.royalBlue.withValues(alpha: 0.05), 
-                blurRadius: 20,
-              ),
-            ],
-          ),
-          child: Directionality(
-            textDirection: TextDirection.ltr,
-            child: Stack(
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final boardSize = min(MediaQuery.of(context).size.height * 0.35, 280.0);
+            return Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                GridView.builder(
-                  physics: const NeverScrollableScrollPhysics(),
-                  padding: const EdgeInsets.all(8),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
+                Container(
+                  width: boardSize,
+                  height: boardSize,
+                  decoration: BoxDecoration(
+                    color: isDark ? AppColors.darkElevated : AppColors.lightElevated,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: isDark 
+                            ? Colors.black.withValues(alpha: 0.5) 
+                            : AppColors.royalBlue.withValues(alpha: 0.05), 
+                        blurRadius: 20,
+                      ),
+                    ],
                   ),
-                  itemCount: 9,
-                  itemBuilder: (context, index) {
-                    return _buildCell(index);
-                  },
-                ),
-                if (_winningLine != null)
-                  AnimatedBuilder(
-                    animation: _lineController,
-                    builder: (context, child) {
-                      return CustomPaint(
-                        size: const Size(280, 280),
-                        painter: WinLinePainter(
-                          line: _winningLine!,
-                          progress: _lineController.value,
-                          color: _board[_winningLine![0]] == 1 ? Colors.blue : Colors.red,
+                  child: Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: Stack(
+                      children: [
+                        GridView.builder(
+                          physics: const NeverScrollableScrollPhysics(),
+                          padding: const EdgeInsets.all(8),
+                          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                          ),
+                          itemCount: 9,
+                          itemBuilder: (context, index) {
+                            return _buildCell(index);
+                          },
                         ),
-                      );
-                    },
+                        if (_winningLine != null)
+                          AnimatedBuilder(
+                            animation: _lineController,
+                            builder: (context, child) {
+                              return CustomPaint(
+                                size: Size(boardSize, boardSize),
+                                painter: WinLinePainter(
+                                  line: _winningLine!,
+                                  progress: _lineController.value,
+                                  color: _board[_winningLine![0]] == 1 ? Colors.blue : Colors.red,
+                                ),
+                              );
+                            },
+                          ),
+                      ],
+                    ),
                   ),
+                ),
+                const SizedBox(height: 30),
+                SizedBox(
+                  width: boardSize,
+                  child: ElevatedButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: Icon(Icons.exit_to_app_rounded, color: isDark ? Colors.white70 : AppColors.royalBlue),
+                    label: Text(
+                      context.tr('surrender'), 
+                      style: TextStyle(color: isDark ? Colors.white70 : AppColors.royalBlue, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                  ),
+                ),
               ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 30),
-        SizedBox(
-          width: 280,
-          child: ElevatedButton.icon(
-            onPressed: () => Navigator.pop(context),
-            icon: Icon(Icons.exit_to_app_rounded, color: isDark ? Colors.white70 : AppColors.royalBlue),
-            label: Text(
-              context.tr('surrender'), 
-              style: TextStyle(color: isDark ? Colors.white70 : AppColors.royalBlue, fontWeight: FontWeight.bold),
-            ),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: isDark ? Colors.white10 : Colors.black.withValues(alpha: 0.05),
-              elevation: 0,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-          ),
+            );
+          },
         ),
       ],
     );
@@ -588,9 +598,11 @@ class _TicTacToeDialogState extends State<TicTacToeDialog> with TickerProviderSt
             ),
           ],
         ),
-        child: _gameState == GameState.selecting 
-            ? _buildSelectionScreen()
-            : _buildPlayingScreen(),
+        child: SingleChildScrollView(
+          child: _gameState == GameState.selecting 
+              ? _buildSelectionScreen()
+              : _buildPlayingScreen(),
+        ),
       ),
     );
   }

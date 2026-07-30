@@ -76,7 +76,7 @@ class SettingsScreen extends StatelessWidget {
                   isDark: isDark,
                   primary: primary,
                   children: [
-                    if (authProvider.user?.registrationSource != 'Google') ...[
+                    if (!authProvider.isGuest && authProvider.user?.registrationSource != 'Google') ...[
                       const _ChangePasswordTile(),
                       const _DividerLine(),
                     ],

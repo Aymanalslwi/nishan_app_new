@@ -360,13 +360,18 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                Text(
-                                  widget.playerIdentifier,
-                                  style: TextStyle(
-                                    color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E40AF),
-                                    fontSize: 17,
-                                    fontWeight: FontWeight.w900,
-                                    letterSpacing: 0.5,
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    widget.playerIdentifier,
+                                    textAlign: TextAlign.end,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: isDark ? const Color(0xFF60A5FA) : const Color(0xFF1E40AF),
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                      letterSpacing: 0.5,
+                                    ),
                                   ),
                                 ),
                               ],

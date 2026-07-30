@@ -3,7 +3,7 @@ import 'dart:io';
 class VpnChecker {
   // اجعل هذه القيمة true قبل نشر التطبيق لتفعيل الحظر
   // Set this to true before publishing to enable VPN blocking
-  static const bool enableVpnBlocking = false;
+  static const bool enableVpnBlocking = true;
 
   static Future<bool> isVpnActive() async {
     if (!enableVpnBlocking) return false;

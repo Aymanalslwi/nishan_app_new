@@ -42,7 +42,7 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
+class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, WidgetsBindingObserver {
   int _selectedIndex = 0;
   List<Category> _categories = [];
   List<Game> _games = [];
@@ -62,6 +62,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _navAnimController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
@@ -121,10 +122,19 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _notifTimer?.cancel();
     _navAnimController.dispose();
     _pointsCelebrationController.dispose();
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _loadCachedAndRefresh();
+      _refreshProfile();
+    }
   }
 
   void _triggerPointsCelebration(int addedPoints, {bool animateBorder = true}) {
@@ -654,6 +664,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                               Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => const PurchaseBalanceScreen()),
                               ).then((result) {
+                                _loadCachedAndRefresh();
+                                _refreshProfile();
                                 if (result is int && result > 0) {
                                   _triggerPointsCelebration(result);
                                 }
@@ -1542,14 +1554,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   void _navigateToDetails(Game game) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => GameDetailsScreen(game: game)),
-    );
+    ).then((_) {
+      _loadCachedAndRefresh();
+      _refreshProfile();
+    });
     AdHelper.recordActivityAndMaybeShow(context);
   }
 
   void _navigateToCategory(Category cat) {
     Navigator.of(context).push(
       MaterialPageRoute(builder: (_) => CategoryDetailsScreen(category: cat)),
-    );
+    ).then((_) {
+      _loadCachedAndRefresh();
+      _refreshProfile();
+    });
     AdHelper.recordActivityAndMaybeShow(context);
   }
 

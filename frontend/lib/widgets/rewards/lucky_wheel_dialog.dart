@@ -129,82 +129,84 @@ class _LuckyWheelDialogState extends State<LuckyWheelDialog> {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.tr('amazing_lucky_wheel'),
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.darkSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.tr('amazing_lucky_wheel'),
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppColors.darkSurface,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr('play_cost_one_ticket'),
-              style: TextStyle(
-                color: isDark ? Colors.white60 : Colors.black54,
-                fontSize: 14,
+              const SizedBox(height: 8),
+              Text(
+                context.tr('play_cost_one_ticket'),
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.black54,
+                  fontSize: 14,
+                ),
               ),
-            ),
-            const SizedBox(height: 32),
-            SizedBox(
-              height: 250,
-              child: FortuneWheel(
-                selected: _selected.stream,
-                animateFirst: false,
-                items: [
-                  for (int i = 0; i < _items.length; i++)
-                    FortuneItem(
-                      child: Text(
-                        _items[i],
-                        style: const TextStyle(
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+              const SizedBox(height: 32),
+              SizedBox(
+                height: min(MediaQuery.of(context).size.height * 0.35, 250),
+                child: FortuneWheel(
+                  selected: _selected.stream,
+                  animateFirst: false,
+                  items: [
+                    for (int i = 0; i < _items.length; i++)
+                      FortuneItem(
+                        child: Text(
+                          _items[i],
+                          style: const TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
+                        ),
+                        style: FortuneItemStyle(
+                          color: _sliceColors[i % _sliceColors.length],
+                          borderColor: Colors.black26,
+                          borderWidth: 2,
                         ),
                       ),
-                      style: FortuneItemStyle(
-                        color: _sliceColors[i % _sliceColors.length],
-                        borderColor: Colors.black26,
-                        borderWidth: 2,
-                      ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 32),
-            if (_isSaving)
-              CircularProgressIndicator(color: context.dynamicPrimary)
-            else
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: ElevatedButton.icon(
-                  onPressed: _isSpinning ? null : _spinWheel,
-                  icon: const Icon(Icons.confirmation_number_rounded),
-                  label: Text(
-                    _isSpinning ? context.tr('spinning_now') : context.tr('spin_wheel_cost_1'),
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: context.dynamicPrimary,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: Colors.grey,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+              const SizedBox(height: 32),
+              if (_isSaving)
+                CircularProgressIndicator(color: context.dynamicPrimary)
+              else
+                SizedBox(
+                  width: double.infinity,
+                  height: 50,
+                  child: ElevatedButton.icon(
+                    onPressed: _isSpinning ? null : _spinWheel,
+                    icon: const Icon(Icons.confirmation_number_rounded),
+                    label: Text(
+                      _isSpinning ? context.tr('spinning_now') : context.tr('spin_wheel_cost_1'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: context.dynamicPrimary,
+                      foregroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.grey,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
                     ),
                   ),
                 ),
-              ),
-            const SizedBox(height: 12),
-            if (!_isSpinning)
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.tr('close'), style: const TextStyle(color: Colors.grey)),
-              ),
-          ],
+              const SizedBox(height: 12),
+              if (!_isSpinning)
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(context.tr('close'), style: const TextStyle(color: Colors.grey)),
+                ),
+            ],
+          ),
         ),
       ),
     );

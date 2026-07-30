@@ -11,7 +11,7 @@ class AdHelper {
   // Safety switch for 14-day closed testing.
   // Set to true during testing phase to force test ads.
   // Set to false after Google approval to enable real production ads.
-  static const bool isTestingPhase = true;
+  static const bool isTestingPhase = false;
 
   // Google Test IDs
   static const String testInterstitialId = 'ca-app-pub-3940256099942544/1033173712';

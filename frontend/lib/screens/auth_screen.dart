@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../services/api_service.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
+import '../providers/locale_provider.dart';
 import '../utils/app_theme.dart';
 import '../utils/constants.dart';
 import '../utils/notifications.dart';
@@ -603,6 +604,34 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
               ),
             ),
           ),
+
+          // ── Settings Buttons (Language & Theme) ───────────────────────────
+          PositionedDirectional(
+            top: 10,
+            end: 16,
+            child: SafeArea(
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _SettingsIconButton(
+                    icon: Icons.language_rounded,
+                    onPressed: () {
+                      Provider.of<LocaleProvider>(context, listen: false).toggleLocale();
+                    },
+                    isDark: isDark,
+                  ),
+                  const SizedBox(width: 12),
+                  _SettingsIconButton(
+                    icon: isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                    onPressed: () {
+                      Provider.of<ThemeProvider>(context, listen: false).toggleTheme();
+                    },
+                    isDark: isDark,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -769,4 +798,46 @@ class _DotGridPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DotGridPainter oldDelegate) => oldDelegate.angle != angle;
+}
+
+// ── Settings Icon Button Widget ──────────────────────────────────────────
+class _SettingsIconButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onPressed;
+  final bool isDark;
+
+  const _SettingsIconButton({
+    required this.icon,
+    required this.onPressed,
+    required this.isDark,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = isDark 
+        ? Colors.white.withValues(alpha: 0.05) 
+        : Colors.black.withValues(alpha: 0.05);
+    final iconColor = isDark ? const Color(0xFFD4AF37) : AppColors.royalBlue;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: (isDark ? Colors.white : Colors.black).withValues(alpha: 0.08),
+          width: 1,
+        ),
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: iconColor, size: 20),
+        onPressed: onPressed,
+        constraints: const BoxConstraints(
+          minWidth: 40,
+          minHeight: 40,
+        ),
+        padding: EdgeInsets.zero,
+        splashRadius: 20,
+      ),
+    );
+  }
 }

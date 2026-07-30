@@ -151,104 +151,106 @@ class _ScratchCardDialogState extends State<ScratchCardDialog> {
             ),
           ],
         ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              context.tr('scratch_card_title'),
-              style: TextStyle(
-                color: isDark ? Colors.white : AppColors.darkSurface,
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.tr('scratch_card_title'),
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppColors.darkSurface,
+                  fontSize: 22,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              context.tr('play_cost_one_ticket'),
-              style: TextStyle(
-                color: isDark ? Colors.white60 : Colors.black54,
-                fontSize: 14,
+              const SizedBox(height: 8),
+              Text(
+                context.tr('play_cost_one_ticket'),
+                style: TextStyle(
+                  color: isDark ? Colors.white60 : Colors.black54,
+                  fontSize: 14,
+                ),
               ),
-            ),
-            const SizedBox(height: 24),
+              const SizedBox(height: 24),
 
-            if (!_gameStarted) ...[
-              if (_isPlaying)
-                CircularProgressIndicator(color: context.dynamicPrimary)
-              else
-                SizedBox(
-                  width: double.infinity,
-                  height: 50,
-                  child: ElevatedButton.icon(
-                    onPressed: _startGame,
-                    icon: const Icon(Icons.confirmation_number_rounded),
-                    label: Text(
-                      context.tr('start_play_cost_1'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-                    ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: context.dynamicPrimary,
-                      foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
+              if (!_gameStarted) ...[
+                if (_isPlaying)
+                  CircularProgressIndicator(color: context.dynamicPrimary)
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: _startGame,
+                      icon: const Icon(Icons.confirmation_number_rounded),
+                      label: Text(
+                        context.tr('start_play_cost_1'),
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: context.dynamicPrimary,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                       ),
                     ),
                   ),
+              ] else ...[
+                Text(
+                  context.tr('choose_one_card_to_scratch'),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.dynamicPrimary),
                 ),
-            ] else ...[
-              Text(
-                context.tr('choose_one_card_to_scratch'),
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: context.dynamicPrimary),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                height: 300,
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 3,
-                    crossAxisSpacing: 8,
-                    mainAxisSpacing: 8,
-                  ),
-                  itemCount: 9,
-                  itemBuilder: (context, index) {
-                    return Scratcher(
-                      key: _scratchKeys[index],
-                      brushSize: 40,
-                      threshold: 40,
-                      color: isDark ? Colors.blueGrey.shade800 : Colors.blueGrey.shade300,
-                      onScratchStart: () => _handleScratchStart(index),
-                      onThreshold: () => _handleThreshold(index),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: isDark ? Colors.white10 : Colors.grey.shade100,
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: context.dynamicPrimary.withValues(alpha: 0.3), width: 2),
-                        ),
-                        child: Center(
-                          child: Text(
-                            _isScratched[index] || _isRevealingAll ? _board[index] : '',
-                            style: TextStyle(
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              color: _board[index] == '0' ? Colors.grey : context.dynamicPrimary,
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: min(MediaQuery.of(context).size.height * 0.4, 280),
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      crossAxisSpacing: 8,
+                      mainAxisSpacing: 8,
+                    ),
+                    itemCount: 9,
+                    itemBuilder: (context, index) {
+                      return Scratcher(
+                        key: _scratchKeys[index],
+                        brushSize: 40,
+                        threshold: 40,
+                        color: isDark ? Colors.blueGrey.shade800 : Colors.blueGrey.shade300,
+                        onScratchStart: () => _handleScratchStart(index),
+                        onThreshold: () => _handleThreshold(index),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: isDark ? Colors.white10 : Colors.grey.shade100,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: context.dynamicPrimary.withValues(alpha: 0.3), width: 2),
+                          ),
+                          child: Center(
+                            child: Text(
+                              _isScratched[index] || _isRevealingAll ? _board[index] : '',
+                              style: TextStyle(
+                                fontSize: 28,
+                                fontWeight: FontWeight.bold,
+                                color: _board[index] == '0' ? Colors.grey : context.dynamicPrimary,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 ),
-              ),
+              ],
+              const SizedBox(height: 16),
+              if (!_isPlaying && !_isRevealingAll)
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(context.tr('close'), style: const TextStyle(color: Colors.grey)),
+                ),
             ],
-            const SizedBox(height: 16),
-            if (!_isPlaying && !_isRevealingAll)
-              TextButton(
-                onPressed: () => Navigator.pop(context),
-                child: Text(context.tr('close'), style: const TextStyle(color: Colors.grey)),
-              ),
-          ],
+          ),
         ),
       ),
     );
