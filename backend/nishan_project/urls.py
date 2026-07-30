@@ -113,6 +113,10 @@ def privacy_policy(request):
     """
     return HttpResponse(html_content)
 
+def app_ads_txt(request):
+    content = "google.com, pub-3718776907196936, DIRECT, f08c47fec0942fa0\n"
+    return HttpResponse(content, content_type="text/plain")
+
 from dashboard.views import landing_page
 
 urlpatterns = [
@@ -126,6 +130,7 @@ urlpatterns = [
     path('privacy/', privacy_policy, name='privacy_alias'),
     path('privacy', privacy_policy),
     path('privacy.html', privacy_policy, name='privacy_html'),
+    path('app-ads.txt', app_ads_txt, name='app_ads_txt'),
 ]
 
 from django.urls import re_path
