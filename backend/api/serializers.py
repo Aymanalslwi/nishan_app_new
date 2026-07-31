@@ -60,6 +60,33 @@ class GameSerializer(serializers.ModelSerializer):
     def get_input_type(self, obj):
         return obj.input_type or 'id'
 
+def _make_absolute_url(url, request=None):
+    if not url:
+        return ''
+    if url.startswith('http://') or url.startswith('https://'):
+        return url
+    if request:
+        return request.build_absolute_uri(url)
+    base_domain = getattr(settings, 'BACKEND_URL', 'https://nishan-app-new.onrender.com').rstrip('/')
+    return f"{base_domain}{url if url.startswith('/') else '/' + url}"
+
+class GameSerializer(serializers.ModelSerializer):
+    icon_url = serializers.SerializerMethodField()
+    category_id = serializers.SerializerMethodField()
+    category_name = serializers.SerializerMethodField()
+    category_image = serializers.SerializerMethodField()
+    packages = serializers.SerializerMethodField()
+    has_discount = serializers.BooleanField(read_only=True)
+
+    input_type = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Game
+        fields = ['id', 'name', 'name_ar', 'name_en', 'icon_path', 'icon_url', 'created_at', 'category_id', 'category_name', 'category_image', 'packages', 'input_type', 'has_discount']
+
+    def get_input_type(self, obj):
+        return obj.input_type or 'id'
+
     def get_icon_url(self, obj):
         request = self.context.get('request') if hasattr(self, 'context') else None
         icon = obj.icon_path
@@ -67,7 +94,6 @@ class GameSerializer(serializers.ModelSerializer):
             return ''
         try:
             url = icon.url
-            # Append file mtime as cache-busting query param when possible
             try:
                 local_path = icon.path
                 mtime = int(os.path.getmtime(local_path))
@@ -75,10 +101,7 @@ class GameSerializer(serializers.ModelSerializer):
                 url_with_v = f"{url}{sep}v={mtime}"
             except Exception:
                 url_with_v = url
-
-            if request:
-                return request.build_absolute_uri(url_with_v)
-            return url_with_v
+            return _make_absolute_url(url_with_v, request)
         except Exception:
             return ''
 
@@ -108,10 +131,7 @@ class GameSerializer(serializers.ModelSerializer):
                 url_with_v = f"{url}{sep}v={mtime}"
             except Exception:
                 url_with_v = url
-
-            if request:
-                return request.build_absolute_uri(url_with_v)
-            return url_with_v
+            return _make_absolute_url(url_with_v, request)
         except Exception:
             return ''
 
@@ -147,10 +167,7 @@ class CategorySerializer(serializers.ModelSerializer):
                 url_with_v = f"{url}{sep}v={mtime}"
             except Exception:
                 url_with_v = url
-
-            if request:
-                return request.build_absolute_uri(url_with_v)
-            return url_with_v
+            return _make_absolute_url(url_with_v, request)
         except Exception:
             return ''
 
@@ -186,10 +203,7 @@ class PackageSerializer(serializers.ModelSerializer):
                 url_with_v = f"{url}{sep}v={mtime}"
             except Exception:
                 url_with_v = url
-
-            if request:
-                return request.build_absolute_uri(url_with_v)
-            return url_with_v
+            return _make_absolute_url(url_with_v, request)
         except Exception:
             return ''
 
