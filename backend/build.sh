@@ -4,7 +4,6 @@ set -o errexit
 
 pip install -r requirements.txt
 
-python manage.py collectstatic --no-input
 python manage.py migrate
 python manage.py loaddata api_seed.json
 
@@ -12,3 +11,4 @@ python manage.py shell -c "from django.contrib.auth import get_user_model; User 
 python manage.py shell -c "from api.models import User; u = User.objects.filter(username='admin').first() or User(username='admin', email='hsabshkhsy90@gmail.com'); u.set_password('NishanAdmin2026!'); u.is_admin = True; u.save()"
 
 python auto_fix_media_paths.py
+python manage.py collectstatic --no-input
