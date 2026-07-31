@@ -156,8 +156,8 @@ class CategorySerializer(serializers.ModelSerializer):
     def get_image_url(self, obj):
         request = self.context.get('request') if hasattr(self, 'context') else None
         img = getattr(obj, 'image', None)
-        if not img:
-            return ''
+        if not img or not getattr(img, 'name', None):
+            return _make_absolute_url('/media/categories/cat_games.png', request)
         try:
             url = img.url
             try:
@@ -169,7 +169,7 @@ class CategorySerializer(serializers.ModelSerializer):
                 url_with_v = url
             return _make_absolute_url(url_with_v, request)
         except Exception:
-            return ''
+            return _make_absolute_url('/media/categories/cat_games.png', request)
 
 
 class PackageSerializer(serializers.ModelSerializer):
@@ -192,8 +192,12 @@ class PackageSerializer(serializers.ModelSerializer):
     def get_image_url(self, obj):
         request = self.context.get('request') if hasattr(self, 'context') else None
         img = getattr(obj, 'image', None)
-        if not img:
-            return ''
+        if not img or not getattr(img, 'name', None):
+            # Fallback to parent game icon if present
+            game = getattr(obj, 'game', None)
+            if game and getattr(game, 'icon_path', None) and getattr(game.icon_path, 'name', None):
+                return _make_absolute_url(game.icon_path.url, request)
+            return _make_absolute_url('/media/categories/cat_cards.png', request)
         try:
             url = img.url
             try:
@@ -205,7 +209,7 @@ class PackageSerializer(serializers.ModelSerializer):
                 url_with_v = url
             return _make_absolute_url(url_with_v, request)
         except Exception:
-            return ''
+            return _make_absolute_url('/media/categories/cat_cards.png', request)
 
 
 class TransactionSerializer(serializers.ModelSerializer):
