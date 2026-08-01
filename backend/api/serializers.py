@@ -63,7 +63,7 @@ class GameSerializer(serializers.ModelSerializer):
 def _make_absolute_url(url, request=None):
     if not url:
         return ''
-    if url.startswith('http://') or url.startswith('https://'):
+    if url.startswith('http://') or url.startswith('https://') or 'cloudinary.com' in url or 'res.cloudinary' in url:
         return url
     if request:
         return request.build_absolute_uri(url)
