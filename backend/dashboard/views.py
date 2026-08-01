@@ -755,7 +755,7 @@ def games_apps_view(request):
             'name_en': c.name_en,
             'is_active': bool(c.is_active),
             'sort_order': c.sort_order,
-            'image': c.image.url if getattr(c, 'image', None) else None,
+            'image': c.image.url if getattr(c, 'image', None) and getattr(c.image, 'name', None) else '/media/categories/cat_games.png',
             'usage_count': getattr(c, 'usage_count', 0)
         })
         
@@ -774,7 +774,7 @@ def games_apps_view(request):
             'note': p.note or '',
             'note_ar': p.note_ar or '',
             'note_en': p.note_en or '',
-            'image': p.image.url if getattr(p, 'image', None) else None,
+            'image': p.image.url if getattr(p, 'image', None) and getattr(p.image, 'name', None) else '/media/categories/cat_cards.png',
             'usage_count': pkg_usage_map.get((p.game_id, p.name), 0),
             'sort_order': p.sort_order,
             'provider_service_id': p.provider_service_id,
