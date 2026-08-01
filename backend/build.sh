@@ -4,6 +4,7 @@ set -o errexit
 
 pip install -r requirements.txt
 
+python fix_api_seed_fixture.py
 python manage.py migrate
 python manage.py loaddata api_seed.json
 
