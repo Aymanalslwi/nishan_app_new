@@ -114,7 +114,7 @@ def privacy_policy(request):
     return HttpResponse(html_content)
 
 def app_ads_txt(request):
-    content = "google.com, pub-3718776907196936, DIRECT, f08c47fec0942fa0\n"
+    content = "google.com, pub-3718776907196936, DIRECT, f08c47fec8942fa0\n"
     response = HttpResponse(content, content_type="text/plain; charset=utf-8")
     response["Access-Control-Allow-Origin"] = "*"
     return response
