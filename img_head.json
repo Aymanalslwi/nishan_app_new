@@ -1,0 +1,22 @@
+{
+  "status": 200,
+  "headers": {
+    "Date": "Mon, 03 Aug 2026 09:53:46 GMT",
+    "Content-Type": "image/png",
+    "Content-Length": "62367",
+    "Connection": "close",
+    "content-disposition": "inline; filename=\"cat_games.png\"",
+    "cross-origin-opener-policy": "same-origin",
+    "last-modified": "Mon, 03 Aug 2026 07:30:26 GMT",
+    "referrer-policy": "same-origin",
+    "rndr-id": "a44bd4ed-fe64-4847",
+    "Server": "cloudflare",
+    "vary": "origin",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "DENY",
+    "x-render-origin-server": "gunicorn",
+    "cf-cache-status": "DYNAMIC",
+    "CF-RAY": "a2546fe2bdd5f9f4-MCT",
+    "alt-svc": "h3=\":443\"; ma=86400"
+  }
+}
