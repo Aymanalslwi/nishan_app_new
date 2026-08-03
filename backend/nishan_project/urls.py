@@ -124,6 +124,7 @@ from django.urls import re_path
 
 urlpatterns = [
     re_path(r'^app-ads\.txt/?$', app_ads_txt, name='app_ads_txt'),
+    re_path(r'^ads\.txt/?$', app_ads_txt, name='ads_txt'),
     path('', landing_page, name='landing'),
     path('nishan-secure-admin/', admin.site.urls),
     path('api/', include('api.urls')),
