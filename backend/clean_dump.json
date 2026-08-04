@@ -1,0 +1,1173 @@
+[
+  {
+    "model": "api.game",
+    "pk": "8ball",
+    "fields": {
+      "name": "8 Ball Pool",
+      "icon_path": "",
+      "category": 30,
+      "created_at": "2026-05-25T17:43:56.250Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "ahlan",
+    "fields": {
+      "name": "\u0623\u0647\u0644\u0627\u064b (Ahlan)",
+      "icon_path": "games/ahlan_8wpK35X.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:11.474Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "azar",
+    "fields": {
+      "name": "Azar",
+      "icon_path": "games/azar_FA38tGo.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:17.319Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "bein",
+    "fields": {
+      "name": "\u0628\u064a \u0625\u0646 \u0633\u0628\u0648\u0631\u062a (beIN SPORTS)",
+      "icon_path": "games/bein_kJUNYro.png",
+      "category": 33,
+      "created_at": "2026-05-25T17:46:14.538Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "bigo",
+    "fields": {
+      "name": "BIGO Live",
+      "icon_path": "games/bigo_ziDExXk.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:03.084Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "chamet",
+    "fields": {
+      "name": "Chamet",
+      "icon_path": "games/chamet_QDMve7i.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:09.289Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "cod",
+    "fields": {
+      "name": "Call of Duty Mobile",
+      "icon_path": "",
+      "category": 30,
+      "created_at": "2026-05-25T17:41:56.666Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "ff",
+    "fields": {
+      "name": "Free Fire",
+      "icon_path": "games/ff_q7zuxqo.png",
+      "category": 30,
+      "created_at": "2026-05-25T17:41:51.786Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "gplay",
+    "fields": {
+      "name": "Google Play",
+      "icon_path": "games/gplay_fS393hv.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:33.904Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "hago",
+    "fields": {
+      "name": "Hago",
+      "icon_path": "games/hago_TIzNpLt.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:13.365Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "imo",
+    "fields": {
+      "name": "\u0627\u064a\u0645\u0648 (imo)",
+      "icon_path": "",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:29.502Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "itunes",
+    "fields": {
+      "name": "Apple iTunes",
+      "icon_path": "games/itunes_wln4hfy.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:35.667Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "jawaker",
+    "fields": {
+      "name": "\u062c\u0648\u0627\u0643\u0631 (Jawaker)",
+      "icon_path": "",
+      "category": 30,
+      "created_at": "2026-05-25T17:43:50.487Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "likee",
+    "fields": {
+      "name": "Likee",
+      "icon_path": "games/likee_6UynD8W.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:15.538Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "ludostar",
+    "fields": {
+      "name": "\u0644\u0648\u062f\u0648 \u0633\u062a\u0627\u0631 (Ludo STAR)",
+      "icon_path": "",
+      "category": 30,
+      "created_at": "2026-05-25T17:43:54.202Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "midasbuy",
+    "fields": {
+      "name": "\u0645\u064a\u062f\u0627\u0633 \u0628\u0627\u064a (Midasbuy)",
+      "icon_path": "games/midasbuy_a43tbcz.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:45:37.714Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "ml",
+    "fields": {
+      "name": "Mobile Legends",
+      "icon_path": "",
+      "category": 30,
+      "created_at": "2026-05-25T17:43:16.661Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "netflix",
+    "fields": {
+      "name": "Netflix",
+      "icon_path": "games/netflix_busHS79.png",
+      "category": 33,
+      "created_at": "2026-05-25T17:46:10.877Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "office",
+    "fields": {
+      "name": "Microsoft Office",
+      "icon_path": "games/office_OJhZCRw.png",
+      "category": 34,
+      "created_at": "2026-05-25T17:46:17.551Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "psn",
+    "fields": {
+      "name": "PlayStation",
+      "icon_path": "",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:37.604Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "pubg",
+    "fields": {
+      "name": "PUBG Mobile",
+      "icon_path": "games/pubg_bqb3KZr.png",
+      "category": 30,
+      "created_at": "2026-05-25T17:41:46.132Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "razer",
+    "fields": {
+      "name": "Razer Gold",
+      "icon_path": "games/razer_fbTNxK2.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:41.575Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "roblox",
+    "fields": {
+      "name": "Roblox",
+      "icon_path": "games/roblox_mnnWTFk.png",
+      "category": 30,
+      "created_at": "2026-05-25T17:42:41.674Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "sango",
+    "fields": {
+      "name": "\u0633\u0627\u0646\u062c\u0648 (Sango)",
+      "icon_path": "games/sango_va53Y9p.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:04.780Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "shahid",
+    "fields": {
+      "name": "\u0634\u0627\u0647\u062f (Shahid VIP)",
+      "icon_path": "games/shahid_bYW6ALi.png",
+      "category": 33,
+      "created_at": "2026-05-25T17:46:12.235Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "shein",
+    "fields": {
+      "name": "\u0634\u064a \u0625\u0646 (SHEIN)",
+      "icon_path": "games/shein_nI1ySgH.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:45:05.327Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "spacetoon",
+    "fields": {
+      "name": "\u0633\u0628\u064a\u0633\u062a\u0648\u0646 \u063a\u0648 (Spacetoon Go)",
+      "icon_path": "games/spacetoon_b1zGogn.png",
+      "category": 33,
+      "created_at": "2026-05-25T17:46:13.464Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "stc",
+    "fields": {
+      "name": "\u0628\u0637\u0627\u0642\u0627\u062a \u0633\u0648\u0627 (STC)",
+      "icon_path": "games/stc_Uq308Ui.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:43.036Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "tiktok",
+    "fields": {
+      "name": "TikTok",
+      "icon_path": "games/tiktok_xN5mkEU.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:43:58.194Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "uplive",
+    "fields": {
+      "name": "UpLive",
+      "icon_path": "games/uplive_UDKkPux.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:07.077Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "windows",
+    "fields": {
+      "name": "Windows 10/11",
+      "icon_path": "games/windows_u8calhT.png",
+      "category": 34,
+      "created_at": "2026-05-25T17:46:15.613Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "xbox",
+    "fields": {
+      "name": "Xbox",
+      "icon_path": "games/xbox_TNEOJSV.png",
+      "category": 32,
+      "created_at": "2026-05-25T17:44:39.947Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "yalla",
+    "fields": {
+      "name": "Yalla Ludo",
+      "icon_path": "games/yalla_98ggV33.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:00.853Z"
+    }
+  },
+  {
+    "model": "api.game",
+    "pk": "yoho",
+    "fields": {
+      "name": "\u064a\u0648\u0647\u0648 (YoHo)",
+      "icon_path": "games/yoho_qzezcXC.png",
+      "category": 31,
+      "created_at": "2026-05-25T17:44:31.869Z"
+    }
+  },
+  {
+    "model": "api.category",
+    "pk": 30,
+    "fields": {
+      "name": "\u0623\u0644\u0639\u0627\u0628 \u0627\u0644\u062c\u0648\u0627\u0644",
+      "image": "categories/mobile_games_bP2kzT6.png",
+      "is_active": true,
+      "sort_order": 1
+    }
+  },
+  {
+    "model": "api.category",
+    "pk": 31,
+    "fields": {
+      "name": "\u0628\u0631\u0627\u0645\u062c \u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0648\u0627\u0644\u0628\u062b",
+      "image": "categories/social_apps_OmOhu0z.png",
+      "is_active": true,
+      "sort_order": 2
+    }
+  },
+  {
+    "model": "api.category",
+    "pk": 32,
+    "fields": {
+      "name": "\u0628\u0637\u0627\u0642\u0627\u062a \u0627\u0644\u0645\u062a\u0627\u062c\u0631 \u0648\u0627\u0644\u062a\u0633\u0648\u0642",
+      "image": "categories/gift_cards_2rBynMP.png",
+      "is_active": true,
+      "sort_order": 3
+    }
+  },
+  {
+    "model": "api.category",
+    "pk": 33,
+    "fields": {
+      "name": "\u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643\u0627\u062a \u0627\u0644\u0631\u0642\u0645\u064a\u0629",
+      "image": "categories/subs_yc5z1RB.png",
+      "is_active": true,
+      "sort_order": 4
+    }
+  },
+  {
+    "model": "api.category",
+    "pk": 34,
+    "fields": {
+      "name": "\u062a\u0641\u0639\u064a\u0644\u0627\u062a \u0627\u0644\u0628\u0631\u0627\u0645\u062c",
+      "image": "categories/software_fK5jl4M.png",
+      "is_active": true,
+      "sort_order": 5
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 298,
+    "fields": {
+      "game": "pubg",
+      "name": "60 UC",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 299,
+    "fields": {
+      "game": "pubg",
+      "name": "325 UC",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 300,
+    "fields": {
+      "game": "pubg",
+      "name": "660 UC",
+      "price": 11988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 301,
+    "fields": {
+      "game": "pubg",
+      "name": "1800 UC",
+      "price": 29988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 302,
+    "fields": {
+      "game": "ff",
+      "name": "100 \u062c\u0648\u0647\u0631\u0629",
+      "price": 1188,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 303,
+    "fields": {
+      "game": "ff",
+      "name": "310 \u062c\u0648\u0647\u0631\u0629",
+      "price": 3588,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 304,
+    "fields": {
+      "game": "ff",
+      "name": "520 \u062c\u0648\u0647\u0631\u0629",
+      "price": 5988,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 305,
+    "fields": {
+      "game": "cod",
+      "name": "80 CP",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 306,
+    "fields": {
+      "game": "cod",
+      "name": "420 CP",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 307,
+    "fields": {
+      "game": "roblox",
+      "name": "800 Robux",
+      "price": 11988,
+      "image": "packages/roblox_pkg_307.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 308,
+    "fields": {
+      "game": "roblox",
+      "name": "1700 Robux",
+      "price": 23988,
+      "image": "packages/roblox_pkg_308.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 309,
+    "fields": {
+      "game": "ml",
+      "name": "78 \u062c\u0648\u0647\u0631\u0629",
+      "price": 1788,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 310,
+    "fields": {
+      "game": "ml",
+      "name": "156 \u062c\u0648\u0647\u0631\u0629",
+      "price": 3588,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 311,
+    "fields": {
+      "game": "jawaker",
+      "name": "30,000 \u062a\u0648\u0643\u0646\u0632",
+      "price": 1188,
+      "image": "packages/jawaker_pkg_311.png",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 312,
+    "fields": {
+      "game": "jawaker",
+      "name": "150,000 \u062a\u0648\u0643\u0646\u0632",
+      "price": 5988,
+      "image": "packages/jawaker_pkg_312.png",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 313,
+    "fields": {
+      "game": "jawaker",
+      "name": "350,000 \u062a\u0648\u0643\u0646\u0632",
+      "price": 11988,
+      "image": "packages/jawaker_pkg_313.png",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 314,
+    "fields": {
+      "game": "jawaker",
+      "name": "1,000,000 \u062a\u0648\u0643\u0646\u0632",
+      "price": 29988,
+      "image": "packages/jawaker_pkg_314.png",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 315,
+    "fields": {
+      "game": "ludostar",
+      "name": "10,000 \u0643\u0648\u064a\u0646\u0632",
+      "price": 1188,
+      "image": "packages/ludostar_pkg_315.png",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 316,
+    "fields": {
+      "game": "ludostar",
+      "name": "50,000 \u0643\u0648\u064a\u0646\u0632",
+      "price": 5988,
+      "image": "packages/ludostar_pkg_316.png",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 317,
+    "fields": {
+      "game": "8ball",
+      "name": "10 Cash",
+      "price": 1188,
+      "image": "packages/8ball_pkg_317.png",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 318,
+    "fields": {
+      "game": "8ball",
+      "name": "50 Cash",
+      "price": 5988,
+      "image": "packages/8ball_pkg_318.png",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 319,
+    "fields": {
+      "game": "tiktok",
+      "name": "70 \u0639\u0645\u0644\u0629",
+      "price": 1188,
+      "image": "packages/tiktok_pkg_319.png",
+      "note": "\u0634\u062d\u0646 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 320,
+    "fields": {
+      "game": "tiktok",
+      "name": "350 \u0639\u0645\u0644\u0629",
+      "price": 5988,
+      "image": "packages/tiktok_pkg_320.png",
+      "note": "\u0634\u062d\u0646 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 321,
+    "fields": {
+      "game": "tiktok",
+      "name": "1400 \u0639\u0645\u0644\u0629",
+      "price": 23988,
+      "image": "packages/tiktok_pkg_321.png",
+      "note": "\u0634\u062d\u0646 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 322,
+    "fields": {
+      "game": "yalla",
+      "name": "50 \u0645\u0627\u0633\u0629",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 323,
+    "fields": {
+      "game": "yalla",
+      "name": "250 \u0645\u0627\u0633\u0629",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 324,
+    "fields": {
+      "game": "yalla",
+      "name": "500 \u0645\u0627\u0633\u0629",
+      "price": 11988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 325,
+    "fields": {
+      "game": "bigo",
+      "name": "42 \u0645\u0627\u0633\u0629",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 326,
+    "fields": {
+      "game": "bigo",
+      "name": "297 \u0645\u0627\u0633\u0629",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 327,
+    "fields": {
+      "game": "sango",
+      "name": "100 \u0643\u0648\u064a\u0646\u0632",
+      "price": 1188,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 328,
+    "fields": {
+      "game": "sango",
+      "name": "500 \u0643\u0648\u064a\u0646\u0632",
+      "price": 5988,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 329,
+    "fields": {
+      "game": "uplive",
+      "name": "42 Ucoin",
+      "price": 1188,
+      "image": "",
+      "note": "\u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 330,
+    "fields": {
+      "game": "uplive",
+      "name": "297 Ucoin",
+      "price": 5988,
+      "image": "",
+      "note": "\u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 331,
+    "fields": {
+      "game": "chamet",
+      "name": "4500 Diamonds",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 332,
+    "fields": {
+      "game": "chamet",
+      "name": "9000 Diamonds",
+      "price": 2388,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 333,
+    "fields": {
+      "game": "ahlan",
+      "name": "100 \u0639\u0645\u0644\u0629",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 334,
+    "fields": {
+      "game": "ahlan",
+      "name": "500 \u0639\u0645\u0644\u0629",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 335,
+    "fields": {
+      "game": "hago",
+      "name": "60 Diamonds",
+      "price": 1188,
+      "image": "",
+      "note": "\u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 336,
+    "fields": {
+      "game": "hago",
+      "name": "300 Diamonds",
+      "price": 5988,
+      "image": "",
+      "note": "\u0645\u0628\u0627\u0634\u0631"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 337,
+    "fields": {
+      "game": "likee",
+      "name": "42 Diamonds",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 338,
+    "fields": {
+      "game": "likee",
+      "name": "297 Diamonds",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 339,
+    "fields": {
+      "game": "azar",
+      "name": "900 \u062c\u0648\u0627\u0647\u0631",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 340,
+    "fields": {
+      "game": "azar",
+      "name": "1900 \u062c\u0648\u0627\u0647\u0631",
+      "price": 11988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 341,
+    "fields": {
+      "game": "imo",
+      "name": "42 Diamonds",
+      "price": 1188,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 342,
+    "fields": {
+      "game": "imo",
+      "name": "297 Diamonds",
+      "price": 5988,
+      "image": "",
+      "note": "\u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 343,
+    "fields": {
+      "game": "yoho",
+      "name": "100 \u0643\u0648\u064a\u0646\u0632",
+      "price": 1188,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 344,
+    "fields": {
+      "game": "yoho",
+      "name": "500 \u0643\u0648\u064a\u0646\u0632",
+      "price": 5988,
+      "image": "",
+      "note": "\u0634\u062d\u0646 \u0639\u0628\u0631 \u0627\u0644\u0640 ID"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 345,
+    "fields": {
+      "game": "gplay",
+      "name": "$5 \u0628\u0637\u0627\u0642\u0629",
+      "price": 6000,
+      "image": "packages/gplay_pkg_345.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 346,
+    "fields": {
+      "game": "gplay",
+      "name": "$10 \u0628\u0637\u0627\u0642\u0629",
+      "price": 12000,
+      "image": "packages/gplay_pkg_346.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 347,
+    "fields": {
+      "game": "itunes",
+      "name": "$5 \u0628\u0637\u0627\u0642\u0629",
+      "price": 6000,
+      "image": "packages/itunes_pkg_347.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 348,
+    "fields": {
+      "game": "itunes",
+      "name": "$10 \u0628\u0637\u0627\u0642\u0629",
+      "price": 12000,
+      "image": "packages/itunes_pkg_348.png",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 349,
+    "fields": {
+      "game": "psn",
+      "name": "$10 PSN",
+      "price": 12000,
+      "image": "",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 350,
+    "fields": {
+      "game": "psn",
+      "name": "$25 PSN",
+      "price": 30000,
+      "image": "",
+      "note": "\u0643\u0648\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 351,
+    "fields": {
+      "game": "xbox",
+      "name": "$10 \u0628\u0637\u0627\u0642\u0629",
+      "price": 12000,
+      "image": "packages/xbox_pkg_351.png",
+      "note": "\u062d\u0633\u0627\u0628 \u0639\u0627\u0644\u0645\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 352,
+    "fields": {
+      "game": "xbox",
+      "name": "$25 \u0628\u0637\u0627\u0642\u0629",
+      "price": 30000,
+      "image": "packages/xbox_pkg_352.png",
+      "note": "\u062d\u0633\u0627\u0628 \u0639\u0627\u0644\u0645\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 353,
+    "fields": {
+      "game": "razer",
+      "name": "$10 Razer",
+      "price": 12000,
+      "image": "packages/razer_pkg_353.png",
+      "note": "\u0643\u0648\u062f \u0634\u062d\u0646"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 354,
+    "fields": {
+      "game": "razer",
+      "name": "$20 Razer",
+      "price": 24000,
+      "image": "packages/razer_pkg_354.png",
+      "note": "\u0643\u0648\u062f \u0634\u062d\u0646"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 355,
+    "fields": {
+      "game": "stc",
+      "name": "\u0628\u0637\u0627\u0642\u0629 \u0634\u062d\u0646 20",
+      "price": 6396,
+      "image": "packages/stc_pkg_355.png",
+      "note": "\u0643\u0648\u062f \u0627\u0633\u062a\u0631\u062f\u0627\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 356,
+    "fields": {
+      "game": "stc",
+      "name": "\u0628\u0637\u0627\u0642\u0629 \u0634\u062d\u0646 50",
+      "price": 15996,
+      "image": "packages/stc_pkg_356.png",
+      "note": "\u0643\u0648\u062f \u0627\u0633\u062a\u0631\u062f\u0627\u062f"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 357,
+    "fields": {
+      "game": "shein",
+      "name": "\u0628\u0637\u0627\u0642\u0629 $50",
+      "price": 60000,
+      "image": "packages/shein_pkg_357.png",
+      "note": "\u0643\u0648\u062f \u062e\u0635\u0645/\u0634\u062d\u0646"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 358,
+    "fields": {
+      "game": "shein",
+      "name": "\u0628\u0637\u0627\u0642\u0629 $100",
+      "price": 120000,
+      "image": "packages/shein_pkg_358.png",
+      "note": "\u0643\u0648\u062f \u062e\u0635\u0645/\u0634\u062d\u0646"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 359,
+    "fields": {
+      "game": "midasbuy",
+      "name": "\u0628\u0637\u0627\u0642\u0629 60 UC",
+      "price": 1188,
+      "image": "",
+      "note": "\u0643\u0648\u062f \u062a\u0641\u0639\u064a\u0644"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 360,
+    "fields": {
+      "game": "midasbuy",
+      "name": "\u0628\u0637\u0627\u0642\u0629 325 UC",
+      "price": 5988,
+      "image": "",
+      "note": "\u0643\u0648\u062f \u062a\u0641\u0639\u064a\u0644"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 361,
+    "fields": {
+      "game": "midasbuy",
+      "name": "\u0628\u0637\u0627\u0642\u0629 660 UC",
+      "price": 11988,
+      "image": "",
+      "note": "\u0643\u0648\u062f \u062a\u0641\u0639\u064a\u0644"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 362,
+    "fields": {
+      "game": "netflix",
+      "name": "\u0627\u0634\u062a\u0631\u0627\u0643 \u0634\u0647\u0631",
+      "price": 11988,
+      "image": "packages/netflix_pkg_362.png",
+      "note": "\u062a\u0641\u0639\u064a\u0644 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 363,
+    "fields": {
+      "game": "shahid",
+      "name": "\u0627\u0634\u062a\u0631\u0627\u0643 \u0634\u0647\u0631 VIP",
+      "price": 5988,
+      "image": "packages/shahid_pkg_363.png",
+      "note": "\u062a\u0641\u0639\u064a\u0644 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 364,
+    "fields": {
+      "game": "spacetoon",
+      "name": "\u0627\u0634\u062a\u0631\u0627\u0643 \u0634\u0647\u0631",
+      "price": 4788,
+      "image": "packages/spacetoon_pkg_364.png",
+      "note": "\u062a\u0641\u0639\u064a\u0644 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 365,
+    "fields": {
+      "game": "bein",
+      "name": "\u0627\u0634\u062a\u0631\u0627\u0643 \u0634\u0647\u0631",
+      "price": 17988,
+      "image": "packages/bein_pkg_365.png",
+      "note": "\u062a\u0641\u0639\u064a\u0644 \u0641\u0648\u0631\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 366,
+    "fields": {
+      "game": "windows",
+      "name": "\u062a\u0641\u0639\u064a\u0644 \u0648\u064a\u0646\u062f\u0648\u0632 10 \u0628\u0631\u0648",
+      "price": 18000,
+      "image": "packages/windows_pkg_366.png",
+      "note": "\u0643\u0648\u062f \u0623\u0635\u0644\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 367,
+    "fields": {
+      "game": "windows",
+      "name": "\u062a\u0641\u0639\u064a\u0644 \u0648\u064a\u0646\u062f\u0648\u0632 11 \u0628\u0631\u0648",
+      "price": 24000,
+      "image": "packages/windows_pkg_367.png",
+      "note": "\u0643\u0648\u062f \u0623\u0635\u0644\u064a"
+    }
+  },
+  {
+    "model": "api.package",
+    "pk": 368,
+    "fields": {
+      "game": "office",
+      "name": "\u0623\u0648\u0641\u064a\u0633 2021 \u0628\u0631\u0648 \u0628\u0644\u0633",
+      "price": 30000,
+      "image": "packages/office_pkg_368.png",
+      "note": "\u0643\u0648\u062f \u0645\u062f\u0649 \u0627\u0644\u062d\u064a\u0627\u0629"
+    }
+  }
+]

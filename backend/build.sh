@@ -4,12 +4,11 @@ set -o errexit
 
 pip install -r requirements.txt
 
-python fix_api_seed_fixture.py
+# Run migrations to ensure database schema is up-to-date
 python manage.py migrate
-python manage.py loaddata api_seed.json
 
-python manage.py shell -c "from django.contrib.auth import get_user_model; User = get_user_model(); User.objects.filter(username='admin').exists() or User.objects.create_superuser('admin', 'hsabshkhsy90@gmail.com', 'NishanAdmin2026!', is_admin=True)"
-python manage.py shell -c "from api.models import User; u = User.objects.filter(username='admin').first() or User(username='admin', email='hsabshkhsy90@gmail.com'); u.set_password('NishanAdmin2026!'); u.is_admin = True; u.save()"
+# Create the admin user safely if it doesn't exist
+python manage.py shell -c "from api.models import User; u = User.objects.filter(email='aymanalslwi90@gmail.com').first(); (not u) and User.objects.create_superuser('admin', 'aymanalslwi90@gmail.com', 'Ayman770622872#')"
 
-python auto_fix_media_paths.py
+# Collect static files for production
 python manage.py collectstatic --no-input
