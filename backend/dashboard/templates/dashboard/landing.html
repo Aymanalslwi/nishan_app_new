@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
@@ -7,19 +8,18 @@
     <title>تطبيق نيشان - شحن ألعابك المفضلة وسحب الجوائز</title>
     <meta name="description" content="نيشان هو تطبيقك الموثوق لشحن بطاقات الألعاب وشدات وجواهر الألعاب المفضلة لديك بسرعة وسهولة. كسب النقاط، عجلة الحظ، وجوائز قيمة يومياً!">
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <style>
         :root {
-            --bg-color: #0d0c1d;
-            --card-bg: rgba(25, 23, 49, 0.6);
-            --primary-color: #6366f1;
-            --primary-glow: rgba(99, 102, 241, 0.15);
-            --gold-color: #d4af37;
-            --text-color: #f1f5f9;
+            --bg-color: #0b0a1a;
+            --card-bg: rgba(30, 28, 60, 0.4);
+            --primary-color: #7c3aed;
+            --primary-glow: rgba(124, 58, 237, 0.25);
+            --secondary-color: #3b82f6;
+            --gold-color: #fbbf24;
+            --text-color: #f8fafc;
             --muted-text: #94a3b8;
-            --border-color: rgba(255, 255, 255, 0.08);
-            --success-color: #10b981;
+            --border-color: rgba(255, 255, 255, 0.05);
         }
 
         * {
@@ -36,16 +36,16 @@
             line-height: 1.6;
             overflow-x: hidden;
             background-image: 
-                radial-gradient(circle at 10% 20%, rgba(99, 102, 241, 0.05) 0%, transparent 40%),
-                radial-gradient(circle at 90% 80%, rgba(212, 175, 55, 0.03) 0%, transparent 40%);
+                radial-gradient(circle at 15% 30%, rgba(124, 58, 237, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 85% 70%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
             background-attachment: fixed;
         }
 
         /* Container */
         .container {
-            max-width: 1200px;
+            max-width: 1250px;
             margin: 0 auto;
-            padding: 0 20px;
+            padding: 0 24px;
         }
 
         /* Header */
@@ -55,8 +55,9 @@
             left: 0;
             right: 0;
             z-index: 1000;
-            background: rgba(13, 12, 29, 0.85);
-            backdrop-filter: blur(12px);
+            background: rgba(11, 10, 26, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
             border-bottom: 1px solid var(--border-color);
             transition: all 0.3s ease;
         }
@@ -65,7 +66,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            height: 80px;
+            height: 85px;
         }
 
         .logo {
@@ -74,26 +75,36 @@
             gap: 12px;
             text-decoration: none;
             color: var(--text-color);
+            transition: transform 0.3s ease;
+        }
+
+        .logo:hover {
+            transform: scale(1.02);
         }
 
         .logo-img {
-            width: 42px;
-            height: 42px;
-            background: linear-gradient(135deg, var(--primary-color), #4f46e5);
-            border-radius: 12px;
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            border-radius: 14px;
             display: flex;
             align-items: center;
             justify-content: center;
-            box-shadow: 0 4px 15px var(--primary-glow);
+            box-shadow: 0 4px 20px var(--primary-glow);
             color: white;
-            font-size: 20px;
+        }
+
+        .logo-img svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
         }
 
         .logo-text {
-            font-size: 24px;
+            font-size: 26px;
             font-weight: 900;
             letter-spacing: 0.5px;
-            background: linear-gradient(to left, #fff, #a5b4fc);
+            background: linear-gradient(to left, #fff, #c4b5fd);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -101,71 +112,80 @@
         nav {
             display: flex;
             align-items: center;
-            gap: 28px;
+            gap: 32px;
         }
 
         nav a {
             color: var(--muted-text);
             text-decoration: none;
-            font-size: 15px;
+            font-size: 16px;
             font-weight: 600;
-            transition: color 0.25s ease;
+            transition: color 0.3s ease;
             cursor: pointer;
+            position: relative;
         }
 
         nav a:hover, nav a.active {
-            color: var(--primary-color);
-        }
-
-        .btn-nav-login {
-            background: transparent;
             color: var(--text-color);
-            border: 1px solid var(--primary-color);
-            padding: 8px 18px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 700;
-            text-decoration: none;
-            transition: all 0.25s ease;
         }
 
-        .btn-nav-login:hover {
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            right: 0;
+            width: 0%;
+            height: 2px;
             background: var(--primary-color);
-            box-shadow: 0 4px 15px var(--primary-glow);
-            color: white;
+            transition: width 0.3s ease;
+            border-radius: 2px;
+        }
+
+        nav a:hover::after, nav a.active::after {
+            width: 100%;
         }
 
         /* Hero Section */
         .hero {
-            padding: 160px 0 80px 0;
-            display: flex;
-            flex-direction: column;
+            padding: 180px 0 100px 0;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
             align-items: center;
-            text-align: center;
             position: relative;
         }
 
+        .hero-content {
+            z-index: 2;
+        }
+
         .hero-badge {
-            background: rgba(99, 102, 241, 0.1);
-            border: 1px solid rgba(99, 102, 241, 0.3);
-            color: #a5b4fc;
-            padding: 6px 16px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            color: #ddd6fe;
+            padding: 8px 18px;
             border-radius: 30px;
-            font-size: 13px;
+            font-size: 14px;
             font-weight: 700;
             margin-bottom: 24px;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.15);
+        }
+
+        .hero-badge svg {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
         }
 
         .hero h1 {
-            font-size: 48px;
+            font-size: 56px;
             font-weight: 900;
-            line-height: 1.2;
-            margin-bottom: 20px;
-            max-width: 800px;
-            background: linear-gradient(to left, #ffffff, #c7d2fe);
+            line-height: 1.15;
+            margin-bottom: 24px;
+            background: linear-gradient(to left, #ffffff, #a78bfa);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
@@ -173,40 +193,48 @@
         .hero p {
             color: var(--muted-text);
             font-size: 18px;
-            max-width: 600px;
-            margin-bottom: 35px;
+            margin-bottom: 40px;
+            line-height: 1.8;
+            max-width: 500px;
         }
 
         .download-buttons {
             display: flex;
-            gap: 15px;
-            justify-content: center;
+            gap: 16px;
             flex-wrap: wrap;
         }
 
         .btn-download {
-            background: #ffffff;
-            color: #09090b;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: #ffffff;
             text-decoration: none;
-            padding: 12px 28px;
-            border-radius: 12px;
+            padding: 14px 32px;
+            border-radius: 14px;
             font-weight: 700;
             font-size: 16px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            transition: all 0.25s ease;
-            box-shadow: 0 4px 20px rgba(255, 255, 255, 0.15);
+            gap: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+            cursor: pointer;
+            box-shadow: 0 8px 25px var(--primary-glow);
+        }
+
+        .btn-download svg {
+            width: 20px;
+            height: 20px;
+            fill: currentColor;
         }
 
         .btn-download:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 25px rgba(255, 255, 255, 0.25);
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(124, 58, 237, 0.4);
         }
 
         .btn-download.secondary {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid var(--border-color);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             color: var(--text-color);
             box-shadow: none;
         }
@@ -214,86 +242,147 @@
         .btn-download.secondary:hover {
             background: rgba(255, 255, 255, 0.08);
             border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .hero-image-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .hero-image {
+            width: 110%;
+            max-width: 600px;
+            animation: float 6s ease-in-out infinite;
+            filter: drop-shadow(0 20px 40px rgba(0,0,0,0.5));
+            z-index: 2;
+        }
+
+        .hero-glow {
+            position: absolute;
+            width: 300px;
+            height: 300px;
+            background: var(--primary-color);
+            filter: blur(100px);
+            opacity: 0.3;
+            z-index: 1;
+            border-radius: 50%;
+            animation: pulse 8s ease-in-out infinite alternate;
         }
 
         /* Features Section */
         .features {
             padding: 80px 0;
+            position: relative;
         }
 
         .section-title {
             text-align: center;
-            margin-bottom: 50px;
+            margin-bottom: 60px;
         }
 
         .section-title h2 {
-            font-size: 32px;
-            font-weight: 800;
-            margin-bottom: 12px;
+            font-size: 36px;
+            font-weight: 900;
+            margin-bottom: 16px;
+            background: linear-gradient(to left, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
         }
 
         .section-title p {
             color: var(--muted-text);
-            font-size: 16px;
+            font-size: 18px;
         }
 
         .features-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-            gap: 30px;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 32px;
         }
 
         .feature-card {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 20px;
-            padding: 35px 30px;
-            text-align: center;
-            transition: all 0.3s ease;
-            backdrop-filter: blur(8px);
+            border-radius: 24px;
+            padding: 40px 32px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255,255,255,0.03) 0%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
         }
 
         .feature-card:hover {
-            transform: translateY(-5px);
-            border-color: rgba(99, 102, 241, 0.3);
-            box-shadow: 0 10px 30px var(--primary-glow);
+            transform: translateY(-8px);
+            border-color: rgba(124, 58, 237, 0.4);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 0 0 20px var(--primary-glow);
+        }
+
+        .feature-card:hover::before {
+            opacity: 1;
         }
 
         .feature-icon {
-            width: 60px;
-            height: 60px;
-            background: rgba(99, 102, 241, 0.1);
-            border-radius: 16px;
+            width: 70px;
+            height: 70px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid rgba(124, 58, 237, 0.2);
+            border-radius: 20px;
             display: flex;
             align-items: center;
             justify-content: center;
             color: var(--primary-color);
-            font-size: 24px;
-            margin: 0 auto 24px auto;
-            transition: all 0.3s ease;
+            margin-bottom: 28px;
+            transition: all 0.4s ease;
+        }
+        
+        .feature-icon svg {
+            width: 32px;
+            height: 32px;
+            fill: currentColor;
         }
 
         .feature-card:hover .feature-icon {
-            background: var(--primary-color);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
             color: white;
-            box-shadow: 0 4px 15px var(--primary-glow);
+            box-shadow: 0 8px 25px var(--primary-glow);
+            transform: scale(1.1) rotate(-5deg);
         }
 
         .feature-card h3 {
-            font-size: 20px;
-            font-weight: 700;
-            margin-bottom: 12px;
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 16px;
+            color: #f8fafc;
         }
 
         .feature-card p {
             color: var(--muted-text);
-            font-size: 14px;
+            font-size: 15px;
+            line-height: 1.7;
         }
 
-        /* Content / Doc Pages (Hidden by default, displayed via JS) */
+        /* Content Sections (Docs) */
         .content-section {
-            padding: 120px 0 80px 0;
+            padding: 140px 0 80px 0;
             display: none;
+            opacity: 0;
+            animation: fadeIn 0.5s forwards;
         }
 
         .content-section.active {
@@ -303,53 +392,61 @@
         .doc-card {
             background: var(--card-bg);
             border: 1px solid var(--border-color);
-            border-radius: 24px;
-            padding: 40px;
-            backdrop-filter: blur(8px);
+            border-radius: 30px;
+            padding: 50px;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.2);
         }
 
         .doc-header {
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 24px;
-            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 30px;
+            margin-bottom: 40px;
         }
 
         .doc-header h2 {
-            font-size: 28px;
-            font-weight: 800;
+            font-size: 32px;
+            font-weight: 900;
             color: var(--text-color);
         }
 
         .doc-body h3 {
-            font-size: 18px;
-            font-weight: 700;
-            margin: 24px 0 12px 0;
-            color: #a5b4fc;
+            font-size: 20px;
+            font-weight: 800;
+            margin: 32px 0 16px 0;
+            color: #ddd6fe;
         }
 
         .doc-body p {
             color: var(--muted-text);
-            font-size: 15px;
-            margin-bottom: 16px;
+            font-size: 16px;
+            margin-bottom: 20px;
             text-align: justify;
+            line-height: 1.8;
         }
 
         .doc-body ul {
             margin-right: 24px;
-            margin-bottom: 20px;
+            margin-bottom: 24px;
             color: var(--muted-text);
-            font-size: 15px;
+            font-size: 16px;
         }
 
         .doc-body li {
-            margin-bottom: 8px;
+            margin-bottom: 12px;
+            position: relative;
+        }
+
+        .doc-body li::marker {
+            color: var(--primary-color);
         }
 
         /* Footer */
         footer {
-            border-top: 1px solid var(--border-color);
-            background: rgba(13, 12, 29, 0.95);
-            padding: 50px 0;
+            border-top: 1px solid rgba(255,255,255,0.05);
+            background: #070611;
+            padding: 60px 0;
             margin-top: 80px;
         }
 
@@ -357,13 +454,13 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 24px;
+            gap: 30px;
             text-align: center;
         }
 
         .footer-links {
             display: flex;
-            gap: 24px;
+            gap: 30px;
             flex-wrap: wrap;
             justify-content: center;
         }
@@ -371,8 +468,10 @@
         .footer-links a {
             color: var(--muted-text);
             text-decoration: none;
-            font-size: 14px;
-            transition: color 0.25s ease;
+            font-size: 15px;
+            font-weight: 600;
+            transition: color 0.3s ease;
+            cursor: pointer;
         }
 
         .footer-links a:hover {
@@ -380,18 +479,147 @@
         }
 
         .copyright {
-            color: rgba(255, 255, 255, 0.3);
-            font-size: 13px;
+            color: rgba(255, 255, 255, 0.2);
+            font-size: 14px;
         }
 
-        /* Mobile Menu Toggle */
+        /* Animations */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.2; transform: scale(0.9); }
+            100% { opacity: 0.4; transform: scale(1.1); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile Adjustments */
         .menu-btn {
             display: none;
             background: transparent;
             border: none;
             color: var(--text-color);
-            font-size: 24px;
             cursor: pointer;
+        }
+
+        .menu-btn svg {
+            width: 28px;
+            height: 28px;
+            fill: currentColor;
+        }
+
+        /* Alert Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(5px);
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-box {
+            background: #1e1c3c;
+            border: 1px solid rgba(124, 58, 237, 0.3);
+            border-radius: 24px;
+            padding: 40px;
+            text-align: center;
+            max-width: 400px;
+            width: 90%;
+            transform: scale(0.9);
+            transition: transform 0.3s ease;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+        .modal-overlay.active .modal-box {
+            transform: scale(1);
+        }
+
+        .modal-icon {
+            width: 80px;
+            height: 80px;
+            background: rgba(124, 58, 237, 0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--primary-color);
+            margin: 0 auto 24px auto;
+        }
+        
+        .modal-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: currentColor;
+        }
+
+        .modal-box h3 {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 16px;
+        }
+
+        .modal-box p {
+            color: var(--muted-text);
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+
+        .modal-close {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 12px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        @media (max-width: 992px) {
+            .hero {
+                grid-template-columns: 1fr;
+                text-align: center;
+                padding-top: 140px;
+            }
+
+            .hero h1 {
+                font-size: 42px;
+            }
+
+            .hero p {
+                margin: 0 auto 30px auto;
+            }
+
+            .download-buttons {
+                justify-content: center;
+            }
+
+            .hero-image {
+                width: 80%;
+                margin-top: 40px;
+            }
         }
 
         @media (max-width: 768px) {
@@ -400,20 +628,26 @@
             }
 
             nav {
-                display: none;
                 position: absolute;
-                top: 80px;
+                top: 85px;
                 left: 0;
                 right: 0;
-                background: #0d0c1d;
+                background: rgba(11, 10, 26, 0.95);
+                backdrop-filter: blur(20px);
                 border-bottom: 1px solid var(--border-color);
                 flex-direction: column;
-                padding: 24px;
-                gap: 20px;
+                padding: 30px;
+                gap: 24px;
+                transform: translateY(-10px);
+                opacity: 0;
+                visibility: hidden;
+                transition: all 0.3s ease;
             }
 
             nav.show {
-                display: flex;
+                transform: translateY(0);
+                opacity: 1;
+                visibility: visible;
             }
 
             .hero h1 {
@@ -421,7 +655,7 @@
             }
 
             .doc-card {
-                padding: 24px;
+                padding: 30px 20px;
             }
         }
     </style>
@@ -433,13 +667,13 @@
         <div class="container header-content">
             <a href="#" class="logo" onclick="showSection('home')">
                 <div class="logo-img">
-                    <i class="fa-solid fa-crosshairs"></i>
+                    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </div>
                 <span class="logo-text">نيشان</span>
             </a>
             
             <button class="menu-btn" onclick="toggleMenu()">
-                <i class="fa-solid fa-bars"></i>
+                <svg viewBox="0 0 24 24"><path d="M3 12h18M3 6h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
             </button>
             
             <nav id="nav-links">
@@ -455,23 +689,30 @@
     <main id="home-section" class="content-section active">
         <!-- Hero Section -->
         <section class="container hero">
-            <div class="hero-badge">
-                <i class="fa-solid fa-shield-halved"></i>
-                تطبيق آمن ومعتمد 100%
+            <div class="hero-content">
+                <div class="hero-badge">
+                    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+                    تطبيق آمن وموثوق 100%
+                </div>
+                <h1>طريقتك الأسهل والأسرع لشحن ألعابك المفضلة!</h1>
+                <p>
+                    نيشان هي منصتك المتكاملة لشحن جواهر فري فاير، شدات ببجي، بطاقات جوجل بلاي، وآيتونز. استمتع بتجربة سلسة، آمنة، واحصل على مكافآت يومية.
+                </p>
+                <div class="download-buttons">
+                    <button class="btn-download" onclick="openModal()">
+                        <svg viewBox="0 0 24 24"><path d="M22 12A10 10 0 1 1 12 2a10 10 0 0 1 10 10zM12 17l5-5-1.41-1.41L13 13.17V7h-2v6.17l-2.59-2.58L7 12l5 5z"/></svg>
+                        حمل التطبيق الآن
+                    </button>
+                    <button class="btn-download secondary" onclick="showSection('about')">
+                        <svg viewBox="0 0 24 24"><path d="M12 22A10 10 0 1 1 22 12 10 10 0 0 1 12 22zm0-10a2 2 0 1 0-2-2 2 2 0 0 0 2 2zm0 2a3 3 0 0 0-3 3v2h6v-2a3 3 0 0 0-3-3z"/></svg>
+                        تعرف على المزيد
+                    </button>
+                </div>
             </div>
-            <h1>طريقتك الأسهل لشحن ألعابك المفضلة وسحب الهدايا!</h1>
-            <p>
-                نيشان هو منصة متكاملة تتيح لك شحن جواهر فري فاير، شدات ببجي، بطاقات جوجل بلاي، وآيتونز والعديد من الخدمات بشكل فوري ومباشر وآمن.
-            </p>
-            <div class="download-buttons">
-                <a href="#" class="btn-download">
-                    <i class="fa-brands fa-google-play"></i>
-                    تحميل للأندرويد
-                </a>
-                <a href="#" class="btn-download secondary" onclick="showSection('about')">
-                    <i class="fa-solid fa-circle-info"></i>
-                    تعرف على المزيد
-                </a>
+            <div class="hero-image-container">
+                <div class="hero-glow"></div>
+                <!-- Using static image if copied, else fallback to beautiful pure css or placeholder -->
+                <img src="{% static 'dashboard/images/hero_illustration.png' %}" alt="تطبيق نيشان" class="hero-image" onerror="this.style.display='none'">
             </div>
         </section>
 
@@ -479,29 +720,29 @@
         <section class="container features">
             <div class="section-title">
                 <h2>لماذا تختار تطبيق نيشان؟</h2>
-                <p>صُمم التطبيق ليوفر لك تجربة فريدة وسلسة ومربحة</p>
+                <p>صُمم التطبيق بعناية ليوفر لك تجربة فريدة، سريعة، ومربحة في نفس الوقت.</p>
             </div>
             
             <div class="features-grid">
                 <div class="feature-card">
                     <div class="feature-icon">
-                        <i class="fa-solid fa-bolt"></i>
+                        <svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>
                     </div>
-                    <h3>شحن فوري مباشر</h3>
-                    <p>نقوم بتسليم بطاقاتك الرقمية فوريّاً، ومعالجة شحن الألعاب بالمعرف خلال دقائق معدودة وبشكل مؤتمت.</p>
+                    <h3>شحن فوري ومباشر</h3>
+                    <p>نقوم بتسليم بطاقاتك الرقمية فوريّاً، ومعالجة شحن الألعاب بالمعرف خلال دقائق معدودة وبشكل مؤتمت بالكامل.</p>
                 </div>
                 
                 <div class="feature-card">
                     <div class="feature-icon">
-                        <i class="fa-solid fa-coins"></i>
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2" fill="none"/><path d="M12 6v6l4 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     </div>
                     <h3>نظام تجميع النقاط</h3>
-                    <p>احصل على نقاط يومية من خلال مشاهدة الإعلانات البسيطة، عجلة الحظ، وبطاقات الحك، واستبدلها بشحن حقيقي مجاناً.</p>
+                    <p>احصل على نقاط يومية من خلال مشاهدة الإعلانات البسيطة وعجلة الحظ، واستبدلها بشحن حقيقي مجاناً.</p>
                 </div>
                 
                 <div class="feature-card">
                     <div class="feature-icon">
-                        <i class="fa-solid fa-headset"></i>
+                        <svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" stroke="currentColor" stroke-width="2" fill="none"/></svg>
                     </div>
                     <h3>دعم فني متكامل</h3>
                     <p>فريق دعم فني متواجد على مدار الساعة من داخل التطبيق لحل أي مشكلة أو استفسار قد يواجهك فوراً.</p>
@@ -538,7 +779,7 @@
         </div>
     </div>
 
-    <!-- PRIVACY SECTION (CRITICAL FOR GOOGLE PLAY REVIEW) -->
+    <!-- PRIVACY SECTION -->
     <div id="privacy-section" class="content-section">
         <div class="container">
             <article class="doc-card">
@@ -552,53 +793,30 @@
                     </p>
                     
                     <h3>1. المعلومات التي نجمعها وكيفية جمعها</h3>
-                    <p>
-                        نقوم بجمع المعلومات لمساعدتنا في تقديم وتحسين وتأمين خدماتنا لك. تتضمن البيانات التي نجمعها ما يلي:
-                    </p>
                     <ul>
-                        <li><strong>بيانات الحساب:</strong> عند قيامك بإنشاء حساب في التطبيق، نطلب منك بيانات مثل اسم المستخدم، البريد الإلكتروني، ورقم الهاتف.</li>
+                        <li><strong>بيانات الحساب:</strong> عند قيامك بإنشاء حساب في التطبيق، نطلب منك بيانات مثل اسم المستخدم، البريد الإلكتروني.</li>
                         <li><strong>بيانات الألعاب والمعرّف:</strong> عند قيامك بطلب شحن للعبة معينة، فإننا نطلب منك معرّف اللاعب الخاص بك (Player ID) لنتمكن من توصيل الخدمة بنجاح. ونحن لا نطلب كلمات مرور حسابات ألعابك أبداً.</li>
-                        <li><strong>معلومات الجهاز:</strong> قد نجمع معلومات حول جهازك المحمول مثل طراز الجهاز، نظام التشغيل، ومعرف الإعلانات الفريد للجهاز ورمز الـ FCM لإرسال الإشعارات.</li>
+                        <li><strong>معلومات الجهاز:</strong> قد نجمع معلومات حول جهازك المحمول مثل طراز الجهاز ورمز الـ FCM لإرسال الإشعارات.</li>
                     </ul>
 
                     <h3>2. كيفية استخدام المعلومات الخاصة بك</h3>
-                    <p>
-                        نستخدم البيانات التي نجمعها للأغراض التالية:
-                    </p>
                     <ul>
                         <li>تشغيل وتقديم الخدمات وتأكيد عمليات الشحن وتوصيل البطاقات الرقمية.</li>
                         <li>توفير ميزات تجميع النقاط والتحقق من مشاهدة الإعلانات والأنشطة اليومية.</li>
-                        <li>إرسال إشعارات النظام المهمة حول حالة طلبات الشحن وتنبيهات العروض والمكافآت عبر الـ Push Notifications.</li>
-                        <li>تقديم الدعم الفني والإجابة على استفساراتك وحل الشكاوى.</li>
-                        <li>تأمين التطبيق ومنع الأنشطة الاحتيالية ومحاولات التلاعب بالنقاط.</li>
+                        <li>إرسال إشعارات النظام المهمة حول حالة طلبات الشحن عبر الـ Push Notifications.</li>
                     </ul>
 
-                    <h3>3. مشاركة البيانات والجهات الخارجية (Third-Party Services)</h3>
-                    <p>
-                        نحن لا نبيع أو نؤجر بياناتك الشخصية لأطراف خارجية. ولكن، لكي يعمل التطبيق بشكل صحيح، قد نشارك بعض البيانات المحدودة مع خدمات معالجة تابعة لأطراف خارجية موثوقة:
-                    </p>
-                    <ul>
-                        <li><strong>Google AdMob:</strong> لعرض الإعلانات داخل التطبيق والتي تتيح للمستخدمين كسب النقاط مجاناً.</li>
-                        <li><strong>Firebase (Google):</strong> لإدارة الإشعارات الفورية (FCM Token) وقاعدة البيانات اللحظية والتحليلات الأساسية للتطبيق.</li>
-                        <li><strong>مزودي خدمات الشحن (مثل Mega Center):</strong> نرسل لهم فقط معرف اللاعب والخدمة المطلوبة لإتمام عملية شحن اللعبة بنجاح.</li>
-                    </ul>
-
-                    <h3>4. أمان البيانات وحفظها</h3>
+                    <h3>3. أمان البيانات وحفظها</h3>
                     <p>
                         نحن نستخدم إجراءات أمنية تقنية وإدارية متقدمة لحماية بياناتك الشخصية من الوصول غير المصرح به أو الفقدان أو التعديل. يتم الاحتفاظ ببياناتك طالما كان حسابك نشطاً لتزويدك بالخدمات.
                     </p>
 
-                    <h3>5. حقوق المستخدم</h3>
+                    <h3>4. حقوق المستخدم</h3>
                     <p>
                         لديك الحق الكامل في الوصول إلى معلوماتك الشخصية، أو تصحيحها، أو طلب حذف حسابك وبياناتك بالكامل من خوادمنا في أي وقت عن طريق خيار الدعم الفني في التطبيق أو التواصل معنا عبر البريد الإلكتروني.
                     </p>
 
-                    <h3>6. التغييرات على سياسة الخصوصية</h3>
-                    <p>
-                        قد نقوم بتحديث سياسة الخصوصية هذه من وقت لآخر لتعكس التغييرات في ممارساتنا أو لأسباب قانونية وتنظيمية أخرى. سنقوم بإعلامك بأي تغييرات جوهرية عن طريق نشر سياسة الخصوصية الجديدة على هذه الصفحة.
-                    </p>
-
-                    <h3>7. اتصل بنا</h3>
+                    <h3>5. اتصل بنا</h3>
                     <p>
                         إذا كان لديك أي أسئلة أو مخاوف بشأن سياسة الخصوصية هذه، يمكنك التواصل معنا عبر البريد الإلكتروني المخصص للعملاء:
                         <br>
@@ -627,15 +845,15 @@
                     </p>
                     <h3>2. استخدام الخدمات والشحن</h3>
                     <p>
-                        يتعهد المستخدم بكتابة معرّف اللاعب (Player ID) أو البيانات المطلوبة للشحن بدقة متناهية. لا يتحمل التطبيق أي مسؤولية عن عمليات الشحن التي تتم لمعرفات خاطئة يُدخلها المستخدم.
+                        يتعهد المستخدم بكتابة معرّف اللاعب (Player ID) بدقة متناهية. لا يتحمل التطبيق أي مسؤولية عن عمليات الشحن التي تتم لمعرفات خاطئة يُدخلها المستخدم.
                     </p>
                     <h3>3. نظام النقاط والأنشطة</h3>
                     <p>
-                        يُحظر تماماً استخدام أي وسائل غش، محاكيات، أجهزة وهمية، تطبيقات لتغيير الـ IP أو الـ VPN، أو برمجيات بروتوكول تلاعب للحصول على نقاط بطريقة غير مشروعة. يحتفظ التطبيق بالحق الكامل في حظر أي حساب يثبت تلاعبه وسحب نقاطه وإلغاء طلباته المعلقة.
+                        يُحظر تماماً استخدام أي وسائل غش، محاكيات، أجهزة وهمية، تطبيقات لتغيير الـ IP، أو برمجيات بروتوكول تلاعب للحصول على نقاط بطريقة غير مشروعة. يحتفظ التطبيق بالحق الكامل في حظر أي حساب يثبت تلاعبه.
                     </p>
                     <h3>4. سياسة الإلغاء والاسترجاع</h3>
                     <p>
-                        نظراً لطبيعة المنتجات الرقمية (البطاقات الرقمية وشدات/جواهر الألعاب)، فإن جميع عمليات الشحن المكتملة نهائية وغير قابلة للإلغاء أو الاسترجاع بمجرد تسليمها بنجاح. وفي حال فشل العملية من جهة المزود، يتم استرجاع النقاط تلقائياً وفوراً لحساب المستخدم.
+                        نظراً لطبيعة المنتجات الرقمية (البطاقات الرقمية وشدات/جواهر الألعاب)، فإن جميع عمليات الشحن المكتملة نهائية وغير قابلة للإلغاء أو الاسترجاع بمجرد تسليمها بنجاح.
                     </p>
                 </div>
             </article>
@@ -645,6 +863,12 @@
     <!-- Footer -->
     <footer>
         <div class="container footer-content">
+            <div class="logo">
+                <div class="logo-img">
+                    <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </div>
+                <span class="logo-text">نيشان</span>
+            </div>
             <div class="footer-links">
                 <a onclick="showSection('home')">الرئيسية</a>
                 <a onclick="showSection('about')">من نحن</a>
@@ -655,19 +879,28 @@
         </div>
     </footer>
 
+    <!-- Coming Soon Modal -->
+    <div class="modal-overlay" id="downloadModal" onclick="closeModal(event)">
+        <div class="modal-box">
+            <div class="modal-icon">
+                <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 12l2 2 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+            </div>
+            <h3>قريباً جداً!</h3>
+            <p>يتم الآن استخراج النسخة النهائية من التطبيق وستكون متاحة للتحميل عبر Google Play قريباً جداً.</p>
+            <button class="modal-close" onclick="closeModal(event, true)">حسناً، بانتظاركم!</button>
+        </div>
+    </div>
+
     <script>
         function showSection(sectionId) {
-            // Hide all sections
             const sections = document.querySelectorAll('.content-section');
             sections.forEach(sec => sec.classList.remove('active'));
             
-            // Show target section
             const targetSection = document.getElementById(sectionId + '-section');
             if (targetSection) {
                 targetSection.classList.add('active');
             }
             
-            // Update nav links active class
             const navItems = document.querySelectorAll('.nav-item');
             navItems.forEach(item => item.classList.remove('active'));
             
@@ -676,18 +909,15 @@
                 activeNavItem.classList.add('active');
             }
 
-            // Close mobile menu if open
             const nav = document.getElementById('nav-links');
             if (nav) {
                 nav.classList.remove('show');
             }
 
-            // Update address bar hash
             if (sectionId !== 'hero' && history.pushState) {
                 history.pushState(null, null, '#' + sectionId);
             }
 
-            // Scroll to top
             window.scrollTo(0, 0);
         }
 
@@ -697,8 +927,17 @@
                 nav.classList.toggle('show');
             }
         }
+        
+        function openModal() {
+            document.getElementById('downloadModal').classList.add('active');
+        }
+        
+        function closeModal(e, force = false) {
+            if (force || e.target === document.getElementById('downloadModal')) {
+                document.getElementById('downloadModal').classList.remove('active');
+            }
+        }
 
-        // Auto-show section based on URL hash or query param (e.g. #privacy)
         window.addEventListener('DOMContentLoaded', function() {
             const hash = window.location.hash.replace('#', '');
             const params = new URLSearchParams(window.location.search);
