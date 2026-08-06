@@ -113,8 +113,16 @@ def privacy_policy(request):
     """
     return HttpResponse(html_content)
 
+import os
+
 def app_ads_txt(request):
-    content = "google.com, pub-3718776907196936, DIRECT, f08c47fec0942fa0\n"
+    file_path = os.path.join(settings.BASE_DIR, 'app-ads.txt')
+    try:
+        with open(file_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+    except Exception:
+        content = "google.com, pub-3718776907196936, DIRECT, f08c47fec0942fa0\n"
+        
     response = HttpResponse(content, content_type="text/plain; charset=utf-8")
     response["Access-Control-Allow-Origin"] = "*"
     return response
