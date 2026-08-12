@@ -562,41 +562,6 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                         ),
                       ),
 
-                      // WhatsApp Support Link
-                      const SizedBox(height: 12),
-                      GestureDetector(
-                        onTap: _contactSupportWhatsApp,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFF25D366).withValues(alpha: 0.1),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFF25D366).withValues(alpha: 0.2)),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.chat_bubble_outline_rounded,
-                                size: 14,
-                                color: Color(0xFF25D366),
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                Localizations.localeOf(context).languageCode == 'ar' ? 'تواصل مع الدعم عبر واتساب' : 'Contact Support via WhatsApp',
-                                style: const TextStyle(
-                                  color: Color(0xFF25D366),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.bold,
-                                  fontFamily: 'Cairo',
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-
                       const SizedBox(height: 24),
                     ],
                   ),
@@ -629,6 +594,19 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
                     isDark: isDark,
                   ),
                 ],
+              ),
+            ),
+          ),
+          
+          // ── WhatsApp Support Button (Top Opposite Corner) ───────────────────────────
+          PositionedDirectional(
+            top: 10,
+            start: 16,
+            child: SafeArea(
+              child: _SettingsIconButton(
+                icon: Icons.support_agent_rounded,
+                onPressed: _contactSupportWhatsApp,
+                isDark: isDark,
               ),
             ),
           ),

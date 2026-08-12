@@ -56,6 +56,13 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     _playerIdController.addListener(() {
       setState(() {});
     });
+    
+    // Check and maybe show interstitial ad
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AdHelper.recordActivityAndMaybeShow(context);
+      }
+    });
   }
 
   Future<void> _loadGridViewPreference() async {

@@ -19,6 +19,18 @@ import '../providers/auth_provider.dart';
 class ApiService {
   static String get baseUrl => RuntimeConfig.baseUrl;
 
+  static String _getErrorMessage(dynamic e) {
+    final errorStr = e.toString().toLowerCase();
+    if (errorStr.contains('socketexception') || errorStr.contains('clientexception') || errorStr.contains('connection refused') || errorStr.contains('connection reset')) {
+      return 'حدث خطأ في الاتصال بالخادم، يرجى المحاولة مرة أخرى.';
+    } else if (errorStr.contains('formatexception') || errorStr.contains('doctype html')) {
+      return 'حدث خطأ غير متوقع من الخادم. يرجى المحاولة لاحقاً.';
+    } else if (errorStr.contains('timeout')) {
+      return 'انتهى وقت الاتصال. تأكد من جودة الإنترنت لديك.';
+    }
+    return 'حدث خطأ غير متوقع، يرجى المحاولة مرة أخرى.';
+  }
+
   static Future<String?> getWhatsAppNumber() async {
     final prefs = await SharedPreferences.getInstance();
     const cacheKey = 'support_whatsapp_number';
@@ -70,7 +82,7 @@ class ApiService {
       }
       return parsed;
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -133,7 +145,7 @@ class ApiService {
 
       return {'success': success, 'message': message, 'data': parsed};
     } catch (e) {
-      return {'success': false, 'message': 'Network error: $e'};
+      return {'success': false, 'message': _getErrorMessage(e)};
     }
   }
 
@@ -202,7 +214,7 @@ class ApiService {
 
       return parsed;
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -217,7 +229,7 @@ class ApiService {
       );
       return jsonDecode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -230,7 +242,7 @@ class ApiService {
 
       return jsonDecode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -458,7 +470,7 @@ class ApiService {
 
       return respBody;
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -471,7 +483,7 @@ class ApiService {
       );
       return jsonDecode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -486,7 +498,7 @@ class ApiService {
       );
       return json.decode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -501,7 +513,7 @@ class ApiService {
       );
       return json.decode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -518,7 +530,7 @@ class ApiService {
       );
       return jsonDecode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -534,7 +546,7 @@ class ApiService {
       );
       return json.decode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -549,7 +561,7 @@ class ApiService {
 
       return jsonDecode(response.body);
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -749,7 +761,7 @@ class ApiService {
       print('ApiService.updateProfile error: $e');
       return {
         'status': 'error',
-        'message': 'Network error: $e',
+        'message': _getErrorMessage(e),
         'statusCode': 0
       };
     }
@@ -789,7 +801,7 @@ class ApiService {
       print('ApiService.changePassword error: $e');
       return {
         'status': 'error',
-        'message': 'Network error: $e',
+        'message': _getErrorMessage(e),
         'statusCode': 0
       };
     }
@@ -825,7 +837,7 @@ class ApiService {
       print('ApiService.deleteAccount error: $e');
       return {
         'status': 'error',
-        'message': 'Network error: $e',
+        'message': _getErrorMessage(e),
         'statusCode': 0
       };
     }
@@ -844,7 +856,7 @@ class ApiService {
         return {'status': 'error', 'message': 'Failed to load tickets'};
       }
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -864,7 +876,7 @@ class ApiService {
         return {'status': 'error', 'message': 'Failed to create ticket'};
       }
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -880,7 +892,7 @@ class ApiService {
         return {'status': 'error', 'message': 'Failed to load chat'};
       }
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -907,7 +919,7 @@ class ApiService {
         return {'status': 'error', 'message': 'Failed to send message'};
       }
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -960,7 +972,7 @@ class ApiService {
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -972,7 +984,7 @@ class ApiService {
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -984,7 +996,7 @@ class ApiService {
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 
@@ -997,7 +1009,7 @@ class ApiService {
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (e) {
-      return {'status': 'error', 'message': 'Network error: $e'};
+      return {'status': 'error', 'message': '_getErrorMessage(e)'};
     }
   }
 }

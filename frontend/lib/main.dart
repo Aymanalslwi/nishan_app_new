@@ -21,15 +21,11 @@ import 'services/storage_service.dart';
 import 'providers/streak_provider.dart';
 import 'services/local_notification_service.dart';
 import 'services/fcm_service.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'utils/ad_helper.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp();
-  await MobileAds.instance.initialize();
-  AdHelper.loadInterstitialAd();
-  AdHelper.loadRewardedAd();
-  AdHelper.loadRewardedInterstitialAd();
+  await AdHelper.initialize();
   await LocalNotificationService.initialize();
   await FCMService.initialize();
   runApp(const NishanApp());

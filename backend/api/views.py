@@ -807,3 +807,115 @@ def sync_prices_webhook(request):
         return JsonResponse({'status': 'success', 'message': 'Prices and services synchronized successfully!'})
     except Exception as e:
         return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def ironsource_webhook(request):
+    """
+    Server-to-Server (S2S) webhook for ironSource/Tapjoy Offerwall callbacks.
+    When a user completes an offer, ironSource sends a GET request here.
+    """
+    user_id = request.GET.get('appUserId')
+    rewards = request.GET.get('rewards')
+    event_id = request.GET.get('eventId')
+    signature = request.GET.get('signature')
+    
+    if not all([user_id, rewards, event_id, signature]):
+        return Response({'status': 'error', 'message': 'Missing parameters'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    # TODO: Verify the signature using the ironSource Secret Key:
+    # md5(eventId + privateKey) == signature
+    # (Will be implemented when the user provides the Secret Key)
+    
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+    # Prevent duplicate processing using OfferwallTransaction model
+    from .models import OfferwallTransaction
+    if OfferwallTransaction.objects.filter(event_id=event_id).exists():
+        # Return 200 OK so ironSource knows it was received, even if duplicate
+        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
+        
+    try:
+        amount = int(rewards)
+        
+        # Add points (tickets) to user
+        user.tickets += amount
+        user.save()
+        
+        # Record the transaction
+        OfferwallTransaction.objects.create(
+            user=user,
+            event_id=event_id,
+            amount=amount
+        )
+        
+        logger.info(f"Offerwall reward: Added {amount} tickets to user {user.username} (Event: {event_id})")
+        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
+    except ValueError:
+        return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
+
+import hashlib
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def timewall_webhook(request):
+    """
+    Server-to-Server (S2S) webhook for TimeWall callbacks.
+    URL format: ?user_id=[USER_ID]&reward=[REWARD]&signature=[SIGNATURE]
+    """
+    user_id = request.GET.get('user_id')
+    reward = request.GET.get('reward')
+    signature = request.GET.get('signature')
+    
+    if not all([user_id, reward, signature]):
+        return Response({'status': 'error', 'message': 'Missing parameters'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    # Verify the signature using the TimeWall Secret Key
+    secret_key = '6f72b70c7fd31e889fd6862be5f5f22f'
+    raw_string = f"{user_id}{reward}{secret_key}"
+    expected_hash = hashlib.sha256(raw_string.encode('utf-8')).hexdigest()
+    
+    if expected_hash != signature:
+        return Response({'status': 'error', 'message': 'Invalid signature'}, status=status.HTTP_403_FORBIDDEN)
+        
+    try:
+        user = User.objects.get(id=user_id)
+    except User.DoesNotExist:
+        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+    # Prevent duplicate processing using OfferwallTransaction model
+    from .models import OfferwallTransaction
+    import uuid
+    
+    # We generate a unique transaction ID for tracking, or use one if provided
+    transaction_id = request.GET.get('transaction_id', str(uuid.uuid4()))
+    
+    # If a specific transaction ID was sent by TimeWall, check for duplicates
+    if request.GET.get('transaction_id') and OfferwallTransaction.objects.filter(event_id=transaction_id).exists():
+        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
+        
+    try:
+        # reward is the revenue in USD (e.g., 0.0637)
+        # We multiply by our Conversion Rate (200) to get the number of tickets
+        amount = int(float(reward) * 200)
+        
+        # Add tickets to user directly from Offerwall
+        user.tickets += amount
+        user.save()
+        
+        # Record the transaction
+        OfferwallTransaction.objects.create(
+            user=user,
+            event_id=transaction_id,
+            amount=amount,
+            network='TimeWall'
+        )
+        
+        logger.info(f"TimeWall reward: Added {amount} tickets to user {user.username} (Event: {transaction_id})")
+        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
+    except ValueError:
+        return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)

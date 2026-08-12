@@ -285,7 +285,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
       // 15% probability (shows at varying intervals, very rare)
       final random = Random();
       if (random.nextDouble() < 0.15) {
-        AdHelper.showRewardedInterstitialAd(
+        AdHelper.showRewardedAd(
           () async { // onRewardEarned
             if (token != null) {
               final updatedUser = await ApiService.updateUser(

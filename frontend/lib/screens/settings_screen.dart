@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
@@ -93,6 +94,8 @@ class SettingsScreen extends StatelessWidget {
                     const _AboutTile(),
                     const _DividerLine(),
                     const _SupportTile(),
+                    const _DividerLine(),
+                    const _WhatsAppSupportTile(),
                     const _DividerLine(),
                     _buildTermsTile(context, isDark, primary),
                     const _DividerLine(),
@@ -767,6 +770,62 @@ class _SupportTile extends StatelessWidget {
       onTap: () {
         Navigator.push(context, MaterialPageRoute(builder: (_) => const SupportListScreen()));
       },
+    );
+  }
+}
+
+// ── WhatsApp Support Tile ────────────────────────────────────────────────
+class _WhatsAppSupportTile extends StatelessWidget {
+  const _WhatsAppSupportTile();
+
+  Future<void> _contactSupportWhatsApp(BuildContext context) async {
+    final number = await ApiService.getWhatsAppNumber();
+    if (number == null || number.trim().isEmpty) {
+      if (context.mounted) {
+        AppNotifications.showError(
+          context,
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'لم يتم تحديد رقم واتساب للدعم في الإعدادات بعد.'
+              : 'WhatsApp support number is not configured in settings.',
+        );
+      }
+      return;
+    }
+    
+    final cleanNum = number.replaceAll(RegExp(r'[^\d+]'), '');
+    final url = 'https://wa.me/$cleanNum';
+    final uri = Uri.parse(url);
+    try {
+      if (await canLaunchUrl(uri)) {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      } else {
+        throw 'Could not launch URL';
+      }
+    } catch (_) {
+      if (context.mounted) {
+        AppNotifications.showError(
+          context,
+          Localizations.localeOf(context).languageCode == 'ar'
+              ? 'عذراً، فشل فتح تطبيق واتساب. تأكد من تثبيته.'
+              : 'Failed to open WhatsApp. Please ensure it is installed.',
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Provider.of<ThemeProvider>(context).isDark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+
+    return ListTile(
+      leading: _IconBox(icon: Icons.chat_bubble_outline_rounded, color: const Color(0xFF25D366), isDark: isDark),
+      title: Text(
+        Localizations.localeOf(context).languageCode == 'ar' ? 'تواصل مع الدعم عبر واتساب' : 'Contact Support via WhatsApp',
+        style: TextStyle(color: textColor, fontSize: 14)
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.15)),
+      onTap: () => _contactSupportWhatsApp(context),
     );
   }
 }

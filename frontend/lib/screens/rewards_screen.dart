@@ -14,6 +14,7 @@ import '../widgets/points_success_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../l10n/app_translations.dart';
 import '../utils/ad_helper.dart';
+import '../utils/offerwall_helper.dart';
 
 class RewardsScreen extends StatefulWidget {
   const RewardsScreen({super.key});
@@ -26,6 +27,7 @@ class _RewardsScreenState extends State<RewardsScreen>
     with TickerProviderStateMixin {
   bool _isLoading = true;
   bool _isWatchingAd = false;
+  String _overlayText = '';
   int _tickets = 0;
   int _dailyTicketsEarned = 0;
   final int _maxDailyTickets = 20;
@@ -34,6 +36,7 @@ class _RewardsScreenState extends State<RewardsScreen>
   void initState() {
     super.initState();
     _fetchTicketsStatus();
+    OfferwallHelper.init();
   }
 
   Future<void> _fetchTicketsStatus() async {
@@ -75,10 +78,14 @@ class _RewardsScreenState extends State<RewardsScreen>
       return;
     }
 
-    setState(() => _isWatchingAd = true);
+    setState(() {
+      _overlayText = context.tr('please_wait') ?? 'يرجى الانتظار...';
+      _isWatchingAd = true;
+    });
     
     AdHelper.showRewardedAd(
       () async { // onRewardEarned
+        if (mounted) setState(() => _overlayText = context.tr('processing_reward') ?? 'جاري إضافة المكافأة...');
         final token = authProvider.token;
         if (token != null) {
           final res = await ApiService.claimTicket(token);
@@ -137,16 +144,10 @@ class _RewardsScreenState extends State<RewardsScreen>
       return;
     }
 
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => dialog,
-    ).then((result) {
-      // Refresh tickets and points ONLY if a game was actually played
-      if (result == true) {
-        _fetchTicketsStatus();
-        Provider.of<AuthProvider>(context, listen: false).refreshProfile();
-      }
+    showDialog(context: context, builder: (_) => dialog).then((_) {
+      // Always refresh tickets and points when closing the dialog to ensure sync
+      _fetchTicketsStatus();
+      Provider.of<AuthProvider>(context, listen: false).refreshProfile();
     });
   }
 
@@ -213,6 +214,41 @@ class _RewardsScreenState extends State<RewardsScreen>
                       isDark: isDark,
                     ),
                     const SizedBox(height: 40),
+                    
+                    // ── Offerwalls Section (Design Preview) ─────────────────────
+                    Row(
+                      children: [
+                        Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 24),
+                        const SizedBox(width: 8),
+                        Text(
+                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض واستبيانات (قريباً)' : 'Offers & Surveys (Soon)',
+                          style: TextStyle(
+                            color: isDark ? Colors.white : AppColors.darkSurface,
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    _buildOfferwallCard(
+                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'استبيانات سريعة' : 'Quick Surveys',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'أجب على أسئلة بسيطة واربح آلاف النقاط' : 'Answer simple questions and earn thousands of points',
+                      icon: Icons.assignment_rounded,
+                      color: const Color(0xFFFF9800),
+                      onTap: () => OfferwallHelper.showOfferwall(context),
+                      isDark: isDark,
+                    ),
+                    const SizedBox(height: 12),
+                    _buildOfferwallCard(
+                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض وتطبيقات' : 'Offers & Apps',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب والعب واربح حتى 50,000 نقطة' : 'Download games and earn up to 50,000 points',
+                      icon: Icons.videogame_asset_rounded,
+                      color: const Color(0xFFE91E63),
+                      onTap: () => OfferwallHelper.showOfferwall(context),
+                      isDark: isDark,
+                    ),
+                    const SizedBox(height: 40),
                   ],
                 ),
               ),
@@ -230,7 +266,7 @@ class _RewardsScreenState extends State<RewardsScreen>
                       Icon(Icons.local_activity_rounded, color: isDark ? AppColors.primary : AppColors.royalBlue, size: 14),
                       const SizedBox(width: 4),
                       Text(
-                        context.tr('showing_ad'),
+                        _overlayText.isNotEmpty ? _overlayText : context.tr('showing_ad'),
                         style: TextStyle(color: Colors.white.withValues(alpha: 0.9), fontSize: 16),
                       ),
                     ],
@@ -470,6 +506,79 @@ class _RewardsScreenState extends State<RewardsScreen>
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ── Offerwall Card Design ────────────────────────────────────────────────
+  Widget _buildOfferwallCard({
+    required String title,
+    required String desc,
+    required IconData icon,
+    required Color color,
+    required VoidCallback onTap,
+    required bool isDark,
+  }) {
+    final bgColor = isDark ? AppColors.darkSurface : Colors.white;
+    final borderColor = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05);
+    final titleColor = isDark ? Colors.white : AppColors.darkSurface;
+    final descColor = isDark ? Colors.white70 : AppColors.lightTextMuted;
+
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: borderColor, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: color.withValues(alpha: 0.1),
+              blurRadius: 15,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 28),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      color: titleColor,
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    desc,
+                    style: TextStyle(
+                      color: descColor,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(Icons.chevron_right_rounded, color: color, size: 24),
           ],
         ),
       ),

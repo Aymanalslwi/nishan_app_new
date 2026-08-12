@@ -72,4 +72,8 @@ urlpatterns = [
     
     # Sync prices webhook
     path('sync-prices', views.sync_prices_webhook, name='sync_prices_webhook'),
+    
+    # Ad Networks Webhooks
+    path('webhooks/ironsource/', views.ironsource_webhook, name='ironsource_webhook'),
+    path('webhooks/timewall/', views.timewall_webhook, name='timewall_webhook'),
 ]

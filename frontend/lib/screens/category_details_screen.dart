@@ -15,6 +15,7 @@ import '../l10n/app_translations.dart';
 import '../providers/locale_provider.dart';
 import '../widgets/glowing_background.dart';
 import '../utils/notifications.dart';
+import '../utils/ad_helper.dart';
 
 class CategoryDetailsScreen extends StatefulWidget {
   final Category category;
@@ -35,6 +36,13 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
     super.initState();
     _loadLayoutPreference();
     _loadGames();
+    
+    // Check and maybe show interstitial ad
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        AdHelper.recordActivityAndMaybeShow(context);
+      }
+    });
   }
 
   Future<void> _loadLayoutPreference() async {
