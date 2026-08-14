@@ -911,8 +911,7 @@ def timewall_webhook(request):
         OfferwallTransaction.objects.create(
             user=user,
             event_id=transaction_id,
-            amount=amount,
-            network='TimeWall'
+            amount=amount
         )
         
         logger.info(f"TimeWall reward: Added {amount} tickets to user {user.username} (Event: {transaction_id})")
