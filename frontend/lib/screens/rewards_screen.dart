@@ -168,6 +168,8 @@ class _RewardsScreenState extends State<RewardsScreen>
                   physics: const BouncingScrollPhysics(),
                   children: [
                     _buildTicketHeader(isDark),
+                    const SizedBox(height: 24),
+                    _buildCompetitionCard(isDark),
                     const SizedBox(height: 32),
                     Text(
                       context.tr('ticket_games'),
@@ -232,17 +234,17 @@ class _RewardsScreenState extends State<RewardsScreen>
                     ),
                     const SizedBox(height: 16),
                     _buildOfferwallCard(
-                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'استبيانات سريعة' : 'Quick Surveys',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'أجب على أسئلة بسيطة واربح آلاف النقاط' : 'Answer simple questions and earn thousands of points',
+                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'استبيانات سريعة (BitLabs)' : 'Quick Surveys (BitLabs)',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'أجب على أسئلة بسيطة واربح آلاف التذاكر' : 'Answer simple questions and earn thousands of tickets',
                       icon: Icons.assignment_rounded,
                       color: const Color(0xFFFF9800),
-                      onTap: () => OfferwallHelper.showOfferwall(context),
+                      onTap: () => OfferwallHelper.showBitLabs(context),
                       isDark: isDark,
                     ),
                     const SizedBox(height: 12),
                     _buildOfferwallCard(
-                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض وتطبيقات' : 'Offers & Apps',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب والعب واربح حتى 50,000 نقطة' : 'Download games and earn up to 50,000 points',
+                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض وتطبيقات (TimeWall)' : 'Offers & Apps (TimeWall)',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب والعب واربح آلاف التذاكر' : 'Download games and earn thousands of tickets',
                       icon: Icons.videogame_asset_rounded,
                       color: const Color(0xFFE91E63),
                       onTap: () => OfferwallHelper.showOfferwall(context),
@@ -276,6 +278,118 @@ class _RewardsScreenState extends State<RewardsScreen>
             ),
           ),
       ],
+    );
+  }
+
+  Widget _buildCompetitionCard(bool isDark) {
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+    
+    return GestureDetector(
+      onTap: () {
+        _showSnack(
+          isAr ? 'ترقبوا الإعلان عن المسابقات قريباً بمكافآت وجوائز ضخمة!' : 'Stay tuned! Grand competitions are coming soon with huge rewards!',
+          color: Colors.orange,
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFF3B1F50), // Deep purple
+              Color(0xFF1A0B2E), // Very dark purple/black
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: const Color(0xFFFFD700).withValues(alpha: 0.3), // Gold border
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFFFD700).withValues(alpha: 0.1), // Gold glow
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFD700).withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.emoji_events_rounded, // Trophy icon
+                color: Color(0xFFFFD700), // Gold color
+                size: 32,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Text(
+                        isAr ? 'مسابقات نيشان' : 'Nishan Competitions',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFD700).withValues(alpha: 0.2),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: const Color(0xFFFFD700).withValues(alpha: 0.4),
+                            width: 0.8,
+                          ),
+                        ),
+                        child: Text(
+                          isAr ? 'قريباً' : 'Soon',
+                          style: const TextStyle(
+                            color: Color(0xFFFFD700),
+                            fontSize: 9,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    isAr 
+                      ? 'ترقبوا جوائز كبرى وفعاليات حماسية ضخمة للجميع!' 
+                      : 'Stay tuned for grand prizes and exciting events for everyone!',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.7),
+                      fontSize: 12,
+                      height: 1.3,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Icon(
+              Icons.arrow_forward_ios_rounded,
+              color: Color(0xFFFFD700),
+              size: 16,
+            ),
+          ],
+        ),
+      ),
     );
   }
 
