@@ -76,4 +76,5 @@ urlpatterns = [
     # Ad Networks Webhooks
     path('webhooks/ironsource/', views.ironsource_webhook, name='ironsource_webhook'),
     path('webhooks/timewall/', views.timewall_webhook, name='timewall_webhook'),
+    path('webhooks/bitlabs/', views.bitlabs_webhook, name='bitlabs_webhook'),
 ]

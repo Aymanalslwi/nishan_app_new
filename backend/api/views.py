@@ -918,3 +918,59 @@ def timewall_webhook(request):
         return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
     except ValueError:
         return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def bitlabs_webhook(request):
+    """
+    Server-to-Server (S2S) webhook for BitLabs survey callbacks.
+    URL format: ?user_id=[USER_ID]&reward=[USD_PAYOUT]&transaction_id=[TX_ID]&secret=[SECRET]&hash=[HASH]
+    """
+    user_id = request.GET.get('user_id')
+    reward = request.GET.get('reward')
+    secret = request.GET.get('secret')
+    transaction_id = request.GET.get('transaction_id')
+    
+    if not all([user_id, reward, secret]):
+        return Response({'status': 'error', 'message': 'Missing required parameters'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    # Verify the secret token matches the BitLabs Server-to-Server Key
+    expected_secret = '7fkWltK0sihNVqUqpgbkeszXs1TBfISt'
+    if secret != expected_secret:
+        return Response({'status': 'error', 'message': 'Invalid secret key'}, status=status.HTTP_403_FORBIDDEN)
+        
+    try:
+        user = User.objects.get(id=user_id)
+    except (User.DoesNotExist, ValueError):
+        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
+        
+    # Prevent duplicate processing using OfferwallTransaction model
+    from .models import OfferwallTransaction
+    import uuid
+    
+    tx_id = transaction_id if transaction_id else str(uuid.uuid4())
+    
+    if transaction_id and OfferwallTransaction.objects.filter(event_id=tx_id).exists():
+        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
+        
+    try:
+        # reward is the revenue in USD (e.g. 0.50)
+        # We multiply by our Conversion Rate (200) to get the number of tickets
+        amount = int(float(reward) * 200)
+        
+        # Add tickets to user directly from BitLabs
+        user.tickets += amount
+        user.save()
+        
+        # Record the transaction
+        OfferwallTransaction.objects.create(
+            user=user,
+            event_id=tx_id,
+            amount=amount
+        )
+        
+        logger.info(f"BitLabs reward: Added {amount} tickets to user {user.username} (Event: {tx_id})")
+        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
+    except ValueError:
+        return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
