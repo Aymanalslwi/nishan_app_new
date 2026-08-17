@@ -217,13 +217,13 @@ class _RewardsScreenState extends State<RewardsScreen>
                     ),
                     const SizedBox(height: 40),
                     
-                    // ── Offerwalls Section (Design Preview) ─────────────────────
+                    // ── Offerwalls Section ─────────────────────────────────────
                     Row(
                       children: [
-                        Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 24),
+                        const Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 24),
                         const SizedBox(width: 8),
                         Text(
-                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض واستبيانات (قريباً)' : 'Offers & Surveys (Soon)',
+                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض واستبيانات' : 'Offers & Surveys',
                           style: TextStyle(
                             color: isDark ? Colors.white : AppColors.darkSurface,
                             fontSize: 20,
@@ -234,18 +234,9 @@ class _RewardsScreenState extends State<RewardsScreen>
                     ),
                     const SizedBox(height: 16),
                     _buildOfferwallCard(
-                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'استبيانات سريعة (BitLabs)' : 'Quick Surveys (BitLabs)',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'أجب على أسئلة بسيطة واربح آلاف التذاكر' : 'Answer simple questions and earn thousands of tickets',
-                      icon: Icons.assignment_rounded,
-                      color: const Color(0xFFFF9800),
-                      onTap: () => OfferwallHelper.showBitLabs(context),
-                      isDark: isDark,
-                    ),
-                    const SizedBox(height: 12),
-                    _buildOfferwallCard(
-                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض وتطبيقات (TimeWall)' : 'Offers & Apps (TimeWall)',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب والعب واربح آلاف التذاكر' : 'Download games and earn thousands of tickets',
-                      icon: Icons.videogame_asset_rounded,
+                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض ومهام (TimeWall)' : 'Offers & Tasks (TimeWall)',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب، أكمل الاستبيانات واربح آلاف التذاكر' : 'Play games, complete surveys, and earn thousands of tickets',
+                      icon: Icons.stars_rounded,
                       color: const Color(0xFFE91E63),
                       onTap: () => OfferwallHelper.showOfferwall(context),
                       isDark: isDark,
