@@ -59,6 +59,29 @@
                 </div>
             </div>
         </div>
+        <!-- App Updates -->
+        <div class="glass-panel p-6 rounded-2xl border border-white/5">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
+                <i data-lucide="smartphone" class="w-5 h-5 text-purple-500"></i> إعدادات تحديث التطبيق
+            </h3>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">إصدار التطبيق الحالي (APP_VERSION)</label>
+                    <input type="text" name="APP_VERSION" value="{{ settings_dict.APP_VERSION|default:'1.0.0' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-primary transition-colors">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">التحديث الإجباري (FORCE_UPDATE)</label>
+                    <select name="FORCE_UPDATE" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-primary transition-colors cursor-pointer">
+                        <option value="False" {% if settings_dict.FORCE_UPDATE == 'False' or settings_dict.FORCE_UPDATE == 'false' %}selected{% endif %}>معطل (False)</option>
+                        <option value="True" {% if settings_dict.FORCE_UPDATE == 'True' or settings_dict.FORCE_UPDATE == 'true' %}selected{% endif %}>مُفعل (True)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">رابط التطبيق في المتجر (PLAY_STORE_URL)</label>
+                    <input type="text" name="PLAY_STORE_URL" value="{{ settings_dict.PLAY_STORE_URL|default:'' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-primary transition-colors">
+                </div>
+            </div>
+        </div>
 
         <!-- Dynamic Settings from DB -->
         <div class="md:col-span-2 glass-panel p-6 rounded-2xl border border-white/5">

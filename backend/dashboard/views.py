@@ -677,7 +677,7 @@ def settings_save(request):
             
             # Save any other dynamic setting fields
             for key, val in request.POST.items():
-                if key not in ['csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP']:
+                if key not in ['csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE', 'PLAY_STORE_URL']:
                     Setting.objects.update_or_create(key=key, defaults={'value': val})
             
             messages.success(request, 'تم حفظ جميع إعدادات النظام بنجاح!')
@@ -1217,10 +1217,16 @@ def feedback_view(request):
 
 @admin_required
 def settings_view(request):
-    standard_keys = ['APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP']
+    standard_keys = ['APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE', 'PLAY_STORE_URL']
     for key in standard_keys:
         if not Setting.objects.filter(key=key).exists():
-            Setting.objects.create(key=key, value='Nishan App' if key=='APP_NAME' else ('active' if key=='APP_STATUS' else ''))
+            default_val = ''
+            if key == 'APP_NAME': default_val = 'Nishan App'
+            elif key == 'APP_STATUS': default_val = 'active'
+            elif key == 'APP_VERSION': default_val = '1.0.0'
+            elif key == 'FORCE_UPDATE': default_val = 'False'
+            elif key == 'PLAY_STORE_URL': default_val = 'https://play.google.com/store/apps/details?id=com.nishan.app'
+            Setting.objects.create(key=key, value=default_val)
             
     settings_dict = {}
     standard_settings = Setting.objects.filter(key__in=standard_keys)
