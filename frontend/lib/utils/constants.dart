@@ -2,7 +2,7 @@ class AppConstants {
   // API Configuration
   // Change this to your laptop's IP address when running on a physical device
   // Use your PC LAN IP when testing on a physical device on the same Wi-Fi
-  static const String apiBaseUrl = 'https://nishan-app-new.onrender.com/api';
+  static const String apiBaseUrl = 'https://nishan-app.site/api';
 
   // For physical device on same network, use:
   // static const String apiBaseUrl = 'http://192.168.0.102:3000/api';

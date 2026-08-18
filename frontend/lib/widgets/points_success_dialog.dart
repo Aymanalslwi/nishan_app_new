@@ -268,6 +268,14 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
             SnackBar(content: Text(context.tr('please_disable_vpn') ?? 'يرجى إيقاف الـ VPN لمشاهدة الإعلانات واستلام المكافآت.')),
           );
         }
+      },
+      onExcessiveFails: () {
+        if (mounted) {
+          setState(() => _isLoadingAd = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
+          );
+        }
       }
     );
   }

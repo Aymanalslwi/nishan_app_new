@@ -135,8 +135,31 @@ class AdHelper {
     );
   }
 
+  static int _rewardedAdFailedCount = 0;
+
+  static Future<bool> isCountryBlockedForAds() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final country = prefs.getString('user_country')?.toLowerCase() ?? '';
+      
+      final blockedCountries = [
+        'yemen', 'ye', 'اليمن',
+        'sudan', 'sd', 'السودان',
+        'somalia', 'so', 'الصومال',
+        'syria', 'sy', 'سوريا'
+      ];
+      
+      for (String blocked in blockedCountries) {
+        if (country.contains(blocked)) {
+          return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   /// Show Rewarded Ad and trigger callback if rewarded
-  static void showRewardedAd(Function onRewardEarned, Function onAdFailedOrClosed, {Function? onAdNotReady, Function? onVpnDetected}) async {
+  static void showRewardedAd(Function onRewardEarned, Function onAdFailedOrClosed, {Function? onAdNotReady, Function? onVpnDetected, Function? onExcessiveFails}) async {
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) {
       if (onVpnDetected != null) {
@@ -149,10 +172,22 @@ class AdHelper {
       return;
     }
 
+    bool isBlockedCountry = await isCountryBlockedForAds();
+    if (isBlockedCountry) {
+      _rewardedAdFailedCount++;
+      if (_rewardedAdFailedCount >= 10) {
+        if (onExcessiveFails != null) onExcessiveFails();
+      } else {
+        if (onAdNotReady != null) onAdNotReady();
+      }
+      return;
+    }
+
     UnityAds.showVideoAd(
       placementId: rewardedAdUnitId,
       onComplete: (placementId) async {
         // User watched the whole video
+        _rewardedAdFailedCount = 0; // Reset on success
         await onRewardEarned();
         onAdFailedOrClosed(); // Clear loading state AFTER API call finishes
         loadRewardedAd();
@@ -163,10 +198,15 @@ class AdHelper {
         loadRewardedAd();
       },
       onFailed: (placementId, error, message) {
-        if (onAdNotReady != null) {
-          onAdNotReady();
+        _rewardedAdFailedCount++;
+        if (_rewardedAdFailedCount >= 10) {
+          if (onExcessiveFails != null) onExcessiveFails();
         } else {
-          onAdFailedOrClosed();
+          if (onAdNotReady != null) {
+            onAdNotReady();
+          } else {
+            onAdFailedOrClosed();
+          }
         }
         loadRewardedAd();
       },

@@ -315,6 +315,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
             }
           });
         }
+      },
+      onExcessiveFails: () {
+        if (mounted) {
+          setState(() => _isLoading = false);
+          AppNotifications.showError(
+            context,
+            'يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.'
+          );
+          Future.delayed(const Duration(seconds: 2), () {
+            if (mounted) {
+              _triggerPointsCelebration(_lastAddedPoints, animateBorder: false);
+            }
+          });
+        }
       }
     );
   }

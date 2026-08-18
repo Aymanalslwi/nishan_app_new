@@ -84,6 +84,14 @@ class _StreakDetailsScreenState extends State<StreakDetailsScreen>
             SnackBar(content: Text(context.tr('please_disable_vpn') ?? 'يرجى إيقاف الـ VPN لمشاهدة الإعلانات واستلام المكافآت.')),
           );
         }
+      },
+      onExcessiveFails: () {
+        if (mounted) {
+          setState(() => _isClaiming = false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
+          );
+        }
       }
     );
   }

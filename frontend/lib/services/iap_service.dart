@@ -85,7 +85,11 @@ class IAPService {
         if (isCancel) {
           _onPurchaseFailed?.call(context.tr('purchase_cancelled'));
         } else {
-          _onPurchaseFailed?.call(purchaseDetails.error?.message ?? 'خطأ في عملية الدفع');
+          if (errMsg.contains('developererror') || errCode.contains('developererror')) {
+            _onPurchaseFailed?.call('عذراً، التطبيق قيد المراجعة حالياً من قبل جوجل بلاي أو لم يتم تفعيل الدفع بالكامل. يرجى المحاولة لاحقاً.');
+          } else {
+            _onPurchaseFailed?.call('حدث خطأ غير متوقع أثناء معالجة الدفع، يرجى المحاولة لاحقاً.');
+          }
         }
         if (purchaseDetails.pendingCompletePurchase) {
           await _inAppPurchase.completePurchase(purchaseDetails);

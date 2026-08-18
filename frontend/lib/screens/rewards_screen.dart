@@ -117,6 +117,12 @@ class _RewardsScreenState extends State<RewardsScreen>
           setState(() => _isWatchingAd = false);
           _showSnack(context.tr('please_disable_vpn') ?? 'يرجى إيقاف الـ VPN لمشاهدة الإعلانات.', color: Colors.red);
         }
+      },
+      onExcessiveFails: () {
+        if (mounted) {
+          setState(() => _isWatchingAd = false);
+          _showSnack('يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.', color: Colors.orange);
+        }
       }
     );
   }
@@ -223,7 +229,7 @@ class _RewardsScreenState extends State<RewardsScreen>
                         const Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 24),
                         const SizedBox(width: 8),
                         Text(
-                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض واستبيانات' : 'Offers & Surveys',
+                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض ومهام' : 'Offers & Tasks',
                           style: TextStyle(
                             color: isDark ? Colors.white : AppColors.darkSurface,
                             fontSize: 20,
@@ -235,7 +241,7 @@ class _RewardsScreenState extends State<RewardsScreen>
                     const SizedBox(height: 16),
                     _buildOfferwallCard(
                       title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض ومهام (TimeWall)' : 'Offers & Tasks (TimeWall)',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب، أكمل الاستبيانات واربح آلاف التذاكر' : 'Play games, complete surveys, and earn thousands of tickets',
+                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب، أكمل المهام واربح آلاف التذاكر' : 'Play games, complete tasks, and earn thousands of tickets',
                       icon: Icons.stars_rounded,
                       color: const Color(0xFFE91E63),
                       onTap: () => OfferwallHelper.showOfferwall(context),
