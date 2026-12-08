@@ -22,6 +22,75 @@
           }
         },
         {
+          "client_id": "741433562163-pf3hl589ier4o7tesjn36jnrad8ndai1.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.app",
+            "certificate_hash": "ac0c9ccffc4adbf0ae61d9dbf25b21ff36384303"
+          }
+        },
+        {
+          "client_id": "741433562163-rvffch99nprnhg6o4c8nmft7qhn73ssa.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.app",
+            "certificate_hash": "a88b501da8a1a060aae1555c755bd291874b5c27"
+          }
+        },
+        {
+          "client_id": "741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC1mtQbinB62Sfw9c6EL5CjLDKwQU9l8B0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:741433562163:android:f194bb7b99073f45437f46",
+        "android_client_info": {
+          "package_name": "com.nishan.official"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "741433562163-33ak4907q78ttkm10s5hl6pu2qkf9uhq.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.official",
+            "certificate_hash": "181c7d877bc662781544ec4aca45acbe15ed8feb"
+          }
+        },
+        {
+          "client_id": "741433562163-nu3sdrcnjeevdqvm8rjqo5bkbc35r6ps.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.official",
+            "certificate_hash": "ac0c9ccffc4adbf0ae61d9dbf25b21ff36384303"
+          }
+        },
+        {
+          "client_id": "741433562163-uk0o85l7cvptt2inkh04q433i7c33j27.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.nishan.official",
+            "certificate_hash": "a88b501da8a1a060aae1555c755bd291874b5c27"
+          }
+        },
+        {
           "client_id": "741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com",
           "client_type": 3
         }

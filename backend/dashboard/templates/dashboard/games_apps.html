@@ -1452,7 +1452,7 @@
                     fd.append('image', fileInput.files[0]);
                 }
                 
-                const url = this.isEditCategory ? `/nishan-owner-panel/categories/edit/${this.categoryForm.id}/` : `/nishan-owner-panel/categories/add/`;
+                const url = this.isEditCategory ? `/xkq92-mntp-8812z/categories/edit/${this.categoryForm.id}/` : `/xkq92-mntp-8812z/categories/add/`;
                 
                 try {
                     const res = await fetch(url, { method: 'POST', body: fd });
@@ -1477,7 +1477,7 @@
                 fd.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
                 
                 try {
-                    const res = await fetch(`/nishan-owner-panel/categories/delete/${catId}/`, { method: 'POST', body: fd });
+                    const res = await fetch(`/xkq92-mntp-8812z/categories/delete/${catId}/`, { method: 'POST', body: fd });
                     const data = await res.json();
                     if (data.status === 'success') {
                         window.dispatchEvent(new CustomEvent('show-toast', { detail: { text: data.message, tags: 'success' } }));
@@ -1549,7 +1549,7 @@
                     fd.append('icon', fileInput.files[0]);
                 }
                 
-                const url = this.isEditGame ? `/nishan-owner-panel/games/edit/${this.gameForm.id}/` : `/nishan-owner-panel/games/add/`;
+                const url = this.isEditGame ? `/xkq92-mntp-8812z/games/edit/${this.gameForm.id}/` : `/xkq92-mntp-8812z/games/add/`;
                 
                 try {
                     const res = await fetch(url, { method: 'POST', body: fd });
@@ -1574,7 +1574,7 @@
                 fd.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
                 
                 try {
-                    const res = await fetch(`/nishan-owner-panel/games/delete/${gameId}/`, { method: 'POST', body: fd });
+                    const res = await fetch(`/xkq92-mntp-8812z/games/delete/${gameId}/`, { method: 'POST', body: fd });
                     const data = await res.json();
                     if (data.status === 'success') {
                         window.dispatchEvent(new CustomEvent('show-toast', { detail: { text: data.message, tags: 'success' } }));
@@ -1605,7 +1605,7 @@
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 
                 try {
-                    const res = await fetch('/nishan-owner-panel/games/bulk-move/', {
+                    const res = await fetch('/xkq92-mntp-8812z/games/bulk-move/', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1695,7 +1695,7 @@
                     fd.append('image', fileInput.files[0]);
                 }
                 
-                const url = this.isEditPackage ? `/nishan-owner-panel/packages/edit/${this.packageForm.id}/` : `/nishan-owner-panel/packages/add/`;
+                const url = this.isEditPackage ? `/xkq92-mntp-8812z/packages/edit/${this.packageForm.id}/` : `/xkq92-mntp-8812z/packages/add/`;
                 
                 try {
                     const res = await fetch(url, { method: 'POST', body: fd });
@@ -1720,7 +1720,7 @@
                 fd.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
                 
                 try {
-                    const res = await fetch(`/nishan-owner-panel/packages/delete/${pkgId}/`, { method: 'POST', body: fd });
+                    const res = await fetch(`/xkq92-mntp-8812z/packages/delete/${pkgId}/`, { method: 'POST', body: fd });
                     const data = await res.json();
                     if (data.status === 'success') {
                         window.dispatchEvent(new CustomEvent('show-toast', { detail: { text: data.message, tags: 'success' } }));
@@ -1821,7 +1821,7 @@
                     fd.package_ids = this.promotionForm.package_ids.map(Number);
                 }
                 
-                const url = this.isEditPromotion ? `/nishan-owner-panel/promotions/edit/${this.promotionForm.id}/` : `/nishan-owner-panel/promotions/add/`;
+                const url = this.isEditPromotion ? `/xkq92-mntp-8812z/promotions/edit/${this.promotionForm.id}/` : `/xkq92-mntp-8812z/promotions/add/`;
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 
                 try {
@@ -1851,7 +1851,7 @@
                 const newStatus = !promo.is_active;
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 try {
-                    const res = await fetch(`/nishan-owner-panel/promotions/edit/${promo.id}/`, {
+                    const res = await fetch(`/xkq92-mntp-8812z/promotions/edit/${promo.id}/`, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
@@ -1877,7 +1877,7 @@
                 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
                 
                 try {
-                    const res = await fetch(`/nishan-owner-panel/promotions/delete/${promoId}/`, {
+                    const res = await fetch(`/xkq92-mntp-8812z/promotions/delete/${promoId}/`, {
                         method: 'POST',
                         headers: {
                             'X-CSRFToken': csrfToken

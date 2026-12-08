@@ -16,7 +16,7 @@
     init() {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('open_user')) {
-            window.history.replaceState({}, '', '/nishan-owner-panel/users/');
+            window.history.replaceState({}, '', '/xkq92-mntp-8812z/users/');
         }
     }
 }" @close-add-user.window="addUserOpen = false">
@@ -74,6 +74,22 @@
                     <option value="all" {% if status_param == 'all' %}selected{% endif %}>كل الحالات</option>
                     <option value="active" {% if status_param == 'active' %}selected{% endif %}>نشط</option>
                     <option value="banned" {% if status_param == 'banned' %}selected{% endif %}>محظور</option>
+                </select>
+                
+                <select name="country" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-include="#users-filter-form" hx-trigger="change" class="flex-1 bg-dark rounded-xl px-4 py-2.5 border border-white/5 text-sm text-slate-300 outline-none cursor-pointer">
+                    <option value="all">كل الدول</option>
+                    {% for c in available_countries %}
+                        <option value="{{ c }}" {% if country_param == c %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="promo" hx-get="{% url 'dashboard_users' %}" hx-target="#users-container" hx-include="#users-filter-form" hx-trigger="change" class="flex-1 bg-dark rounded-xl px-4 py-2.5 border border-white/5 text-sm text-slate-300 outline-none cursor-pointer">
+                    <option value="all">كل الإحالات</option>
+                    <option value="has_promo" {% if promo_param == 'has_promo' %}selected{% endif %}>استخدم كود إحالة</option>
+                    <option value="no_promo" {% if promo_param == 'no_promo' %}selected{% endif %}>لم يستخدم أي كود</option>
+                    {% for p in available_promo_codes %}
+                        <option value="{{ p.code }}" {% if promo_param == p.code %}selected{% endif %}>كود: {{ p.code }}{% if p.advertiser_name %} ({{ p.advertiser_name }}){% endif %}</option>
+                    {% endfor %}
                 </select>
             </div>
             
@@ -222,7 +238,7 @@
             <div class="p-6 overflow-y-auto custom-scrollbar flex-1 relative" id="user-details-container">
                 <!-- HTMX will inject the content here -->
                 {% if request.GET.open_user %}
-                <div hx-get="/nishan-owner-panel/users/{{ request.GET.open_user }}/details/" hx-trigger="load" hx-target="#user-details-container" hx-swap="innerHTML">
+                <div hx-get="/xkq92-mntp-8812z/users/{{ request.GET.open_user }}/details/" hx-trigger="load" hx-target="#user-details-container" hx-swap="innerHTML">
                     <div class="flex items-center justify-center py-20">
                         <i data-lucide="loader-2" class="w-8 h-8 animate-spin text-primary"></i>
                     </div>
@@ -303,7 +319,7 @@
         formData.append('action', actionType);
         for(const key in params) formData.append(key, params[key]);
 
-        fetch(`/nishan-owner-panel/users/${userId}/action/`, {
+        fetch(`/xkq92-mntp-8812z/users/${userId}/action/`, {
             method: 'POST',
             headers: {'Content-Type': 'application/x-www-form-urlencoded'},
             body: formData.toString()

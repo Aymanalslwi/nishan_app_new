@@ -81,6 +81,15 @@
                         {% else %}
                             <span class="px-2.5 py-1 text-xs font-bold bg-slate-500/10 text-slate-400 rounded-lg border border-slate-500/20">{{ transaction.status }}</span>
                         {% endif %}
+                        {% if transaction.status == 'Failed' and transaction.provider_response %}
+                        <div class="text-[11px] text-red-400 mt-1.5 p-1.5 bg-red-500/10 rounded-md border border-red-500/20 whitespace-normal leading-tight" title="سبب الفشل: {{ transaction.provider_response }}">
+                            <span class="font-bold">السبب:</span> {{ transaction.provider_response }}
+                        </div>
+                        {% else %}
+                        <div class="text-[10px] text-slate-500 mt-1 whitespace-normal leading-tight max-w-[200px]" title="{{ transaction.provider_response }}">
+                            {{ transaction.provider_response }}
+                        </div>
+                        {% endif %}
                     </td>
                     
                     <td class="px-6 py-4 text-xs text-slate-500 font-mono" dir="ltr">{{ transaction.created_at|date:"Y-m-d H:i" }}</td>
@@ -129,6 +138,12 @@
                     <span class="px-2 py-0.5 text-[10px] font-bold bg-slate-500/10 text-slate-400 rounded border border-slate-500/20">{{ transaction.status }}</span>
                 {% endif %}
             </div>
+            
+            {% if transaction.status == 'Failed' and transaction.provider_response %}
+            <div class="text-[11px] text-red-400 mt-1 p-2 bg-red-500/10 rounded-lg border border-red-500/20 whitespace-normal leading-tight">
+                <span class="font-bold">سبب الفشل:</span> {{ transaction.provider_response }}
+            </div>
+            {% endif %}
             
             <div class="flex items-center gap-3">
                 {% if transaction.user.avatar %}

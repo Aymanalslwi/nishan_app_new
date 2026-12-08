@@ -22,13 +22,24 @@ else:
         "MAX_ADS_PER_DAY": 5
     }
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-demo-key-for-local-development-only'
+# Load SECRET_KEY securely from environment or config.json (auto-persisted if absent)
+import secrets as _secrets
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or CONFIG.get('SECRET_KEY')
+if not SECRET_KEY or SECRET_KEY.startswith('django-insecure-'):
+    SECRET_KEY = _secrets.token_urlsafe(50)
+    if CONFIG_PATH.exists():
+        try:
+            CONFIG['SECRET_KEY'] = SECRET_KEY
+            with open(CONFIG_PATH, 'w', encoding='utf-8') as _f:
+                json.dump(CONFIG, _f, indent=2, ensure_ascii=False)
+        except Exception:
+            pass
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-ALLOWED_HOSTS = ['*']
+_allowed_hosts_env = os.getenv('ALLOWED_HOSTS', '').strip()
+ALLOWED_HOSTS = [h.strip() for h in _allowed_hosts_env.split(',') if h.strip()] if _allowed_hosts_env else ['*']
 
 # Application definition
 INSTALLED_APPS = [
@@ -48,6 +59,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'nishan_project.middleware.SecurityHeadersMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -58,9 +70,25 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
-# CORS settings
+# CORS settings (API uses Bearer token headers, not cross-site cookies)
 CORS_ALLOW_ALL_ORIGINS = True
-CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_CREDENTIALS = False
+
+# Security headers & cookie hardening
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
+X_FRAME_OPTIONS = 'DENY'
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = 'Lax'
+CSRF_COOKIE_SAMESITE = 'Lax'
+if os.getenv('USE_HTTPS', 'False').lower() == 'true':
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 ROOT_URLCONF = 'nishan_project.urls'
 
@@ -94,11 +122,11 @@ else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
-            'NAME': 'nishan_db',
-            'USER': 'postgres',
-            'PASSWORD': '770622872a',
-            'HOST': 'localhost',
-            'PORT': '5432',
+            'NAME': os.environ.get('DB_NAME') or CONFIG.get('DB_NAME', 'nishan_db'),
+            'USER': os.environ.get('DB_USER') or CONFIG.get('DB_USER', 'postgres'),
+            'PASSWORD': os.environ.get('DB_PASSWORD') or CONFIG.get('DB_PASSWORD', ''),
+            'HOST': os.environ.get('DB_HOST') or CONFIG.get('DB_HOST', 'localhost'),
+            'PORT': os.environ.get('DB_PORT') or CONFIG.get('DB_PORT', '5432'),
         },
         'sqlite': {
             'ENGINE': 'django.db.backends.sqlite3',
@@ -129,10 +157,11 @@ USE_I18N = True
 USE_TZ = True
 
 # Static files (CSS, JavaScript, Images)
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 STATICFILES_DIRS = [
     BASE_DIR / 'media',
+    BASE_DIR / 'dashboard' / 'static',
 ]
 
 
@@ -173,13 +202,19 @@ if CLOUDINARY_CLOUD_NAME and CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET:
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
-# REST Framework settings
+# REST Framework settings (with Rate Limiting)
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [],
     'DEFAULT_PERMISSION_CLASSES': [],
     'DEFAULT_RENDERER_CLASSES': [
         'rest_framework.renderers.JSONRenderer',
     ],
+    'DEFAULT_THROTTLE_CLASSES': [
+        'rest_framework.throttling.AnonRateThrottle',
+    ],
+    'DEFAULT_THROTTLE_RATES': {
+        'anon': '120/minute',
+    },
 }
 
 # Logging
@@ -212,11 +247,11 @@ LOGGING = {
 # Create logs directory if not exists
 os.makedirs(BASE_DIR / 'logs', exist_ok=True)
 
-# Email Configuration (SMTP - Gmail)
+# Email Configuration (SMTP - Gmail, loaded from environment or config.json)
 EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_PORT = 587
+EMAIL_HOST = os.environ.get('EMAIL_HOST') or CONFIG.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT') or CONFIG.get('EMAIL_PORT', 587))
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'nyshan999999@gmail.com'
-EMAIL_HOST_PASSWORD = 'rdanzyksumqwgina'
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER') or CONFIG.get('EMAIL_HOST_USER', '')
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD') or CONFIG.get('EMAIL_HOST_PASSWORD', '')
 EMAIL_TIMEOUT = 5

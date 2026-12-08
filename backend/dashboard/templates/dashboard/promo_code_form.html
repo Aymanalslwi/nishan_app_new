@@ -1,0 +1,107 @@
+<div id="promoModal" class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <!-- Backdrop -->
+    <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closePromoModal()"></div>
+    
+    <!-- Modal Content -->
+    <div class="relative bg-[#0f172a] border border-white/10 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl" style="animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);">
+        
+        <!-- Header -->
+        <div class="flex items-center justify-between p-6 border-b border-white/5 bg-white/[0.02]">
+            <h3 class="text-xl font-bold text-white">
+                {% if is_edit %}تعديل الكود ({{ promo.code }}){% else %}إنشاء كود جديد{% endif %}
+            </h3>
+            <button onclick="closePromoModal()" class="text-slate-400 hover:text-white transition-colors p-1 hover:bg-white/5 rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+        
+        <!-- Form -->
+        <form id="promoForm" class="p-6 space-y-5" data-action-url="{% if is_edit %}{% url 'promo_code_update' promo.id %}{% else %}{% url 'promo_code_create' %}{% endif %}">
+            {% csrf_token %}
+            
+            <div class="grid grid-cols-2 gap-4">
+                <!-- Code -->
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">الكود الترويجي <span class="text-red-400">*</span></label>
+                    <input type="text" name="code" value="{{ promo.code|default:'' }}" required placeholder="مثال: NISHAN2026" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left font-mono">
+                    <p class="text-xs text-slate-500 mt-1">بحروف إنجليزية (يفضل كابيتال) بدون مسافات.</p>
+                </div>
+                
+                <!-- Advertiser Name -->
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">اسم المعلن / المؤثر (اختياري)</label>
+                    <input type="text" name="advertiser_name" value="{{ promo.advertiser_name|default:'' }}" placeholder="مثال: يوتيوبر خالد" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all">
+                </div>
+                
+                <!-- Advertiser Account Link -->
+                <div class="col-span-2 p-4 bg-primary/5 border border-primary/20 rounded-xl">
+                    <h4 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                        ربط بحساب المعلن في التطبيق
+                    </h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1.5">حساب المعلن (اسم المستخدم أو الـ ID)</label>
+                            <input type="text" name="advertiser_username" value="{% if promo.advertiser_user %}{{ promo.advertiser_user.username }}{% endif %}" placeholder="مثال: khaled123" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-400 mb-1.5">نقاط مكافأة المعلن</label>
+                            <input type="number" name="advertiser_reward" value="{{ promo.advertiser_reward|default:0 }}" min="0" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left">
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Reward Points -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">هدية المستخدم (الذي سيدخل الكود)</label>
+                    <div class="relative">
+                        <input type="number" name="reward_points" value="{{ promo.reward_points|default:0 }}" min="0" required class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left pr-12">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-400">
+                            <svg class="w-5 h-5 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Max Uses -->
+                <div>
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">الحد الأقصى للاستخدام</label>
+                    <div class="relative">
+                        <input type="number" name="max_uses" value="{{ promo.max_uses|default:100 }}" min="0" required class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left pr-12">
+                        <div class="absolute inset-y-0 right-0 flex items-center pr-4 pointer-events-none text-slate-400">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        </div>
+                    </div>
+                    <p class="text-[10px] text-slate-500 mt-1 text-right">0 = غير محدود</p>
+                </div>
+                
+                <!-- Expires At -->
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-slate-300 mb-1.5">تاريخ الانتهاء (اختياري)</label>
+                    <input type="datetime-local" name="expires_at" value="{{ promo.expires_at|date:'Y-m-d\TH:i' }}" class="w-full bg-black/20 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all dir-ltr text-left">
+                </div>
+                
+                <!-- Is Active -->
+                <div class="col-span-2 bg-white/5 rounded-xl p-4 flex items-center justify-between border border-white/5">
+                    <div>
+                        <h4 class="text-white font-medium">حالة الكود</h4>
+                        <p class="text-xs text-slate-400 mt-0.5">تفعيل أو إيقاف الكود مؤقتاً</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" name="is_active" value="true" class="sr-only peer" {% if not is_edit or promo.is_active %}checked{% endif %}>
+                        <div class="w-11 h-6 bg-slate-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-500"></div>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Actions -->
+            <div class="pt-4 flex gap-3">
+                <button type="submit" id="submitBtn" data-original-text="{% if is_edit %}حفظ التعديلات{% else %}إنشاء الكود{% endif %}" class="flex-1 bg-primary hover:bg-primary/90 text-white font-medium py-3 rounded-xl transition-colors">
+                    {% if is_edit %}حفظ التعديلات{% else %}إنشاء الكود{% endif %}
+                </button>
+                <button type="button" onclick="closePromoModal()" class="px-6 bg-white/5 hover:bg-white/10 text-white font-medium py-3 rounded-xl transition-colors">
+                    إلغاء
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

@@ -21,13 +21,18 @@ urlpatterns = [
     path('user/change-password', views.change_password, name='change_password'),
     path('user/delete', views.delete_account, name='delete_account'),
     
-    # Games
     path('games', views.get_games, name='games'),
+    path('debug-mega/<str:order_id>', views.debug_mega_center, name='debug_mega_center'),
+    path('debug-txs', views.debug_txs, name='debug_txs'),
+    
+    # Marketing & Referrals
+    path('marketing/apply-code', views.apply_promo_code, name='apply_promo_code'),
     # Categories
     path('categories', views.get_categories, name='categories'),
     
     # Transactions
     path('transactions', views.get_transactions, name='get_transactions'),
+    path('transactions/<int:tx_id>/status', views.get_transaction_status, name='get_transaction_status'),
     path('transactions/create', views.create_transaction, name='create_transaction'),
     
     # Rewards
@@ -75,6 +80,4 @@ urlpatterns = [
     
     # Ad Networks Webhooks
     path('webhooks/ironsource/', views.ironsource_webhook, name='ironsource_webhook'),
-    path('webhooks/timewall/', views.timewall_webhook, name='timewall_webhook'),
-    path('webhooks/bitlabs/', views.bitlabs_webhook, name='bitlabs_webhook'),
 ]

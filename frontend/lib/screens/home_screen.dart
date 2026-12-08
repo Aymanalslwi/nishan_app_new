@@ -58,6 +58,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   bool _isGridView = true;
   late AnimationController _pointsCelebrationController;
   DateTime? _lastPressedAt;
+  DateTime? _lastTabSwitchTime;
 
   @override
   void initState() {
@@ -409,6 +410,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   final List<Key> _tabKeys = [UniqueKey(), UniqueKey(), UniqueKey(), UniqueKey()];
 
   void _onTabSelected(int index) {
+    final now = DateTime.now();
+    if (_lastTabSwitchTime != null && 
+        now.difference(_lastTabSwitchTime!) < const Duration(milliseconds: 300)) {
+      return; // Ignore extremely rapid clicks or simultaneous taps on two tabs to prevent duplicate key crashes
+    }
+    _lastTabSwitchTime = now;
+
     if (index == _selectedIndex) {
       HapticFeedback.mediumImpact();
       if (index == 0) {

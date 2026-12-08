@@ -22,13 +22,13 @@ from django.http import HttpResponse
 from django.core.management import call_command
 
 def run_migrations(request):
+    if not (request.user.is_authenticated and request.user.is_superuser):
+        return HttpResponse("Forbidden", status=403)
     try:
-        call_command('makemigrations', 'api')
-        call_command('makemigrations', 'dashboard')
-        call_command('migrate')
+        call_command('migrate', interactive=False)
         return HttpResponse("Migrations applied successfully! You can now return to the dashboard.")
     except Exception as e:
-        return HttpResponse(f"Error applying migrations: {str(e)}")
+        return HttpResponse(f"Error applying migrations: {str(e)}", status=500)
 
 def privacy_policy(request):
     html_content = """
@@ -127,16 +127,22 @@ def app_ads_txt(request):
     response["Access-Control-Allow-Origin"] = "*"
     return response
 
-from dashboard.views import landing_page
+from dashboard.views import landing_page, free_fire_check_view, free_fire_lookup_api, free_fire_compare_api
 from django.urls import re_path
 
 urlpatterns = [
     re_path(r'^app-ads\.txt/?$', app_ads_txt, name='app_ads_txt'),
     re_path(r'^ads\.txt/?$', app_ads_txt, name='ads_txt'),
     path('', landing_page, name='landing'),
-    path('nishan-secure-admin/', admin.site.urls),
+    path('free-fire-check/', free_fire_check_view, name='free_fire_check'),
+    path('free-fire-check', free_fire_check_view),
+    path('ff-check/', free_fire_check_view, name='ff_check'),
+    path('ff-check', free_fire_check_view),
+    path('api/free-fire-lookup/', free_fire_lookup_api, name='free_fire_lookup_api'),
+    path('api/free-fire-compare/', free_fire_compare_api, name='free_fire_compare_api'),
+    path('zr74-vbnx-39qp0/', admin.site.urls),
     path('api/', include('api.urls')),
-    path('nishan-owner-panel/', include('dashboard.urls')),
+    path('xkq92-mntp-8812z/', include('dashboard.urls')),
     path('migrate_db/', run_migrations),
     path('privacy-policy/', privacy_policy, name='privacy_policy'),
     path('privacy-policy', privacy_policy),

@@ -14,7 +14,6 @@ import '../widgets/points_success_dialog.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../l10n/app_translations.dart';
 import '../utils/ad_helper.dart';
-import '../utils/offerwall_helper.dart';
 
 class RewardsScreen extends StatefulWidget {
   const RewardsScreen({super.key});
@@ -36,7 +35,6 @@ class _RewardsScreenState extends State<RewardsScreen>
   void initState() {
     super.initState();
     _fetchTicketsStatus();
-    OfferwallHelper.init();
   }
 
   Future<void> _fetchTicketsStatus() async {
@@ -223,31 +221,6 @@ class _RewardsScreenState extends State<RewardsScreen>
                     ),
                     const SizedBox(height: 40),
                     
-                    // ── Offerwalls Section ─────────────────────────────────────
-                    Row(
-                      children: [
-                        const Icon(Icons.local_fire_department_rounded, color: Colors.orange, size: 24),
-                        const SizedBox(width: 8),
-                        Text(
-                          Localizations.localeOf(context).languageCode == 'ar' ? 'عروض ومهام' : 'Offers & Tasks',
-                          style: TextStyle(
-                            color: isDark ? Colors.white : AppColors.darkSurface,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    _buildOfferwallCard(
-                      title: Localizations.localeOf(context).languageCode == 'ar' ? 'عروض ومهام (TimeWall)' : 'Offers & Tasks (TimeWall)',
-                      desc: Localizations.localeOf(context).languageCode == 'ar' ? 'حمل الألعاب، أكمل المهام واربح آلاف التذاكر' : 'Play games, complete tasks, and earn thousands of tickets',
-                      icon: Icons.stars_rounded,
-                      color: const Color(0xFFE91E63),
-                      onTap: () => OfferwallHelper.showOfferwall(context),
-                      isDark: isDark,
-                    ),
-                    const SizedBox(height: 40),
                   ],
                 ),
               ),
@@ -527,6 +500,23 @@ class _RewardsScreenState extends State<RewardsScreen>
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.info_outline_rounded, color: Colors.white.withValues(alpha: 0.5), size: 12),
+              const SizedBox(width: 4),
+              Text(
+                Localizations.localeOf(context).languageCode == 'ar'
+                    ? 'قد لا تتوفر الإعلانات دائماً بناءً على موقعك'
+                    : 'Ads may not always be available depending on your region',
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.5),
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
@@ -617,79 +607,6 @@ class _RewardsScreenState extends State<RewardsScreen>
                 ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  // ── Offerwall Card Design ────────────────────────────────────────────────
-  Widget _buildOfferwallCard({
-    required String title,
-    required String desc,
-    required IconData icon,
-    required Color color,
-    required VoidCallback onTap,
-    required bool isDark,
-  }) {
-    final bgColor = isDark ? AppColors.darkSurface : Colors.white;
-    final borderColor = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05);
-    final titleColor = isDark ? Colors.white : AppColors.darkSurface;
-    final descColor = isDark ? Colors.white70 : AppColors.lightTextMuted;
-
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: borderColor, width: 1.5),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: 0.1),
-              blurRadius: 15,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.15),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 28),
-            ),
-            const SizedBox(width: 16),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: titleColor,
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    desc,
-                    style: TextStyle(
-                      color: descColor,
-                      fontSize: 12,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(Icons.chevron_right_rounded, color: color, size: 24),
           ],
         ),
       ),

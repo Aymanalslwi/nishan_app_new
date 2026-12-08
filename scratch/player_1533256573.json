@@ -1,0 +1,1508 @@
+{
+  "status": "success",
+  "uid": "1533256573",
+  "nickname": "ㅤKAUÊㅤ †",
+  "is_guest": false,
+  "account_type_label": "",
+  "has_v_badge": false,
+  "level": "62",
+  "exp": "1250293",
+  "likes": "9035",
+  "region": "البرازيل (BR)",
+  "region_code": "BR",
+  "created_at": "2019-10-13",
+  "account_age": "6 سنوات و 12 أشهر و 3 أيام (2,553 يوماً)",
+  "account_era": "من الجيل الذهبي الأول (قدماء 2017-2019) 👑",
+  "account_days": 2553,
+  "last_login": "2026-09-23 23:02",
+  "credit_score": "100",
+  "diamond_cost": "800",
+  "bio": "The Best",
+  "avatar_id": "102000015",
+  "head_pic": "902000300",
+  "head_pic_url": "https://ff-itmes-api.vercel.app/?item_id=902000300",
+  "banner_id": "901000336",
+  "banner_url": "https://ff-itmes-api.vercel.app/?item_id=901000336",
+  "pin_id": "910000004",
+  "pin_url": "https://ff-itmes-api.vercel.app/?item_id=910000004",
+  "weapon_img": "https://ff-itmes-api.vercel.app/?item_id=907103728",
+  "weapons": [
+    {
+      "id": "907103728",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907103728"
+    },
+    {
+      "id": "912044001",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=912044001"
+    },
+    {
+      "id": "914044001",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=914044001"
+    }
+  ],
+  "backpack_img": "",
+  "backpack_id": "",
+  "br_rank": {
+    "title": "غراند ماستر (Grandmaster)",
+    "tier": "grandmaster",
+    "sub_tier": "المتصدرين",
+    "tier_num": 8,
+    "stars": 5,
+    "tier_code": "GM1",
+    "badge_img": "https://www.freefiremania.com.br/images/patentes/br/GM1-280x280.png"
+  },
+  "br_rank_title": "غراند ماستر (Grandmaster)",
+  "br_rank_tier": "grandmaster",
+  "br_points": "5552",
+  "br_max_rank": "غراند ماستر (Grandmaster)",
+  "cs_rank": {
+    "title": "برونزي I (Bronze)",
+    "tier": "bronze",
+    "sub_tier": "I",
+    "tier_num": 1,
+    "stars": 1,
+    "tier_code": "B1",
+    "badge_img": "https://www.freefiremania.com.br/images/patentes/cs/B1-280x280.png"
+  },
+  "cs_rank_title": "برونزي I (Bronze)",
+  "cs_rank_tier": "bronze",
+  "cs_points": "0",
+  "cs_max_rank": "برونزي I (Bronze)",
+  "clothes": [
+    {
+      "item_id": "211001033",
+      "slot": "رأس / شعر",
+      "slot_key": "head",
+      "order": 1,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=211001033"
+    },
+    {
+      "item_id": "211000168",
+      "slot": "قناع / خوذة",
+      "slot_key": "mask",
+      "order": 2,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=211000168"
+    },
+    {
+      "item_id": "214000053",
+      "slot": "مكياج / رسم الوجه",
+      "slot_key": "face",
+      "order": 3,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=214000053"
+    },
+    {
+      "item_id": "203041019",
+      "slot": "قميص / سترة",
+      "slot_key": "top",
+      "order": 4,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203041019"
+    },
+    {
+      "item_id": "204040009",
+      "slot": "بنطال / سروال",
+      "slot_key": "bottom",
+      "order": 5,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=204040009"
+    },
+    {
+      "item_id": "205000070",
+      "slot": "حذاء / سنيكرز",
+      "slot_key": "shoes",
+      "order": 6,
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=205000070"
+    }
+  ],
+  "char_full_img": "https://www.freefiremania.com.br/images/personagem/alok-pequena.png",
+  "character": {
+    "avatar_id": "102000015",
+    "char_img": "https://ff-itmes-api.vercel.app/?item_id=102000015",
+    "char_full_img": "https://www.freefiremania.com.br/images/personagem/alok-pequena.png",
+    "skills": [
+      {
+        "slot_id": 0,
+        "slot_name": "مهارة نشطة (Active)",
+        "skill_id": "7406",
+        "is_active": true,
+        "character": "شخصية فري فاير",
+        "char_slug": "",
+        "char_full_img": "",
+        "name": "مهارة #7406",
+        "image_url": "https://ff-itmes-api.vercel.app/?item_id=7406",
+        "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=7406",
+        "icon": "rush"
+      },
+      {
+        "slot_id": 1,
+        "slot_name": "مهارة فرعية 1",
+        "skill_id": "4806",
+        "is_active": false,
+        "character": "شخصية فري فاير",
+        "char_slug": "",
+        "char_full_img": "",
+        "name": "مهارة #4806",
+        "image_url": "https://ff-itmes-api.vercel.app/?item_id=4806",
+        "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=4806",
+        "icon": "shield"
+      },
+      {
+        "slot_id": 2,
+        "slot_name": "مهارة فرعية 2",
+        "skill_id": "4206",
+        "is_active": false,
+        "character": "شخصية فري فاير",
+        "char_slug": "",
+        "char_full_img": "",
+        "name": "مهارة #4206",
+        "image_url": "https://ff-itmes-api.vercel.app/?item_id=4206",
+        "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=4206",
+        "icon": "shield"
+      },
+      {
+        "slot_id": 3,
+        "slot_name": "مهارة فرعية 3",
+        "skill_id": "6906",
+        "is_active": false,
+        "character": "شخصية فري فاير",
+        "char_slug": "",
+        "char_full_img": "",
+        "name": "مهارة #6906",
+        "image_url": "https://ff-itmes-api.vercel.app/?item_id=6906",
+        "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=6906",
+        "icon": "shield"
+      }
+    ]
+  },
+  "skills": [
+    {
+      "slot_id": 0,
+      "slot_name": "مهارة نشطة (Active)",
+      "skill_id": "7406",
+      "is_active": true,
+      "character": "شخصية فري فاير",
+      "char_slug": "",
+      "char_full_img": "",
+      "name": "مهارة #7406",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=7406",
+      "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=7406",
+      "icon": "rush"
+    },
+    {
+      "slot_id": 1,
+      "slot_name": "مهارة فرعية 1",
+      "skill_id": "4806",
+      "is_active": false,
+      "character": "شخصية فري فاير",
+      "char_slug": "",
+      "char_full_img": "",
+      "name": "مهارة #4806",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=4806",
+      "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=4806",
+      "icon": "shield"
+    },
+    {
+      "slot_id": 2,
+      "slot_name": "مهارة فرعية 2",
+      "skill_id": "4206",
+      "is_active": false,
+      "character": "شخصية فري فاير",
+      "char_slug": "",
+      "char_full_img": "",
+      "name": "مهارة #4206",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=4206",
+      "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=4206",
+      "icon": "shield"
+    },
+    {
+      "slot_id": 3,
+      "slot_name": "مهارة فرعية 3",
+      "skill_id": "6906",
+      "is_active": false,
+      "character": "شخصية فري فاير",
+      "char_slug": "",
+      "char_full_img": "",
+      "name": "مهارة #6906",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=6906",
+      "char_avatar_url": "https://ff-itmes-api.vercel.app/?item_id=6906",
+      "icon": "shield"
+    }
+  ],
+  "passes": {
+    "season_id": 53,
+    "badge_cnt": 0,
+    "badge_id": "1001000101",
+    "current_badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000101",
+    "has_elite_pass": false,
+    "total_owned": 14,
+    "total_unowned": 55,
+    "total_seasons": 69,
+    "activation_rate": 20,
+    "booyah_owned": 5,
+    "booyah_unowned": 26,
+    "elite_owned": 9,
+    "elite_unowned": 29,
+    "booyah_passes": [
+      {
+        "season": 44,
+        "raw_event_id": 99,
+        "badge_cnt": 113,
+        "owned": false,
+        "badge_id": "1001000099",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Apple_GR",
+        "max_level": 100
+      },
+      {
+        "season": 32,
+        "raw_event_id": 87,
+        "badge_cnt": 47,
+        "owned": false,
+        "badge_id": "1001000087",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Funzombie",
+        "max_level": 100
+      },
+      {
+        "season": 31,
+        "raw_event_id": 86,
+        "badge_cnt": 42,
+        "owned": false,
+        "badge_id": "1001000086",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_TvMan",
+        "max_level": 100
+      },
+      {
+        "season": 30,
+        "raw_event_id": 85,
+        "badge_cnt": 36,
+        "owned": false,
+        "badge_id": "1001000085",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Sparta",
+        "max_level": 100
+      },
+      {
+        "season": 29,
+        "raw_event_id": 84,
+        "badge_cnt": 26,
+        "owned": false,
+        "badge_id": "1001000084",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Cupnoodle",
+        "max_level": 100
+      },
+      {
+        "season": 28,
+        "raw_event_id": 83,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000083",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Firefly",
+        "max_level": 100
+      },
+      {
+        "season": 27,
+        "raw_event_id": 82,
+        "badge_cnt": 13,
+        "owned": false,
+        "badge_id": "1001000082",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Comic24",
+        "max_level": 100
+      },
+      {
+        "season": 26,
+        "raw_event_id": 81,
+        "badge_cnt": 10,
+        "owned": false,
+        "badge_id": "1001000081",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Express",
+        "max_level": 100
+      },
+      {
+        "season": 25,
+        "raw_event_id": 80,
+        "badge_cnt": 111,
+        "owned": false,
+        "badge_id": "1001000080",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Tailor",
+        "max_level": 100
+      },
+      {
+        "season": 24,
+        "raw_event_id": 79,
+        "badge_cnt": 111,
+        "owned": false,
+        "badge_id": "1001000079",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Pinata",
+        "max_level": 100
+      },
+      {
+        "season": 23,
+        "raw_event_id": 78,
+        "badge_cnt": 87,
+        "owned": false,
+        "badge_id": "1001000078",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_DingDing",
+        "max_level": 100
+      },
+      {
+        "season": 22,
+        "raw_event_id": 77,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000077",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Smile",
+        "max_level": 100
+      },
+      {
+        "season": 21,
+        "raw_event_id": 76,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000076",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Octopus",
+        "max_level": 100
+      },
+      {
+        "season": 20,
+        "raw_event_id": 75,
+        "badge_cnt": 6,
+        "owned": false,
+        "badge_id": "1001000075",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Leo",
+        "max_level": 100
+      },
+      {
+        "season": 19,
+        "raw_event_id": 74,
+        "badge_cnt": 49,
+        "owned": false,
+        "badge_id": "1001000074",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Goose",
+        "max_level": 100
+      },
+      {
+        "season": 18,
+        "raw_event_id": 73,
+        "badge_cnt": 71,
+        "owned": false,
+        "badge_id": "1001000073",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Fragment",
+        "max_level": 100
+      },
+      {
+        "season": 17,
+        "raw_event_id": 72,
+        "badge_cnt": 116,
+        "owned": true,
+        "badge_id": "1001000072",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Videogame",
+        "max_level": 100
+      },
+      {
+        "season": 16,
+        "raw_event_id": 71,
+        "badge_cnt": 108,
+        "owned": false,
+        "badge_id": "1001000071",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Pointed",
+        "max_level": 100
+      },
+      {
+        "season": 15,
+        "raw_event_id": 70,
+        "badge_cnt": 104,
+        "owned": false,
+        "badge_id": "1001000070",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Frog",
+        "max_level": 100
+      },
+      {
+        "season": 14,
+        "raw_event_id": 69,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000069",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Asura",
+        "max_level": 100
+      },
+      {
+        "season": 13,
+        "raw_event_id": 68,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000068",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Electri",
+        "max_level": 150
+      },
+      {
+        "season": 10,
+        "raw_event_id": 65,
+        "badge_cnt": 19,
+        "owned": false,
+        "badge_id": "1001000065",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Fishing",
+        "max_level": 150
+      },
+      {
+        "season": 9,
+        "raw_event_id": 64,
+        "badge_cnt": 84,
+        "owned": false,
+        "badge_id": "1001000064",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Slime",
+        "max_level": 150
+      },
+      {
+        "season": 8,
+        "raw_event_id": 63,
+        "badge_cnt": 157,
+        "owned": true,
+        "badge_id": "1001000063",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Sonia",
+        "max_level": 150
+      },
+      {
+        "season": 7,
+        "raw_event_id": 62,
+        "badge_cnt": 125,
+        "owned": true,
+        "badge_id": "1001000062",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Trap",
+        "max_level": 150
+      },
+      {
+        "season": 6,
+        "raw_event_id": 61,
+        "badge_cnt": 71,
+        "owned": false,
+        "badge_id": "1001000061",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Comic",
+        "max_level": 150
+      },
+      {
+        "season": 5,
+        "raw_event_id": 60,
+        "badge_cnt": 93,
+        "owned": true,
+        "badge_id": "1001000060",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Rollerskating",
+        "max_level": 150
+      },
+      {
+        "season": 4,
+        "raw_event_id": 59,
+        "badge_cnt": 120,
+        "owned": true,
+        "badge_id": "1001000059",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Fishtank",
+        "max_level": 150
+      },
+      {
+        "season": 3,
+        "raw_event_id": 58,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000058",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Cybermech",
+        "max_level": 150
+      },
+      {
+        "season": 2,
+        "raw_event_id": 57,
+        "badge_cnt": 2,
+        "owned": false,
+        "badge_id": "1001000057",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Alligator",
+        "max_level": 150
+      },
+      {
+        "season": 1,
+        "raw_event_id": 56,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000056",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji",
+        "max_level": 150
+      }
+    ],
+    "elite_passes": [
+      {
+        "season": 55,
+        "badge_cnt": 241,
+        "owned": true,
+        "badge_id": "1001000055",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000055",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 54,
+        "badge_cnt": 101,
+        "owned": false,
+        "badge_id": "1001000054",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000054",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 53,
+        "badge_cnt": 252,
+        "owned": true,
+        "badge_id": "1001000053",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000053",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 52,
+        "badge_cnt": 28,
+        "owned": false,
+        "badge_id": "1001000052",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000052",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 51,
+        "badge_cnt": 4,
+        "owned": false,
+        "badge_id": "1001000051",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000051",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 50,
+        "badge_cnt": 98,
+        "owned": false,
+        "badge_id": "1001000050",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000050",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 48,
+        "badge_cnt": 159,
+        "owned": false,
+        "badge_id": "1001000048",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000048",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 47,
+        "badge_cnt": 239,
+        "owned": true,
+        "badge_id": "1001000047",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000047",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 46,
+        "badge_cnt": 63,
+        "owned": false,
+        "badge_id": "1001000046",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000046",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 45,
+        "badge_cnt": 116,
+        "owned": false,
+        "badge_id": "1001000045",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000045",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 44,
+        "badge_cnt": 11,
+        "owned": false,
+        "badge_id": "1001000044",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000044",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 43,
+        "badge_cnt": 2,
+        "owned": false,
+        "badge_id": "1001000043",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000043",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 42,
+        "badge_cnt": 13,
+        "owned": false,
+        "badge_id": "1001000042",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000042",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 41,
+        "badge_cnt": 7,
+        "owned": false,
+        "badge_id": "1001000041",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000041",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 40,
+        "badge_cnt": 9,
+        "owned": false,
+        "badge_id": "1001000040",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000040",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 39,
+        "badge_cnt": 115,
+        "owned": false,
+        "badge_id": "1001000039",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000039",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 38,
+        "badge_cnt": 183,
+        "owned": true,
+        "badge_id": "1001000038",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000038",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 37,
+        "badge_cnt": 98,
+        "owned": false,
+        "badge_id": "1001000037",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000037",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 36,
+        "badge_cnt": 77,
+        "owned": false,
+        "badge_id": "1001000036",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000036",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 35,
+        "badge_cnt": 161,
+        "owned": true,
+        "badge_id": "1001000035",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000035",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 34,
+        "badge_cnt": 245,
+        "owned": true,
+        "badge_id": "1001000034",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000034",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 33,
+        "badge_cnt": 324,
+        "owned": true,
+        "badge_id": "1001000033",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000033",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 32,
+        "badge_cnt": 173,
+        "owned": false,
+        "badge_id": "1001000032",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000032",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 31,
+        "badge_cnt": 110,
+        "owned": false,
+        "badge_id": "1001000031",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000031",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 30,
+        "badge_cnt": 8,
+        "owned": false,
+        "badge_id": "1001000030",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000030",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 29,
+        "badge_cnt": 75,
+        "owned": false,
+        "badge_id": "1001000029",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000029",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 28,
+        "badge_cnt": 303,
+        "owned": true,
+        "badge_id": "1001000028",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000028",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 27,
+        "badge_cnt": 231,
+        "owned": true,
+        "badge_id": "1001000027",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000027",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 26,
+        "badge_cnt": 182,
+        "owned": false,
+        "badge_id": "1001000026",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000026",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 25,
+        "badge_cnt": 142,
+        "owned": false,
+        "badge_id": "1001000025",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000025",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 24,
+        "badge_cnt": 47,
+        "owned": false,
+        "badge_id": "1001000024",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000024",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 23,
+        "badge_cnt": 49,
+        "owned": false,
+        "badge_id": "1001000023",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000023",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 22,
+        "badge_cnt": 14,
+        "owned": false,
+        "badge_id": "1001000022",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000022",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 21,
+        "badge_cnt": 50,
+        "owned": false,
+        "badge_id": "1001000021",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000021",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 20,
+        "badge_cnt": 86,
+        "owned": false,
+        "badge_id": "1001000020",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000020",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 19,
+        "badge_cnt": 40,
+        "owned": false,
+        "badge_id": "1001000019",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000019",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 18,
+        "badge_cnt": 63,
+        "owned": false,
+        "badge_id": "1001000018",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000018",
+        "bp_icon": "",
+        "max_level": 0
+      },
+      {
+        "season": 17,
+        "badge_cnt": 73,
+        "owned": false,
+        "badge_id": "1001000017",
+        "badge_img": "https://ff-itmes-api.vercel.app/?item_id=1001000017",
+        "bp_icon": "",
+        "max_level": 0
+      }
+    ],
+    "history": [
+      {
+        "season": 44,
+        "raw_event_id": 99,
+        "badge_cnt": 113,
+        "owned": false,
+        "badge_id": "1001000099",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Apple_GR",
+        "max_level": 100
+      },
+      {
+        "season": 32,
+        "raw_event_id": 87,
+        "badge_cnt": 47,
+        "owned": false,
+        "badge_id": "1001000087",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Funzombie",
+        "max_level": 100
+      },
+      {
+        "season": 31,
+        "raw_event_id": 86,
+        "badge_cnt": 42,
+        "owned": false,
+        "badge_id": "1001000086",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_TvMan",
+        "max_level": 100
+      },
+      {
+        "season": 30,
+        "raw_event_id": 85,
+        "badge_cnt": 36,
+        "owned": false,
+        "badge_id": "1001000085",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Sparta",
+        "max_level": 100
+      },
+      {
+        "season": 29,
+        "raw_event_id": 84,
+        "badge_cnt": 26,
+        "owned": false,
+        "badge_id": "1001000084",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Cupnoodle",
+        "max_level": 100
+      },
+      {
+        "season": 28,
+        "raw_event_id": 83,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000083",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Firefly",
+        "max_level": 100
+      },
+      {
+        "season": 27,
+        "raw_event_id": 82,
+        "badge_cnt": 13,
+        "owned": false,
+        "badge_id": "1001000082",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Comic24",
+        "max_level": 100
+      },
+      {
+        "season": 26,
+        "raw_event_id": 81,
+        "badge_cnt": 10,
+        "owned": false,
+        "badge_id": "1001000081",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Express",
+        "max_level": 100
+      },
+      {
+        "season": 25,
+        "raw_event_id": 80,
+        "badge_cnt": 111,
+        "owned": false,
+        "badge_id": "1001000080",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Tailor",
+        "max_level": 100
+      },
+      {
+        "season": 24,
+        "raw_event_id": 79,
+        "badge_cnt": 111,
+        "owned": false,
+        "badge_id": "1001000079",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Pinata",
+        "max_level": 100
+      },
+      {
+        "season": 23,
+        "raw_event_id": 78,
+        "badge_cnt": 87,
+        "owned": false,
+        "badge_id": "1001000078",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_DingDing",
+        "max_level": 100
+      },
+      {
+        "season": 22,
+        "raw_event_id": 77,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000077",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Smile",
+        "max_level": 100
+      },
+      {
+        "season": 21,
+        "raw_event_id": 76,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000076",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Octopus",
+        "max_level": 100
+      },
+      {
+        "season": 20,
+        "raw_event_id": 75,
+        "badge_cnt": 6,
+        "owned": false,
+        "badge_id": "1001000075",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Leo",
+        "max_level": 100
+      },
+      {
+        "season": 19,
+        "raw_event_id": 74,
+        "badge_cnt": 49,
+        "owned": false,
+        "badge_id": "1001000074",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Goose",
+        "max_level": 100
+      },
+      {
+        "season": 18,
+        "raw_event_id": 73,
+        "badge_cnt": 71,
+        "owned": false,
+        "badge_id": "1001000073",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Fragment",
+        "max_level": 100
+      },
+      {
+        "season": 17,
+        "raw_event_id": 72,
+        "badge_cnt": 116,
+        "owned": true,
+        "badge_id": "1001000072",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Videogame",
+        "max_level": 100
+      },
+      {
+        "season": 16,
+        "raw_event_id": 71,
+        "badge_cnt": 108,
+        "owned": false,
+        "badge_id": "1001000071",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Pointed",
+        "max_level": 100
+      },
+      {
+        "season": 15,
+        "raw_event_id": 70,
+        "badge_cnt": 104,
+        "owned": false,
+        "badge_id": "1001000070",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Frog",
+        "max_level": 100
+      },
+      {
+        "season": 14,
+        "raw_event_id": 69,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000069",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Asura",
+        "max_level": 100
+      },
+      {
+        "season": 13,
+        "raw_event_id": 68,
+        "badge_cnt": 1,
+        "owned": false,
+        "badge_id": "1001000068",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Electri",
+        "max_level": 150
+      },
+      {
+        "season": 10,
+        "raw_event_id": 65,
+        "badge_cnt": 19,
+        "owned": false,
+        "badge_id": "1001000065",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Fishing",
+        "max_level": 150
+      },
+      {
+        "season": 9,
+        "raw_event_id": 64,
+        "badge_cnt": 84,
+        "owned": false,
+        "badge_id": "1001000064",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Slime",
+        "max_level": 150
+      },
+      {
+        "season": 8,
+        "raw_event_id": 63,
+        "badge_cnt": 157,
+        "owned": true,
+        "badge_id": "1001000063",
+        "badge_img": "",
+        "bp_icon": "UI_BP_Emoji_Sonia",
+        "max_level": 150
+      }
+    ]
+  },
+  "wishlist": [
+    {
+      "item_id": "203000036",
+      "category": "قميص / سترة",
+      "release_date": "2024-06-04",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203000036"
+    },
+    {
+      "item_id": "203000175",
+      "category": "قميص / سترة",
+      "release_date": "2024-06-04",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203000175"
+    },
+    {
+      "item_id": "203000176",
+      "category": "قميص / سترة",
+      "release_date": "2024-06-04",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203000176"
+    },
+    {
+      "item_id": "203000203",
+      "category": "قميص / سترة",
+      "release_date": "2024-06-04",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203000203"
+    },
+    {
+      "item_id": "203000456",
+      "category": "قميص / سترة",
+      "release_date": "2024-06-04",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=203000456"
+    },
+    {
+      "item_id": "204000103",
+      "category": "بنطال / سروال",
+      "release_date": "2024-05-29",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=204000103"
+    },
+    {
+      "item_id": "211000028",
+      "category": "رأس / شعر",
+      "release_date": "2024-05-29",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=211000028"
+    },
+    {
+      "item_id": "710000345",
+      "category": "عنصر مميز",
+      "release_date": "2025-01-18",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=710000345"
+    },
+    {
+      "item_id": "907100039",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100039"
+    },
+    {
+      "item_id": "907100040",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100040"
+    },
+    {
+      "item_id": "907100048",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100048"
+    },
+    {
+      "item_id": "907100049",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100049"
+    },
+    {
+      "item_id": "907100050",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100050"
+    },
+    {
+      "item_id": "907100051",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100051"
+    },
+    {
+      "item_id": "907100052",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100052"
+    },
+    {
+      "item_id": "907100053",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100053"
+    },
+    {
+      "item_id": "907100073",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100073"
+    },
+    {
+      "item_id": "907100074",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907100074"
+    },
+    {
+      "item_id": "907101304",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101304"
+    },
+    {
+      "item_id": "907101305",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101305"
+    },
+    {
+      "item_id": "907101306",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101306"
+    },
+    {
+      "item_id": "907101440",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101440"
+    },
+    {
+      "item_id": "907101441",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101441"
+    },
+    {
+      "item_id": "907101506",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101506"
+    },
+    {
+      "item_id": "907101507",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101507"
+    },
+    {
+      "item_id": "907101603",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101603"
+    },
+    {
+      "item_id": "907101604",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101604"
+    },
+    {
+      "item_id": "907101605",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101605"
+    },
+    {
+      "item_id": "907101606",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101606"
+    },
+    {
+      "item_id": "907101620",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101620"
+    },
+    {
+      "item_id": "907101621",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101621"
+    },
+    {
+      "item_id": "907101622",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101622"
+    },
+    {
+      "item_id": "907101623",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101623"
+    },
+    {
+      "item_id": "907101703",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101703"
+    },
+    {
+      "item_id": "907101704",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101704"
+    },
+    {
+      "item_id": "907101705",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101705"
+    },
+    {
+      "item_id": "907101706",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101706"
+    },
+    {
+      "item_id": "907101707",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101707"
+    },
+    {
+      "item_id": "907101720",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101720"
+    },
+    {
+      "item_id": "907101721",
+      "category": "مظهر سلاح",
+      "release_date": "2024-07-06",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907101721"
+    },
+    {
+      "item_id": "907300001",
+      "category": "مظهر سلاح",
+      "release_date": "2024-05-29",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=907300001"
+    },
+    {
+      "item_id": "908054002",
+      "category": "رقصة أسطورية",
+      "release_date": "2026-08-27",
+      "image_url": "https://ff-itmes-api.vercel.app/?item_id=908054002"
+    }
+  ],
+  "stats": {
+    "has_stats": true,
+    "solo": {
+      "games": 1034,
+      "wins": 71,
+      "win_rate": 6.9,
+      "kills": 1502,
+      "deaths": 963,
+      "kd": 1.56,
+      "headshot_rate": 93.9,
+      "headshots": 1410,
+      "damage": 506928,
+      "most_kills": 25,
+      "distance_km": 3598.6
+    },
+    "duo": {
+      "games": 777,
+      "wins": 63,
+      "win_rate": 8.1,
+      "kills": 1478,
+      "deaths": 714,
+      "kd": 2.07,
+      "headshot_rate": 120.8,
+      "headshots": 1785,
+      "damage": 671221,
+      "most_kills": 24,
+      "distance_km": 2965.0
+    },
+    "squad": {
+      "games": 542,
+      "wins": 57,
+      "win_rate": 10.5,
+      "kills": 996,
+      "deaths": 485,
+      "kd": 2.05,
+      "headshot_rate": 104.0,
+      "headshots": 1036,
+      "damage": 504599,
+      "most_kills": 14,
+      "distance_km": 2169.0
+    }
+  },
+  "cs_stats": {
+    "has_stats": true,
+    "games": 0,
+    "wins": 0,
+    "win_rate": 0.0,
+    "kills": 0,
+    "deaths": 0,
+    "kd": 0.0,
+    "headshot_kills": 0,
+    "headshot_rate": 0,
+    "mvp": 0,
+    "damage": 0,
+    "quadra_kills": 0,
+    "triple_kills": 0,
+    "knock_downs": 0,
+    "streak": 0
+  },
+  "heroic_history": {
+    "br_seasons": [
+      27,
+      33,
+      34,
+      35,
+      38,
+      39,
+      42,
+      43,
+      46,
+      52,
+      53
+    ],
+    "cs_seasons": [
+      8,
+      16,
+      19,
+      20,
+      21,
+      24,
+      25,
+      26,
+      28,
+      29
+    ],
+    "br_count": 11,
+    "cs_count": 10
+  },
+  "guild": {
+    "name": "بدون كلان",
+    "id": "0",
+    "level": "0",
+    "members": "-",
+    "captain_name": "",
+    "captain_id": "0"
+  },
+  "pet": {
+    "has_pet": true,
+    "name": "Oliveira",
+    "level": "7",
+    "exp": "6006",
+    "image_url": "https://ff-itmes-api.vercel.app/?item_id=1300000031"
+  },
+  "ai_intel": {
+    "dynamic_title": "أساطير الجيل الذهبي المخضرمون 👑",
+    "overall_evaluation": "يأتي هذا الحساب من الجيل الذهبي الأول لعام 2019 مع عمر زمني عريق يتجاوز الست سنوات وسجل نشاط محدث لعام 2026، وقد توج هذا التاريخ ببلوغ رتبة الغراند ماستر المرموقة في الباتل رويال، مما يجعله تحفة استخبارتية تجمع بين عراقة التأسيس وقوة الأداء الميداني رغم غياب النقابة.",
+    "tactical_analysis": "تعتمد التشكيلة القتالية على دمج مهارة نشطة قوية برقم #7406 مع ثلاث قدرات سلبية متكاملة برقم #4806 و #4206 و #6906، وهي توليفة تكتيكية تمنح اللاعب مرونة عالية في الاشتباكات الفردية والجماعية وتوازناً بين الهجوم والدفاع، وننصح بالاستمرار في صقل هذا المزيج لتعزيز الهيمنة في رتب الغراند ماستر.",
+    "drip_score": 78,
+    "drip_title": "فخامة كلاسيكية متناسقة",
+    "drip_verdict": "تتألف التشكيلة المجهزة من 6 قطع متكاملة تشمل الرأس والقناع والمكياج والسترة والسروال والحذاء مع أسلحة بارزة، وتظهر تناسقاً لونياً مقبولاً يمنح الشخصية مظهراً هادئاً يعكس الطابع القديم والمميز للاعب.",
+    "account_status_note": "الحساب يتمتع بسلوك ناصح ونقاط نزاهة كاملة 100/100 مع نشاط أخير مسجل في خريف 2026، مماؤكد استمرارية اللاعب وجاهزيته الدائمة للمعارك."
+  }
+}

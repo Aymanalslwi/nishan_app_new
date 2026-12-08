@@ -146,8 +146,8 @@ class _HeadSoccerGameState extends State<HeadSoccerGame>
       if (playerScored) { _playerScore++; _goalMsg = '⚽  ${context.tr('goal_you_scored')}'; }
       else              { _botScore++;    _goalMsg = '😤  ${context.tr('bot_scored')}'; }
       
-      // Balanced bot difficulty (60% power)
-      _p.difficulty = 4 + (_playerScore + _botScore);
+      // Reduced bot difficulty (locked at 2 instead of 3, ~40% easier)
+      _p.difficulty = 2;
     });
     _lockTimer?.cancel();
     _lockTimer = Timer(const Duration(milliseconds: 1700), () {
@@ -173,7 +173,7 @@ class _HeadSoccerGameState extends State<HeadSoccerGame>
       
       int pointsToAward = 0; // Lose
       if (_playerScore > _botScore) {
-        pointsToAward = 3; // Win
+        pointsToAward = 5; // Win
       } else if (_playerScore == _botScore) {
         pointsToAward = 1; // Tie
       }
@@ -521,7 +521,7 @@ class _Player {
 class _Physics {
   double worldW = 800, worldH = 400;
   bool _ready = false;
-  int difficulty = 4; // Balanced 60% difficulty baseline
+  int difficulty = 2; // Reduced difficulty baseline (~40% easier than 3)
 
   late _Ball   ball;
   late _Player player;
@@ -724,7 +724,8 @@ class _Physics {
         bot.vx *= 1.3; // Balanced recovery
         if (bot.onGround) { bot.vy = _kJump * 0.8; bot.onGround = false; }
       } else {
-        double speedMult = 1.05 + (difficulty * 0.015); // Balanced 60% movement speed
+        // Restored original dynamic speed
+        double speedMult = 1.05 + (difficulty * 0.015);
         if (dx < 0) { bot.moveLeft(); bot.vx *= speedMult; } else { bot.moveRight(); bot.vx *= speedMult; }
       }
     }
@@ -733,6 +734,7 @@ class _Physics {
     if (bot.onGround) {
       if (dyBall < -18 && dxBall < 95) {
         // Medium jump chance when ball is above
+        // Restored dynamic jump chance
         double jumpThresh = max(0.15, 0.6 - difficulty * 0.03);
         if (_rng.nextDouble() > jumpThresh) bot.jumpKick(ball);
       }

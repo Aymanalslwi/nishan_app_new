@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>استوديو إعلانات نيشان | Nishan Ad Studio (/brag)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&family=Outfit:wght@600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="studio-container">
+    
+    <!-- Left: Studio Control Panel -->
+    <aside class="control-panel">
+      <div class="brand-badge">
+        <img src="assets/logo_transparent.png" alt="Nishan Logo" class="brand-logo" onerror="this.style.display='none'">
+        <div>
+          <h2>نيشان /brag</h2>
+          <span class="badge-tag">Launch Video Studio 🎬</span>
+        </div>
+      </div>
+
+      <p class="panel-desc">
+        توليد إعلانات فيديو ترويجية بنظام <strong>9:16 (TikTok & Reels)</strong> لتطبيق نيشان مع موك أب هاتف حي ومؤثرات صوتية وحركية.
+      </p>
+
+      <!-- Scene Navigator -->
+      <div class="panel-section">
+        <label class="section-title">المشاهد الإعلانية (Timeline)</label>
+        <div class="scene-buttons">
+          <button class="scene-btn active" data-time="0">
+            <span class="scene-num">1</span>
+            <div class="scene-info">
+              <strong>الهوك (Hook)</strong>
+              <small>0.0s - 3.2s</small>
+            </div>
+          </button>
+          <button class="scene-btn" data-time="3.5">
+            <span class="scene-num">2</span>
+            <div class="scene-info">
+              <strong>عرض التطبيق وباقات الألعاب</strong>
+              <small>3.2s - 7.0s</small>
+            </div>
+          </button>
+          <button class="scene-btn" data-time="7.2">
+            <span class="scene-num">3</span>
+            <div class="scene-info">
+              <strong>الشحن الفوري + النقاط</strong>
+              <small>7.0s - 11.0s</small>
+            </div>
+          </button>
+          <button class="scene-btn" data-time="11.2">
+            <span class="scene-num">4</span>
+            <div class="scene-info">
+              <strong>الخاتمة والدعوة للتحميل</strong>
+              <small>11.0s - 15.0s</small>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Hook Editor -->
+      <div class="panel-section">
+        <label class="section-title">تخصيص النصوص الإعلانية</label>
+        <div class="input-group">
+          <label>نص الهوك الأول (المشهد 1):</label>
+          <input type="text" id="hookTextInput" value="تعبت من الانتظار لشحن ألعابك؟ 🎮">
+        </div>
+        <div class="input-group">
+          <label>نص العرض (المشهد 2):</label>
+          <input type="text" id="showcaseTextInput" value="مع نيشان، شحن فوري بضغطة زر وبدون وسيط! ⚡">
+        </div>
+        <div class="input-group">
+          <label>نص الحافز (المشهد 3):</label>
+          <input type="text" id="rewardTextInput" value="شحن مباشر وثواني معدودة + نقاط مجانية لكل طلب 🪙">
+        </div>
+      </div>
+
+      <!-- Audio & Effects -->
+      <div class="panel-section">
+        <label class="section-title">المؤثرات الصوتية والموسيقى</label>
+        <div class="toggle-row">
+          <span>الموسيقى الإيقاعية والأصوات (Beats & SFX)</span>
+          <label class="switch">
+            <input type="checkbox" id="audioToggle" checked>
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="panel-actions">
+        <button id="exportVideoBtn" class="primary-btn export-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          تصدير الفيديو (MP4 / WebM)
+        </button>
+        <div id="exportStatus" class="export-status"></div>
+      </div>
+
+    </aside>
+
+    <!-- Right: 9:16 Video Player Stage -->
+    <main class="player-stage">
+      
+      <!-- Video Frame Container (9:16) -->
+      <div class="phone-stage-wrapper">
+        <div class="video-canvas-container" id="videoCanvas">
+          
+          <!-- Animated Background Elements -->
+          <div class="ambient-glow glow-1"></div>
+          <div class="ambient-glow glow-2"></div>
+          <div class="cyber-grid"></div>
+
+          <!-- Top Dynamic Banner / Hook Subtitles -->
+          <div class="floating-caption-box" id="captionBox">
+            <div class="caption-tag" id="captionTag">تطبيق نيشان NISHAN</div>
+            <h1 class="caption-text" id="captionText">تعبت من الانتظار لشحن ألعابك؟ 🎮</h1>
+          </div>
+
+          <!-- Floating Gaming Badges -->
+          <div class="floating-badges">
+            <div class="game-pill pill-ff">
+              <img src="assets/freefire.png" alt="Free Fire" onerror="this.style.display='none'">
+              <span>Free Fire</span>
+            </div>
+            <div class="game-pill pill-pubg">
+              <span>PUBG Mobile</span>
+            </div>
+            <div class="game-pill pill-steam">
+              <span>Steam Cards</span>
+            </div>
+          </div>
+
+          <!-- 3D Realistic Phone Mockup -->
+          <div class="iphone-mockup" id="iphoneDevice">
+            <!-- Hardware chassis & Island -->
+            <div class="iphone-notch">
+              <div class="dynamic-island">
+                <span class="island-camera"></span>
+                <span class="island-sensor"></span>
+                <div class="island-pill-content">
+                  <span class="live-dot"></span>
+                  <span class="island-text">Nishan ⚡</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phone Screen Content (Live Flutter App UI Replication) -->
+            <div class="screen-content" id="screenContent">
+              
+              <!-- Screen Top Bar -->
+              <div class="app-topbar">
+                <div class="app-user-info">
+                  <div class="avatar-circle">🎯</div>
+                  <div>
+                    <div class="app-username">أهلاً بك يا بطل</div>
+                    <div class="app-points">
+                      <img src="assets/nishan_coin.png" class="coin-tiny" alt="Coin" onerror="this.style.display='none'">
+                      <span id="pointsDisplay">1,450 نقطة</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="app-balance-badge">
+                  <span>الرصيد: <strong>$45.00</strong></span>
+                </div>
+              </div>
+
+              <!-- Screen Scene 1: Game Banner -->
+              <div class="screen-hero-banner" id="screenBanner">
+                <div class="banner-gradient"></div>
+                <div class="banner-text">
+                  <span class="promo-pill">عرض ناري 🔥</span>
+                  <h3>اشحن فوراً واستلم كودك بثواني!</h3>
+                </div>
+              </div>
+
+              <!-- Screen Scene 2: Game Packages List -->
+              <div class="packages-section" id="packagesSection">
+                <div class="section-header-mini">الباقات الأكثر طلباً</div>
+                <div class="package-card featured" id="pkg1">
+                  <div class="pkg-icon-box">
+                    <img src="assets/freefire.png" alt="Free Fire" onerror="this.style.display='none'">
+                  </div>
+                  <div class="pkg-details">
+                    <div class="pkg-name">1080 جوهرة فري فاير</div>
+                    <div class="pkg-speed">⚡ شحن فوري بـ ID</div>
+                  </div>
+                  <div class="pkg-price">
+                    <div class="price-val">$9.99</div>
+                    <div class="pts-reward">+50 نقطة</div>
+                  </div>
+                  <div class="select-indicator">✓</div>
+                </div>
+
+                <div class="package-card" id="pkg2">
+                  <div class="pkg-icon-box pubg-bg">
+                    <span>UC</span>
+                  </div>
+                  <div class="pkg-details">
+                    <div class="pkg-name">660 شدة ببجي موبايل</div>
+                    <div class="pkg-speed">⚡ تسليم فوري وتلقائي</div>
+                  </div>
+                  <div class="pkg-price">
+                    <div class="price-val">$9.49</div>
+                    <div class="pts-reward">+45 نقطة</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Screen Scene 3: Instant Top-up Bottom Sheet Modal -->
+              <div class="topup-sheet-modal" id="topupModal">
+                <div class="sheet-drag-handle"></div>
+                <div class="success-ring">
+                  <svg class="checkmark-svg" viewBox="0 0 52 52">
+                    <circle class="checkmark-circle" cx="26" cy="26" r="25" fill="none"/>
+                    <path class="checkmark-check" fill="none" d="M14.1 27.2l7.1 7.2 16.7-16.8"/>
+                  </svg>
+                </div>
+                <h3>تم شحن طلبك بنجاح! 🚀</h3>
+                <p class="order-id">رقم المعاملة: #NS-984210</p>
+                
+                <div class="points-earned-box">
+                  <img src="assets/nishan_coin.png" class="coin-bounce" alt="Coin">
+                  <span>ربحت <strong>+50 نقطة نيشان</strong> مجانية!</span>
+                </div>
+
+                <div class="sheet-btn-done">تم الاستلام فورياً ✓</div>
+              </div>
+
+              <!-- Particles Container -->
+              <div class="confetti-container" id="confettiContainer"></div>
+
+            </div> <!-- /screen-content -->
+
+            <!-- Phone Reflection Layer -->
+            <div class="iphone-glare"></div>
+          </div> <!-- /iphone-mockup -->
+
+          <!-- Scene 4 Call to Action Overlay -->
+          <div class="cta-overlay" id="ctaOverlay">
+            <div class="cta-logo-wrap">
+              <img src="assets/logo_transparent.png" alt="Nishan" class="cta-logo" onerror="this.src='assets/logo.png'">
+            </div>
+            <h2 class="cta-title">تطبيق نيشان | NISHAN</h2>
+            <p class="cta-tagline">شحن الألعاب والبطاقات الرقمية الأسرع والأكثر أماناً</p>
+            <div class="cta-button-pulse">
+              <span>حمّل التطبيق الآن 🚀</span>
+            </div>
+            <div class="store-badges">
+              <span class="store-badge">Google Play</span>
+              <span class="store-badge">APK مباشر</span>
+            </div>
+          </div>
+
+        </div> <!-- /video-canvas-container -->
+      </div> <!-- /phone-stage-wrapper -->
+
+      <!-- Timeline & Playback Bar -->
+      <div class="player-controls">
+        <button id="playPauseBtn" class="control-circle-btn">
+          <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <svg id="pauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none;"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+
+        <button id="restartBtn" class="control-circle-btn secondary">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+        </button>
+
+        <!-- Time Track -->
+        <div class="timeline-bar-wrapper">
+          <div class="timeline-track" id="timelineTrack">
+            <div class="timeline-progress" id="timelineProgress"></div>
+            <div class="timeline-handle" id="timelineHandle"></div>
+          </div>
+          <div class="timeline-time">
+            <span id="currentTimeLabel">00:00</span> / <span>00:15</span>
+          </div>
+        </div>
+
+        <div class="speed-toggle">
+          <span id="speedLabel">1.0x</span>
+        </div>
+      </div>
+
+    </main>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

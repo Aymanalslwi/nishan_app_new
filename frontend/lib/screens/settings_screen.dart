@@ -72,6 +72,18 @@ class SettingsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
 
+                if (!authProvider.isGuest && authProvider.user?.hasUsedPromoCode == false) ...[
+                  _SettingsGroup(
+                    title: 'المكافآت والهدايا', // Hardcoded for now since it's a new feature
+                    isDark: isDark,
+                    primary: primary,
+                    children: const [
+                      _PromoCodeTile(),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                ],
+
                 _SettingsGroup(
                   title: context.tr('account_security'),
                   isDark: isDark,
@@ -695,6 +707,132 @@ class _ThemeTile extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+// ── Promo Code Tile ───────────────────────────────────────────────────────
+class _PromoCodeTile extends StatefulWidget {
+  const _PromoCodeTile();
+
+  @override
+  State<_PromoCodeTile> createState() => _PromoCodeTileState();
+}
+
+class _PromoCodeTileState extends State<_PromoCodeTile> {
+  bool _isLoading = false;
+
+  void _showPromoCodeDialog(BuildContext context) {
+    final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
+    final primary = isDark ? const Color(0xFF3B82F6) : AppColors.royalBlue;
+    final bgColor = isDark ? AppColors.darkSurface : Colors.white;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    
+    final TextEditingController codeController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (context, setStateDialog) {
+            return AlertDialog(
+              backgroundColor: bgColor,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+              title: Row(
+                children: [
+                  Icon(Icons.card_giftcard, color: primary),
+                  const SizedBox(width: 10),
+                  Text(
+                    'كود الهدية / الإحالة',
+                    style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.bold),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'إذا كان لديك كود هدية أو إحالة، أدخله هنا للحصول على نقاط إضافية. (يُسمح بكود واحد لكل حساب)',
+                    style: TextStyle(color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted, fontSize: 13, height: 1.5),
+                  ),
+                  const SizedBox(height: 16),
+                  TextField(
+                    controller: codeController,
+                    style: TextStyle(color: textColor),
+                    decoration: InputDecoration(
+                      hintText: 'أدخل الكود هنا...',
+                      hintStyle: TextStyle(color: isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted),
+                      filled: true,
+                      fillColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: BorderSide.none,
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: Text(context.tr('cancel'), style: const TextStyle(color: Colors.grey)),
+                ),
+                ElevatedButton(
+                  onPressed: _isLoading ? null : () async {
+                    final code = codeController.text.trim();
+                    if (code.isEmpty) return;
+
+                    setStateDialog(() => _isLoading = true);
+
+                    try {
+                      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                      final response = await ApiService.applyPromoCode(code, authProvider.token!);
+                      
+                      setStateDialog(() => _isLoading = false);
+                      
+                      if (response['status'] == 'success') {
+                        Navigator.pop(ctx);
+                        AppNotifications.showSuccess(context, response['message']);
+                        authProvider.init(); // refresh points
+                      } else {
+                        AppNotifications.showError(context, response['message'] ?? 'حدث خطأ');
+                      }
+                    } catch (e) {
+                      setStateDialog(() => _isLoading = false);
+                      AppNotifications.showError(context, 'خطأ في الاتصال');
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  child: _isLoading 
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Text('تفعيل الكود', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            );
+          }
+        );
+      }
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Provider.of<ThemeProvider>(context).isDark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+
+    return ListTile(
+      leading: _IconBox(
+        icon: Icons.card_giftcard_rounded,
+        color: const Color(0xFFEC4899),
+        isDark: isDark,
+      ),
+      title: Text('كود الهدية / الإحالة', style: TextStyle(color: textColor, fontSize: 14)),
+      trailing: const Icon(Icons.chevron_right_rounded, color: Colors.grey),
+      onTap: () => _showPromoCodeDialog(context),
     );
   }
 }

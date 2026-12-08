@@ -280,7 +280,7 @@ function notificationsApp() {
         async fetchUsers() {
             this.isLoading = true;
             try {
-                const res = await fetch(`/nishan-owner-panel/users/search/?q=${encodeURIComponent(this.searchQuery)}`);
+                const res = await fetch(`/xkq92-mntp-8812z/users/search/?q=${encodeURIComponent(this.searchQuery)}`);
                 const data = await res.json();
                 if(data.status === 'success') {
                     this.users = data.users;
@@ -333,7 +333,7 @@ function notificationsApp() {
         async deleteNotification(id) {
             if(!confirm('هل أنت متأكد من حذف هذا الإشعار؟ سيعتبر محذوفاً ولن يظهر للمستخدم بعد الآن.')) return;
             try {
-                const res = await fetch(`/nishan-owner-panel/notifications/delete/${id}/`, {
+                const res = await fetch(`/xkq92-mntp-8812z/notifications/delete/${id}/`, {
                     method: 'POST',
                     headers: {
                         'X-CSRFToken': '{{ csrf_token }}'

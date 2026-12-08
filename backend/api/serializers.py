@@ -7,11 +7,16 @@ class UserSerializer(serializers.ModelSerializer):
     daily_progress = serializers.SerializerMethodField()
     avatar_url = serializers.SerializerMethodField()
     nishan_id = serializers.SerializerMethodField()
+    has_used_promo_code = serializers.SerializerMethodField()
 
     class Meta:
         model = User
         # Expose points (integer) instead of balance (dollars)
-        fields = ['id', 'nishan_id', 'username', 'email', 'phone_number', 'country', 'is_verified', 'points', 'is_admin', 'created_at', 'last_login', 'avatar_url', 'daily_progress', 'registration_source']
+        fields = ['id', 'nishan_id', 'username', 'email', 'phone_number', 'country', 'is_verified', 'points', 'is_admin', 'created_at', 'last_login', 'avatar_url', 'daily_progress', 'registration_source', 'has_used_promo_code']
+
+    def get_has_used_promo_code(self, obj):
+        from .models import PromoCodeUsage
+        return PromoCodeUsage.objects.filter(user=obj).exists()
 
     def get_nishan_id(self, obj):
         return obj.account_id if obj.account_id else str(10000000 + obj.id)
@@ -221,7 +226,7 @@ class TransactionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Transaction
         fields = ['id', 'user', 'username', 'game', 'game_name', 'game_icon', 
-                  'player_identifier', 'amount', 'status', 'provider_response', 'delivery_code', 'created_at', 'input_type']
+                  'player_identifier', 'amount', 'package_name', 'status', 'provider_response', 'delivery_code', 'created_at', 'input_type']
 
     def get_game_icon(self, obj):
         request = self.context.get('request') if hasattr(self, 'context') else None

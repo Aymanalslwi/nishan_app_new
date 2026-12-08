@@ -30,6 +30,11 @@
                     <div class="flex items-center gap-3">
                         <span>ID: {{ u.account_id|default:u.id }}</span>
                         <span>منذ: {{ u.created_at|date:"Y-m-d" }}</span>
+                        {% if u.country %}
+                        <span class="flex items-center gap-1 text-indigo-400 font-bold"><i data-lucide="map-pin" class="w-4 h-4"></i> {{ u.country }}</span>
+                        {% else %}
+                        <span class="flex items-center gap-1 text-slate-500 opacity-60"><i data-lucide="map-pin" class="w-4 h-4"></i> غير محدد</span>
+                        {% endif %}
                     </div>
                     <div class="flex items-center gap-2 bg-black/20 px-3 py-1.5 rounded-lg w-fit mt-1 border border-white/5">
                         <i data-lucide="mail" class="w-4 h-4 text-slate-500"></i>
@@ -119,8 +124,53 @@
         </div>
     </div>
 
+    <!-- Referral/Promo Code Usage -->
+    <div>
+        <h4 class="text-white font-bold mb-3 flex items-center gap-2">
+            <i data-lucide="tag" class="w-5 h-5 text-secondary"></i> نظام الإحالة (كود الدعوة / الخصم)
+        </h4>
+        {% if promo_usage %}
+        <div class="bg-gradient-to-r from-emerald-500/10 via-emerald-500/5 to-transparent p-4 rounded-xl border border-emerald-500/20 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-12 h-12 rounded-xl bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                    <i data-lucide="gift" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400 font-semibold">الكود المستخدم:</span>
+                        <span class="px-2.5 py-0.5 bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 rounded-md font-mono font-black text-sm tracking-wide">
+                            {{ promo_usage.promo_code.code }}
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 mt-1 flex items-center gap-2">
+                        <span>المعلن: <strong class="text-white">{{ promo_usage.promo_code.advertiser_name|default:"عام / غير محدد" }}</strong></span>
+                        <span class="text-slate-600">•</span>
+                        <span>تاريخ الاستخدام: <strong class="text-slate-300 font-mono">{{ promo_usage.created_at|date:"Y-m-d H:i" }}</strong></span>
+                    </p>
+                </div>
+            </div>
+            <div class="bg-dark/80 px-4 py-2 rounded-lg border border-white/5 text-center w-full md:w-auto">
+                <p class="text-[11px] text-slate-400">الهدية المكتسبة</p>
+                <p class="text-base font-black text-amber-400 flex items-center justify-center gap-1">
+                    +{{ promo_usage.promo_code.reward_points }} <i data-lucide="star" class="w-4 h-4 fill-current"></i>
+                </p>
+            </div>
+        </div>
+        {% else %}
+        <div class="bg-dark p-4 rounded-xl border border-white/5 flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center text-slate-500 flex-shrink-0">
+                <i data-lucide="slash" class="w-5 h-5"></i>
+            </div>
+            <div>
+                <p class="text-slate-300 text-sm font-semibold">لم يستخدم أي كود إحالة</p>
+                <p class="text-xs text-slate-500">هذا الحساب تم تسجيله بشكل مباشر دون إدخال كود دعوة أو خصم.</p>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    
     <!-- Transactions Summary -->
-    <div class="flex gap-4 p-4 bg-dark/50 rounded-xl border border-white/5">
+    <div class="flex gap-4 p-4 bg-dark/50 rounded-xl border border-white/5 mt-4">
         <div class="flex-1 text-center border-l border-white/10 last:border-0">
             <p class="text-emerald-400 text-2xl font-black">{{ successful_tx }}</p>
             <p class="text-xs text-slate-400 mt-1">شحنات ناجحة</p>

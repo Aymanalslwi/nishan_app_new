@@ -49,7 +49,11 @@ def update_constants_file(ip):
         return False
 
 if __name__ == "__main__":
-    print("--- Nishan IP Auto-Updater ---")
     ip = get_local_ip()
-    print(f"Detected Network IP: {ip}")
     update_constants_file(ip)
+    print("===================================================")
+    print(f" [OK] Detected IP Address : {ip}")
+    print(f" [PC] Localhost Link      : http://127.0.0.1:3000")
+    print(f" [Phone] Network Link     : http://{ip}:3000")
+    print(f" [Phone] API URL          : http://{ip}:3000/api")
+    print("===================================================")

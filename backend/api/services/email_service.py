@@ -33,14 +33,17 @@ class EmailService:
               f"📧 [EMAIL GATEWAY SIMULATOR] Sending OTP to: {email}\n" \
               f"💬 Message: Your verification code for NISHAN is: {code}\n" \
               f"====================================================\n"
-        print(msg)
-        logger.info(f"Email OTP Sent to {email} with code {code}")
+        logger.info(f"Email OTP generated for {email}")
         # -----------------------------------------------------------
 
         # ----------------- PRODUCTION INTEGRATIONS (BREVO API) -----------------
         try:
+            import os
             import requests
-            api_key = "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"
+            from django.conf import settings
+            api_key = os.environ.get("BREVO_API_KEY") or getattr(settings, "CONFIG", {}).get("BREVO_API_KEY", "")
+            if not api_key:
+                raise Exception("BREVO_API_KEY is not configured")
             brevo_url = "https://api.brevo.com/v3/smtp/email"
             headers = {
                 "accept": "application/json",
@@ -69,7 +72,7 @@ class EmailService:
                 </div>
                 """
             }
-            res = requests.post(brevo_url, json=payload, headers=headers)
+            res = requests.post(brevo_url, json=payload, headers=headers, timeout=15)
             res_data = res.json()
             if res.status_code not in [200, 201, 202]:
                 raise Exception(res_data.get('message', 'Failed to send email via Brevo API'))

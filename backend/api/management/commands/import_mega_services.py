@@ -194,12 +194,12 @@ class Command(BaseCommand):
                 }
             )
             
-            # If package already exists, update price/details but retain active status
+            # If package already exists, do not overwrite the price to preserve user's manual pricing
             if not pkg_created:
-                package.game = game
-                package.name = service_name
-                package.price = points_price
-                package.save()
+                # We only update the name if we want, but it's safer to leave everything as the user configured it.
+                # package.name = service_name
+                # package.save()
+                pass
             else:
                 imported_packages += 1
 

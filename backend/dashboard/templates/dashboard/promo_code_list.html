@@ -1,0 +1,192 @@
+{% extends 'dashboard/base.html' %}
+{% load static %}
+{% block content %}
+
+<!-- Header -->
+<div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+    <div>
+        <h1 class="text-2xl font-bold text-white mb-1">الأكواد الترويجية</h1>
+        <p class="text-slate-400 text-sm">إدارة أكواد الخصم والهدايا ونظام الإحالة.</p>
+    </div>
+    
+    <div class="flex items-center gap-3">
+        <button onclick="openPromoModal()" class="h-11 px-5 bg-primary hover:bg-primary/90 text-white rounded-xl font-medium transition-colors flex items-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            إنشاء كود جديد
+        </button>
+    </div>
+</div>
+
+<!-- Promo Codes Table -->
+<div class="bg-dark-lighter border border-white/5 rounded-2xl overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-right">
+            <thead class="text-xs text-slate-400 bg-white/5 border-b border-white/5">
+                <tr>
+                    <th class="px-6 py-4 font-medium text-right">الكود</th>
+                    <th class="px-6 py-4 font-medium text-right">المعلن / المؤثر</th>
+                    <th class="px-6 py-4 font-medium text-center">الهدية (نقاط)</th>
+                    <th class="px-6 py-4 font-medium text-center">الاستخدام</th>
+                    <th class="px-6 py-4 font-medium text-center">انتهاء الصلاحية</th>
+                    <th class="px-6 py-4 font-medium text-center">الحالة</th>
+                    <th class="px-6 py-4 font-medium text-center">إجراءات</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-white/5 text-slate-300">
+                {% for p in promo_codes %}
+                <tr class="hover:bg-white/5 transition-colors">
+                    <td class="px-6 py-4 font-bold text-primary">{{ p.code }}</td>
+                    <td class="px-6 py-4">
+                        {{ p.advertiser_name|default:"-" }}
+                        {% if p.advertiser_user %}
+                            <br><span class="text-[10px] text-pink-400">حساب: {{ p.advertiser_user.username }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <span class="text-yellow-400 font-bold">+{{ p.reward_points }}</span> للمستخدم
+                        {% if p.advertiser_reward > 0 %}
+                            <br><span class="text-pink-400 text-xs">+{{ p.advertiser_reward }} للمعلن</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        <div class="flex flex-col items-center">
+                            <span class="{% if p.current_uses >= p.max_uses %}text-red-400{% else %}text-emerald-400{% endif %} font-bold">
+                                {{ p.current_uses }} / {{ p.max_uses }}
+                            </span>
+                            <div class="w-full bg-white/10 rounded-full h-1.5 mt-1.5 overflow-hidden">
+                                <div class="bg-primary h-1.5 rounded-full" style="width: {% widthratio p.current_uses p.max_uses 100 %}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 text-center text-slate-400 dir-ltr text-xs">
+                        {% if p.expires_at %}{{ p.expires_at|date:"Y-m-d H:i" }}{% else %}لا تنتهي{% endif %}
+                    </td>
+                    <td class="px-6 py-4 text-center">
+                        {% if p.is_valid %}
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">فعال</span>
+                        {% else %}
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-medium bg-red-500/10 text-red-400 border border-red-500/20">غير فعال</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex items-center justify-center gap-2">
+                            <button onclick="editPromo('{{ p.id }}')" class="p-2 text-slate-400 hover:text-white bg-white/5 hover:bg-white/10 rounded-lg transition-colors" title="تعديل">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            </button>
+                            <button onclick="deletePromo('{{ p.id }}')" class="p-2 text-slate-400 hover:text-red-400 bg-white/5 hover:bg-red-500/10 rounded-lg transition-colors" title="حذف">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="px-6 py-12 text-center text-slate-500">
+                        لا توجد أكواد ترويجية حالياً.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal Container -->
+<div id="promoModalContainer"></div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function closePromoModal() {
+    document.getElementById('promoModalContainer').innerHTML = '';
+}
+
+function openPromoModal() {
+    fetch("{% url 'promo_code_create' %}")
+        .then(res => res.text())
+        .then(html => {
+            document.getElementById('promoModalContainer').innerHTML = html;
+        });
+}
+
+function editPromo(id) {
+    const url = "{% url 'promo_code_update' 999999 %}".replace('999999', id);
+    fetch(url)
+        .then(res => res.text())
+        .then(html => {
+            document.getElementById('promoModalContainer').innerHTML = html;
+        });
+}
+
+function deletePromo(id) {
+    if(!confirm('هل أنت متأكد من حذف هذا الكود؟')) return;
+    
+    const url = "{% url 'promo_code_delete' 999999 %}".replace('999999', id);
+    
+    fetch(url, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': getCookie('csrftoken')
+        }
+    })
+    .then(r => r.json())
+    .then(data => {
+        if(data.status === 'success') {
+            window.location.reload();
+        } else {
+            alert(data.message);
+        }
+    });
+}
+
+// Handle Modal Form Submission using Event Delegation
+document.addEventListener('submit', function(e) {
+    if(e.target && e.target.id === 'promoForm') {
+        e.preventDefault();
+        const form = e.target;
+        const btn = document.getElementById('submitBtn');
+        
+        btn.disabled = true;
+        btn.innerHTML = 'جاري الحفظ...';
+        
+        const formData = new FormData(form);
+        const actionUrl = form.getAttribute('data-action-url');
+        
+        fetch(actionUrl, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(r => r.json())
+        .then(data => {
+            if(data.status === 'success') {
+                window.location.reload();
+            } else {
+                alert(data.message);
+                btn.disabled = false;
+                btn.innerHTML = btn.getAttribute('data-original-text');
+            }
+        }).catch(err => {
+            alert('حدث خطأ أثناء الاتصال بالخادم.');
+            btn.disabled = false;
+            btn.innerHTML = btn.getAttribute('data-original-text');
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -395,7 +395,7 @@ function supportTickets() {
         
         async fetchTickets() {
             try {
-                const res = await fetch('/nishan-owner-panel/support/fetch/');
+                const res = await fetch('/xkq92-mntp-8812z/support/fetch/');
                 const data = await res.json();
                 if (data.status === 'success') {
                     this.tickets = data.tickets;
@@ -469,7 +469,7 @@ function supportTickets() {
             // Mark as Read
             if (ticket.status === 'Unread' || ticket.status === 'Open') {
                 try {
-                    const res = await fetch(`/nishan-owner-panel/support/read/${ticket.id}/`, {
+                    const res = await fetch(`/xkq92-mntp-8812z/support/read/${ticket.id}/`, {
                         method: 'POST',
                         headers: {'X-CSRFToken': '{{ csrf_token }}'}
                     });
@@ -528,7 +528,7 @@ function supportTickets() {
             }
             
             try {
-                const res = await fetch(`/nishan-owner-panel/support/reply/${this.selectedTicket.id}/`, {
+                const res = await fetch(`/xkq92-mntp-8812z/support/reply/${this.selectedTicket.id}/`, {
                     method: 'POST',
                     body: formData
                 });

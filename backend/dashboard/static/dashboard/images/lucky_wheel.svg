@@ -1,0 +1,17 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <g transform="translate(50, 50)">
+    <!-- Wheel Slices -->
+    <path d="M0 0 L0 -40 A40 40 0 0 1 34.64 -20 Z" fill="#FF3B30"/>
+    <path d="M0 0 L34.64 -20 A40 40 0 0 1 34.64 20 Z" fill="#FF9500"/>
+    <path d="M0 0 L34.64 20 A40 40 0 0 1 0 40 Z" fill="#FFCC00"/>
+    <path d="M0 0 L0 40 A40 40 0 0 1 -34.64 20 Z" fill="#4CD964"/>
+    <path d="M0 0 L-34.64 20 A40 40 0 0 1 -34.64 -20 Z" fill="#5AC8FA"/>
+    <path d="M0 0 L-34.64 -20 A40 40 0 0 1 0 -40 Z" fill="#007AFF"/>
+    
+    <!-- Inner Center -->
+    <circle cx="0" cy="0" r="8" fill="#FFFFFF"/>
+    <circle cx="0" cy="0" r="4" fill="#333333"/>
+  </g>
+  <!-- Pointer -->
+  <polygon points="43,15 57,15 50,2" fill="#FFFFFF"/>
+</svg>

@@ -357,6 +357,25 @@ class ApiService {
     }
   }
 
+  static Future<Transaction?> getTransactionStatus(String token, int txId) async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/transactions/$txId/status'),
+        headers: await _authHeaders(token: token),
+      ).timeout(const Duration(seconds: 12));
+
+      if (response.statusCode == 200) {
+        final Map<String, dynamic> data = jsonDecode(response.body);
+        if (data['transaction'] is Map<String, dynamic>) {
+          return Transaction.fromJson(data['transaction']);
+        }
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  }
+
   static Future<List<PointTransaction>> getPointTransactions(String token) async {
     try {
       final response = await http.get(
@@ -560,6 +579,21 @@ class ApiService {
       );
 
       return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  static Future<Map<String, dynamic>> applyPromoCode(String code, String token) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/marketing/apply-code'),
+        headers: await _authHeaders(token: token),
+        body: jsonEncode({'code': code}),
+      ).timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body);
+      return data;
     } catch (e) {
       return {'status': 'error', 'message': _getErrorMessage(e)};
     }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -8,6 +9,7 @@ import '../utils/app_theme.dart';
 import '../widgets/topup_receipt_dialog.dart';
 import '../services/api_service.dart';
 import '../models/point_transaction.dart';
+import '../models/transaction.dart' as models;
 import '../l10n/app_translations.dart';
 import '../utils/package_translator.dart';
 
@@ -20,6 +22,59 @@ class TransactionsScreen extends StatefulWidget {
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
   String _filter = 'All';
+  List<models.Transaction>? _items;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final token = Provider.of<AuthProvider>(context, listen: false).token ?? '';
+      _load(token);
+      _timer = Timer.periodic(const Duration(seconds: 8), (_) {
+        if (!mounted) return;
+        final hasPending = _items?.any((t) => t.status == 'Pending') ?? true;
+        if (hasPending) {
+          final t = Provider.of<AuthProvider>(context, listen: false).token ?? '';
+          _load(t);
+        }
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load(String token) async {
+    if (token.isEmpty) return;
+    final list = await ApiService.getTransactions(token);
+    if (!mounted) return;
+    setState(() => _items = list);
+  }
+
+  Map<String, dynamic> _toRequestMap(models.Transaction t) {
+    final st = t.status == 'Completed'
+        ? 'completed'
+        : t.status == 'Failed'
+            ? 'rejected'
+            : 'pending';
+    return {
+      'transactionId': t.id.toString(),
+      'gameName': t.gameName ?? '',
+      'packageName': t.packageName ?? '',
+      'playerId': t.playerIdentifier,
+      'pricePoints': t.amount,
+      'gameImage': t.gameIcon ?? '',
+      'status': st,
+      'timestamp': Timestamp.fromDate(t.createdAt.toLocal()),
+      'deliveryCode': t.deliveryCode ?? '',
+      'providerResponse': t.providerResponse ?? '',
+    };
+  }
 
   String? _statusForFilter(String filter) {
     switch (filter) {
@@ -191,56 +246,42 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                 );
               }
 
-              // Debug: print the currentUserId used for querying
-              try {
-                print('Firestore query userId: $currentUserId');
-              } catch (_) {}
-
               final status = _statusForFilter(_filter);
-              Query<Map<String, dynamic>> query = FirebaseFirestore.instance
-                  .collection('requests')
-                  .where('userId', isEqualTo: currentUserId)
-                  .orderBy('timestamp', descending: true);
-
-              if (status != null) {
-                query = query.where('status', isEqualTo: status);
+              if (_items == null) {
+                return const Center(child: CircularProgressIndicator());
               }
 
-              return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-                stream: query.snapshots(),
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Center(child: Text('${context.tr('error_title')}: ${snapshot.error}'));
-                  }
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+              final docs = _items!
+                  .map(_toRequestMap)
+                  .where((m) => status == null || m['status'] == status)
+                  .toList();
+              if (docs.isEmpty) {
+                return RefreshIndicator(
+                  onRefresh: () => _load(authProvider.token ?? ''),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    children: [
+                      SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+                      Center(
+                        child: Text(context.tr('no_transactions'),
+                            style: Theme.of(context).textTheme.titleMedium),
+                      ),
+                    ],
+                  ),
+                );
+              }
 
-                  final docs = snapshot.data?.docs ?? [];
-                  if (docs.isEmpty) {
-                    return Center(
-                      child: Text(context.tr('no_transactions'),
-                          style: Theme.of(context).textTheme.titleMedium),
-                    );
-                  }
-
-                  return RefreshIndicator(
-                    onRefresh: () async {
-                      // Stream updates in real-time; this is a noop to satisfy UI.
-                      await Future<void>.delayed(
-                          const Duration(milliseconds: 300));
-                    },
-                    child: ListView.builder(
-                      padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-                      itemCount: docs.length,
-                      itemBuilder: (context, index) {
-                        final doc = docs[index];
-                        final data = doc.data();
-                        return _buildRequestCard(data, doc.id);
-                      },
-                    ),
-                  );
-                },
+              return RefreshIndicator(
+                onRefresh: () => _load(authProvider.token ?? ''),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
+                  itemCount: docs.length,
+                  itemBuilder: (context, index) {
+                    final data = docs[index];
+                    return _buildRequestCard(data, data['transactionId'].toString());
+                  },
+                ),
               );
               }),
             ),

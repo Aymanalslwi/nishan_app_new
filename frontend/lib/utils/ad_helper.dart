@@ -5,13 +5,13 @@ import 'vpn_checker.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import '../services/api_service.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class AdHelper {
   // Unity Ads IDs
   static const String androidGameId = '800194630';
-  static const String iosGameId = '800194631'; // Placeholder if needed
+  static const String iosGameId = '800194631';
   
   static const String interstitialAdUnitId = 'Interstitial_Android';
   static const String rewardedAdUnitId = 'Rewarded_Android';
@@ -19,34 +19,44 @@ class AdHelper {
 
   static DateTime _lastAdShownTime = DateTime.now().subtract(const Duration(minutes: 5));
   static int _activityCount = 0;
-
   static bool _isInitialized = false;
+  static int _rewardedAdFailedCount = 0;
 
-  /// Initialize Unity Ads
+  /// Initialize Unity Ads with instant pre-caching
   static Future<void> initialize() async {
     if (_isInitialized) return;
     
-    await UnityAds.init(
-      gameId: Platform.isAndroid ? androidGameId : iosGameId,
-      testMode: kDebugMode, // Use test mode during development
-      onComplete: () {
-        debugPrint('Unity Ads Initialization Complete');
-        _isInitialized = true;
-        loadInterstitialAd();
-        loadRewardedAd();
-      },
-      onFailed: (error, message) {
-        debugPrint('Unity Ads Initialization Failed: $error - $message');
-      },
-    );
+    try {
+      await UnityAds.init(
+        gameId: Platform.isAndroid ? androidGameId : iosGameId,
+        testMode: false, // Real production ads everywhere
+        onComplete: () {
+          debugPrint('Unity Ads Initialized Successfully! Pre-caching ads...');
+          _isInitialized = true;
+          loadInterstitialAd();
+          loadRewardedAd();
+        },
+        onFailed: (error, message) {
+          debugPrint('Unity Ads Initialization Failed: $error - $message');
+        },
+      );
+    } catch (e) {
+      debugPrint('Unity Ads Init Exception: $e');
+    }
   }
 
-  /// Load Interstitial Ad
+  /// Load Interstitial Ad (pre-cache)
   static void loadInterstitialAd() {
     UnityAds.load(
       placementId: interstitialAdUnitId,
-      onComplete: (placementId) => debugPrint('Interstitial Ad Loaded'),
-      onFailed: (placementId, error, message) => debugPrint('Interstitial Ad Failed to Load: $error - $message'),
+      onComplete: (placementId) => debugPrint('Unity Interstitial Ad Loaded & Cached'),
+      onFailed: (placementId, error, message) {
+        debugPrint('Unity Interstitial Load Failed: $error - $message');
+        // Retry loading after 15 seconds
+        Future.delayed(const Duration(seconds: 15), () {
+          loadInterstitialAd();
+        });
+      },
     );
   }
 
@@ -56,21 +66,21 @@ class AdHelper {
     if (random.nextDouble() > probability) {
       return; // Skip showing ad
     }
-    
+
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) return; // Silent abort if VPN is active
 
     UnityAds.showVideoAd(
       placementId: interstitialAdUnitId,
       onComplete: (placementId) {
-        loadInterstitialAd(); // Reload for next time
+        loadInterstitialAd(); // Reload immediately for next time
       },
       onFailed: (placementId, error, message) {
         loadInterstitialAd();
       },
       onSkipped: (placementId) {
         loadInterstitialAd();
-      }
+      },
     );
     _lastAdShownTime = DateTime.now();
     _activityCount = 0;
@@ -81,13 +91,13 @@ class AdHelper {
 
     // 1. Cooldown check: 60s in testing, 300s (5 minutes) in production
     final timePassed = DateTime.now().difference(_lastAdShownTime);
-    final cooldownLimit = kDebugMode ? 60 : 300;
+    const cooldownLimit = kDebugMode ? 60 : 300;
     if (timePassed.inSeconds < cooldownLimit) {
       return;
     }
 
     // 2. Activity threshold: 4 actions in testing, 6 actions in production
-    final activityLimit = kDebugMode ? 4 : 6;
+    const activityLimit = kDebugMode ? 4 : 6;
     if (_activityCount < activityLimit) {
       return;
     }
@@ -102,11 +112,10 @@ class AdHelper {
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) return;
 
-    // 5. Trigger showing of ad based on probability (50% in testing, 60% in production)
+    // 5. Trigger showing of ad based on probability
     final random = Random();
-    final double prob = kDebugMode ? 0.5 : 0.6;
+    const double prob = kDebugMode ? 0.5 : 0.6;
     if (random.nextDouble() < prob) {
-      // For Unity, we just show standard interstitial since rewarded is explicit
       UnityAds.showVideoAd(
         placementId: interstitialAdUnitId,
         onComplete: (placementId) {
@@ -117,7 +126,7 @@ class AdHelper {
         },
         onSkipped: (placementId) {
           loadInterstitialAd();
-        }
+        },
       );
       _lastAdShownTime = DateTime.now();
       _activityCount = 0;
@@ -126,17 +135,22 @@ class AdHelper {
     }
   }
 
-  /// Load Rewarded Ad
+  /// Load Rewarded Ad (pre-cache)
   static void loadRewardedAd() {
     UnityAds.load(
       placementId: rewardedAdUnitId,
-      onComplete: (placementId) => debugPrint('Rewarded Ad Loaded'),
-      onFailed: (placementId, error, message) => debugPrint('Rewarded Ad Failed to Load: $error - $message'),
+      onComplete: (placementId) => debugPrint('Unity Rewarded Ad Loaded & Cached (Ready to show!)'),
+      onFailed: (placementId, error, message) {
+        debugPrint('Unity Rewarded Load Failed: $error - $message');
+        // Retry pre-caching after 10 seconds so an ad is always ready in memory
+        Future.delayed(const Duration(seconds: 10), () {
+          loadRewardedAd();
+        });
+      },
     );
   }
 
-  static int _rewardedAdFailedCount = 0;
-
+  /// Check if the user's country is blocked for ads (e.g. Yemen, Sudan, Somalia, Syria)
   static Future<bool> isCountryBlockedForAds() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -159,7 +173,14 @@ class AdHelper {
   }
 
   /// Show Rewarded Ad and trigger callback if rewarded
-  static void showRewardedAd(Function onRewardEarned, Function onAdFailedOrClosed, {Function? onAdNotReady, Function? onVpnDetected, Function? onExcessiveFails}) async {
+  static void showRewardedAd(
+    Function onRewardEarned,
+    Function onAdFailedOrClosed, {
+    Function? onAdNotReady,
+    Function? onVpnDetected,
+    Function? onExcessiveFails,
+  }) async {
+    // 1. VPN check
     bool isVpn = await VpnChecker.isVpnActive();
     if (isVpn) {
       if (onVpnDetected != null) {
@@ -172,6 +193,7 @@ class AdHelper {
       return;
     }
 
+    // 2. Country check (Yemen block)
     bool isBlockedCountry = await isCountryBlockedForAds();
     if (isBlockedCountry) {
       _rewardedAdFailedCount++;
@@ -187,10 +209,10 @@ class AdHelper {
       placementId: rewardedAdUnitId,
       onComplete: (placementId) async {
         // User watched the whole video
-        _rewardedAdFailedCount = 0; // Reset on success
+        _rewardedAdFailedCount = 0; // Reset fail count on success
         await onRewardEarned();
         onAdFailedOrClosed(); // Clear loading state AFTER API call finishes
-        loadRewardedAd();
+        loadRewardedAd(); // Immediately pre-cache next ad
       },
       onSkipped: (placementId) {
         // User skipped
@@ -198,9 +220,14 @@ class AdHelper {
         loadRewardedAd();
       },
       onFailed: (placementId, error, message) {
+        debugPrint('Unity Rewarded Show Failed: $error - $message');
         _rewardedAdFailedCount++;
         if (_rewardedAdFailedCount >= 10) {
-          if (onExcessiveFails != null) onExcessiveFails();
+          if (onExcessiveFails != null) {
+            onExcessiveFails();
+          } else {
+            onAdFailedOrClosed();
+          }
         } else {
           if (onAdNotReady != null) {
             onAdNotReady();

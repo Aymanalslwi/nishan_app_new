@@ -11,49 +11,50 @@
         <table class="w-full text-right text-sm text-slate-300 whitespace-nowrap">
             <thead class="text-xs uppercase bg-white/5 text-slate-400 border-b border-white/5">
                 <tr>
-                    <th class="px-6 py-4">#</th>
-                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group" onclick="setSort('username')" title="فرز حسب المستخدم">
-                        <div class="flex items-center justify-end gap-1">
-                            {% if 'username' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
+                    <th class="px-4 py-4 text-center w-12">#</th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group text-right" onclick="setSort('username')" title="فرز حسب المستخدم">
+                        <div class="flex items-center justify-start gap-1.5">
                             <span>المستخدم</span>
+                            {% if 'username' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
                         </div>
                     </th>
-                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group" onclick="setSort('points')" title="فرز حسب النقاط">
-                        <div class="flex items-center justify-end gap-1">
-                            {% if 'points' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
+                    <th class="px-6 py-4 text-center">الإحالة (الكود)</th>
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group text-center" onclick="setSort('points')" title="فرز حسب النقاط">
+                        <div class="flex items-center justify-center gap-1.5">
                             <span>النقاط والتذاكر</span>
+                            {% if 'points' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
                         </div>
                     </th>
-                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group" onclick="setSort('orders')" title="فرز حسب الطلبات">
-                        <div class="flex items-center justify-end gap-1">
-                            {% if 'orders' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group text-center" onclick="setSort('orders')" title="فرز حسب الطلبات">
+                        <div class="flex items-center justify-center gap-1.5">
                             <span>المشتريات والاستهلاك</span>
+                            {% if 'orders' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
                         </div>
                     </th>
-                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group" onclick="setSort('logins')" title="فرز حسب المرات الدخول">
-                        <div class="flex items-center justify-end gap-1">
-                            {% if 'logins' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group text-center" onclick="setSort('logins')" title="فرز حسب المرات الدخول">
+                        <div class="flex items-center justify-center gap-1.5">
                             <span>نشاط الحساب</span>
+                            {% if 'logins' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
                         </div>
                     </th>
-                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group" onclick="setSort('date')" title="فرز حسب تاريخ التسجيل">
-                        <div class="flex items-center justify-end gap-1">
-                            {% if 'date' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
+                    <th class="px-6 py-4 cursor-pointer hover:text-white transition-colors group text-center" onclick="setSort('date')" title="فرز حسب تاريخ التسجيل">
+                        <div class="flex items-center justify-center gap-1.5">
                             <span>تاريخ التسجيل</span>
+                            {% if 'date' in sort_param %}<i data-lucide="{% if 'desc' in sort_param %}chevron-down{% else %}chevron-up{% endif %}" class="w-3.5 h-3.5 text-secondary"></i>{% endif %}
                         </div>
                     </th>
-                    <th class="px-6 py-4">حالة الحساب</th>
-                    <th class="px-6 py-4">إجراءات</th>
+                    <th class="px-6 py-4 text-center">حالة الحساب</th>
+                    <th class="px-6 py-4 text-center">إجراءات</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-white/5">
                 {% for user in users %}
                 <tr class="hover:bg-white/5 transition-colors group">
-                    <td class="px-6 py-4 font-bold">{{ page_obj.start_index|add:forloop.counter0 }}</td>
+                    <td class="px-4 py-4 text-center font-bold text-slate-400">{{ page_obj.start_index|add:forloop.counter0 }}</td>
                     
-                    <td class="px-6 py-4">
+                    <td class="px-6 py-4 text-right">
                         <div class="flex items-center gap-3">
-                            <div class="relative">
+                            <div class="relative flex-shrink-0">
                                 {% if user.avatar %}
                                 <img src="{{ user.avatar.url }}" class="w-10 h-10 rounded-full object-cover">
                                 {% else %}
@@ -70,42 +71,69 @@
                             <div>
                                 <p class="font-bold text-white text-base">{{ user.username }}</p>
                                 <p class="text-xs text-slate-500">{{ user.email|default:"لا يوجد بريد إلكتروني" }}</p>
+                                {% if user.country %}
+                                <p class="text-[11px] text-indigo-300 mt-1 flex items-center gap-1 font-mono">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i> {{ user.country }}
+                                </p>
+                                {% else %}
+                                <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1 font-mono opacity-60">
+                                    <i data-lucide="map-pin" class="w-3 h-3"></i> غير محدد
+                                </p>
+                                {% endif %}
                             </div>
                         </div>
                     </td>
                     
-                    <td class="px-6 py-4 space-y-1">
-                        <div class="flex items-center justify-end gap-1 text-amber-400 font-bold">
+                    <td class="px-6 py-4 text-center">
+                        {% with promo=user.promo_usages.first %}
+                            {% if promo %}
+                                <div class="inline-flex flex-col items-center">
+                                    <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gradient-to-r from-emerald-500/20 to-teal-500/20 text-emerald-300 border border-emerald-500/30 rounded-lg font-mono font-bold text-xs shadow-sm" title="استخدم كود الإحالة: {{ promo.promo_code.code }}">
+                                        <i data-lucide="tag" class="w-3 h-3"></i>
+                                        {{ promo.promo_code.code }}
+                                    </span>
+                                    {% if promo.promo_code.advertiser_name %}
+                                    <span class="text-[10px] text-slate-400 mt-0.5 font-medium">({{ promo.promo_code.advertiser_name }})</span>
+                                    {% endif %}
+                                </div>
+                            {% else %}
+                                <span class="text-xs text-slate-600 font-medium px-2 py-0.5 rounded bg-white/[0.02] border border-white/5">بدون كود</span>
+                            {% endif %}
+                        {% endwith %}
+                    </td>
+                    
+                    <td class="px-6 py-4 text-center space-y-1">
+                        <div class="flex items-center justify-center gap-1 text-amber-400 font-bold">
                             {{ user.points }} <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
                         </div>
-                        <div class="flex items-center justify-end gap-1 text-blue-400 text-xs">
+                        <div class="flex items-center justify-center gap-1 text-blue-400 text-xs">
                             {{ user.tickets }} <i data-lucide="ticket" class="w-3 h-3"></i>
                         </div>
                     </td>
                     
-                    <td class="px-6 py-4 space-y-1">
-                        <div class="flex items-center justify-end gap-1 text-emerald-400 font-bold">
+                    <td class="px-6 py-4 text-center space-y-1">
+                        <div class="flex items-center justify-center gap-1 text-emerald-400 font-bold">
                             {{ user.orders_count|default:0 }} طلب <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
                         </div>
-                        <div class="flex items-center justify-end gap-1 text-orange-400 text-xs">
+                        <div class="flex items-center justify-center gap-1 text-orange-400 text-xs">
                             {{ user.points_spent|default:0 }} نقطة مستهلكة <i data-lucide="arrow-down-right" class="w-3 h-3"></i>
                         </div>
                     </td>
                     
-                    <td class="px-6 py-4 space-y-1">
-                        <div class="flex items-center justify-end gap-1 text-blue-400 font-bold">
+                    <td class="px-6 py-4 text-center space-y-1">
+                        <div class="flex items-center justify-center gap-1 text-blue-400 font-bold">
                             {{ user.logins_count|default:0 }} مرات دخول <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
                         </div>
-                        <div class="flex items-center justify-end gap-1 text-yellow-400 text-xs">
+                        <div class="flex items-center justify-center gap-1 text-yellow-400 text-xs">
                             {{ user.ads_watched|default:0 }} إعلان <i data-lucide="play-circle" class="w-3 h-3"></i>
                         </div>
                     </td>
                     
-                    <td class="px-6 py-4 text-xs text-slate-400 font-mono">
+                    <td class="px-6 py-4 text-center text-xs text-slate-400 font-mono">
                         {{ user.created_at|date:"H:i Y-m-d" }}
                     </td>
                     
-                    <td class="px-6 py-4">
+                    <td class="px-6 py-4 text-center">
                         {% if not user.is_banned %}
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
                             <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i> نشط
@@ -117,19 +145,19 @@
                         {% endif %}
                     </td>
                     
-                    <td class="px-6 py-4">
+                    <td class="px-6 py-4 text-center">
                         <button @click="userDetailsOpen = true" 
                                 hx-get="{% url 'dashboard_user_details' user.id %}" 
                                 hx-target="#user-details-container" 
                                 hx-swap="innerHTML"
-                                class="px-4 py-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 hover:shadow-lg hover:shadow-primary/10 transition-all font-bold text-xs border border-primary/20 flex items-center justify-center gap-2">
+                                class="px-4 py-2 rounded-lg bg-primary/10 text-primary hover:bg-primary/20 hover:shadow-lg hover:shadow-primary/10 transition-all font-bold text-xs border border-primary/20 inline-flex items-center justify-center gap-2">
                             عرض التفاصيل
                         </button>
                     </td>
                 </tr>
                 {% empty %}
                 <tr>
-                    <td colspan="8" class="px-6 py-10 text-center text-slate-500">
+                    <td colspan="9" class="px-6 py-10 text-center text-slate-500">
                         لا يوجد مستخدمين لعرضهم.
                     </td>
                 </tr>
@@ -161,6 +189,23 @@
                     <div>
                         <p class="font-bold text-white text-lg">{{ user.username }}</p>
                         <p class="text-xs text-slate-500">{{ user.email|default:"لا يوجد بريد" }}</p>
+                        {% if user.country %}
+                        <p class="text-[11px] text-indigo-300 mt-1 flex items-center gap-1 font-mono">
+                            <i data-lucide="map-pin" class="w-3 h-3"></i> {{ user.country }}
+                        </p>
+                        {% else %}
+                        <p class="text-[11px] text-slate-500 mt-1 flex items-center gap-1 font-mono opacity-60">
+                            <i data-lucide="map-pin" class="w-3 h-3"></i> غير محدد
+                        </p>
+                        {% endif %}
+                        
+                        {% with promo=user.promo_usages.first %}
+                            {% if promo %}
+                            <p class="text-[11px] text-emerald-400 mt-1 flex items-center gap-1 font-mono">
+                                <i data-lucide="tag" class="w-3 h-3"></i> كود الإحالة: {{ promo.promo_code.code }}
+                            </p>
+                            {% endif %}
+                        {% endwith %}
                     </div>
                 </div>
                 <div>
@@ -222,7 +267,7 @@
     {% if page_obj.has_other_pages %}
     <div class="p-4 border-t border-white/5 flex items-center justify-center gap-2">
         {% if page_obj.has_previous %}
-            <button hx-get="{% url 'dashboard_users' %}?page={{ page_obj.previous_page_number }}&q={{ query }}&sort={{ sort_param }}&time={{ time_param }}&status={{ status_param }}" 
+            <button hx-get="{% url 'dashboard_users' %}?page={{ page_obj.previous_page_number }}&q={{ query }}&sort={{ sort_param }}&time={{ time_param }}&status={{ status_param }}&country={{ country_param }}&promo={{ promo_param }}" 
                     hx-target="#users-container" 
                     class="p-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
                 <i data-lucide="chevron-right" class="w-5 h-5"></i>
@@ -238,7 +283,7 @@
         </span>
         
         {% if page_obj.has_next %}
-            <button hx-get="{% url 'dashboard_users' %}?page={{ page_obj.next_page_number }}&q={{ query }}&sort={{ sort_param }}&time={{ time_param }}&status={{ status_param }}" 
+            <button hx-get="{% url 'dashboard_users' %}?page={{ page_obj.next_page_number }}&q={{ query }}&sort={{ sort_param }}&time={{ time_param }}&status={{ status_param }}&country={{ country_param }}&promo={{ promo_param }}" 
                     hx-target="#users-container" 
                     class="p-2 rounded-lg bg-white/5 text-slate-300 hover:bg-white/10 hover:text-white transition-colors">
                 <i data-lucide="chevron-left" class="w-5 h-5"></i>

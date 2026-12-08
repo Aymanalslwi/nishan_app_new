@@ -13,6 +13,12 @@ urlpatterns = [
     path('users/recharge/', views.user_recharge, name='dashboard_user_recharge'),
     path('users/delete/<int:user_id>/', views.user_delete, name='dashboard_user_delete'),
     
+    # Promo Codes
+    path('promo-codes/', views.promo_code_list, name='promo_code_list'),
+    path('promo-codes/create/', views.promo_code_create, name='promo_code_create'),
+    path('promo-codes/<int:pk>/edit/', views.promo_code_update, name='promo_code_update'),
+    path('promo-codes/<int:pk>/delete/', views.promo_code_delete, name='promo_code_delete'),
+
     path('transactions/', views.transactions_list, name='dashboard_transactions'),
     path('transactions/update/<int:tx_id>/', views.transaction_update, name='dashboard_transaction_update'),
     path('transactions/export/', views.export_transactions_csv, name='dashboard_transactions_export'),

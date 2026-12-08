@@ -215,17 +215,14 @@ def admin_login(request):
             
         return redirect('dashboard_home')
     if request.method == 'POST':
-        username = request.POST.get('username')
-        password = request.POST.get('password')
-        try:
-            user = User.objects.get(username=username)
-            if user.check_password(password) and user.is_admin:
-                request.session['admin_id'] = user.id
-                return redirect('dashboard_home')
-            else:
-                messages.error(request, 'بيانات الدخول غير صحيحة أو ليس لديك صلاحيات المدير')
-        except User.DoesNotExist:
-            messages.error(request, 'بيانات الدخول غير صحيحة')
+        username = request.POST.get('username', '').strip()
+        password = request.POST.get('password', '').strip()
+        user = User.objects.filter(username__iexact=username).first()
+        if user and user.check_password(password) and user.is_admin:
+            request.session['admin_id'] = user.id
+            return redirect('dashboard_home')
+        else:
+            messages.error(request, 'بيانات الدخول غير صحيحة أو ليس لديك صلاحيات المدير')
     return render(request, 'dashboard/login.html')
 
 def admin_logout(request):
@@ -668,16 +665,21 @@ def settings_save(request):
         twilio_key = request.POST.get('TWILIO_SMS_KEY', '')
         support_whatsapp = request.POST.get('SUPPORT_WHATSAPP', '')
         
+        app_version = request.POST.get('APP_VERSION', '1.0.0')
+        force_update = request.POST.get('FORCE_UPDATE', 'False')
+        
         try:
             Setting.objects.update_or_create(key='APP_NAME', defaults={'value': app_name})
             Setting.objects.update_or_create(key='APP_STATUS', defaults={'value': app_status})
             Setting.objects.update_or_create(key='ZAINCASH_API_KEY', defaults={'value': zaincash_key})
             Setting.objects.update_or_create(key='TWILIO_SMS_KEY', defaults={'value': twilio_key})
             Setting.objects.update_or_create(key='SUPPORT_WHATSAPP', defaults={'value': support_whatsapp})
+            Setting.objects.update_or_create(key='APP_VERSION', defaults={'value': app_version})
+            Setting.objects.update_or_create(key='FORCE_UPDATE', defaults={'value': force_update})
             
             # Save any other dynamic setting fields
             for key, val in request.POST.items():
-                if key not in ['csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP']:
+                if key not in ['csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE']:
                     Setting.objects.update_or_create(key=key, defaults={'value': val})
             
             messages.success(request, 'تم حفظ جميع إعدادات النظام بنجاح!')
@@ -1142,66 +1144,18 @@ def transactions_list(request):
     paginator = Paginator(transactions, 30)
     page_obj = paginator.get_page(page_number)
 
-    # Sync visible pending Mega Center transactions
+    # Sync visible pending Mega Center transactions via unified atomic TopupService
+    from api.services.topup_service import TopupService
     for tx in page_obj:
         if tx.status == 'Pending':
-            order_id = tx.provider_response
-            if order_id and not order_id.startswith('MOCK-') and order_id != 'إرسال الطلب للمزود...' and not order_id.startswith('معالجة يدوية'):
-                try:
-                    from api.services.mega_center_service import MegaCenterService
-                    from api.models import PointLedger
-                    from dashboard.models import Notification
-                    from dashboard.firebase_service import send_push_notification
-                    
-                    status_result = MegaCenterService.check_order_status(order_id)
-                    new_status = status_result.get('status')
-                    
-                    if new_status in ['Completed', 'Failed'] and new_status != tx.status:
-                        tx.status = new_status
-                        if new_status == 'Failed':
-                            # Refund user
-                            tx.user.points += tx.amount
-                            tx.user.save()
-                            PointLedger.objects.create(
-                                user=tx.user,
-                                amount=tx.amount,
-                                source='Refund',
-                                description=f"إرجاع نقاط بسبب فشل طلب شحن {tx.game.name}"
-                            )
-                            # Notify user
-                            body_msg = f'نعتذر، لم يتم تنفيذ طلبك لـ {tx.game.name}. تم إرجاع {tx.amount} نقطة إلى حسابك.'
-                            notif = Notification.objects.create(
-                                title='فشل طلب الشحن',
-                                body=body_msg,
-                                target_user=tx.user,
-                                notification_type='system',
-                                related_id=tx.id
-                            )
-                            if tx.user.fcm_token:
-                                try:
-                                    send_push_notification(tx.user.fcm_token, notif.title, notif.body, {'type': 'system', 'related_id': str(tx.id), 'target_user_id': str(tx.user.id)})
-                                except Exception:
-                                    pass
-                        elif new_status == 'Completed':
-                            delivery_code = status_result.get('delivery_code')
-                            if delivery_code:
-                                tx.delivery_code = delivery_code
-                            # Notify user
-                            notif = Notification.objects.create(
-                                title='تم تنفيذ الشحن!',
-                                body=f'تم تنفيذ طلبك لـ {tx.game.name} بنجاح!',
-                                target_user=tx.user,
-                                notification_type='system',
-                                related_id=tx.id
-                            )
-                            if tx.user.fcm_token:
-                                try:
-                                    send_push_notification(tx.user.fcm_token, notif.title, notif.body, {'type': 'system', 'related_id': str(tx.id), 'target_user_id': str(tx.user.id)})
-                                except Exception:
-                                    pass
-                        tx.save()
-                except Exception as e:
-                    pass
+            try:
+                synced = TopupService.sync_transaction(tx.id)
+                if synced:
+                    tx.status = synced.status
+                    tx.delivery_code = synced.delivery_code
+                    tx.provider_response = synced.provider_response
+            except Exception as e:
+                logger.error(f"Dashboard sync_transaction failed for tx {tx.id}: {e}")
         
     context['transactions'] = page_obj
     context['page_obj'] = page_obj
@@ -1588,8 +1542,9 @@ def dashboard_user_details(request, user_id):
         top_minigame['name'] = top_minigame['description'].replace('مكافأة لعبة: ', '')
         
     app_logins = user.login_logs.filter(**login_kw).count()
-    from api.models import SupportTicket
+    from api.models import SupportTicket, PromoCodeUsage
     support_tickets = SupportTicket.objects.filter(user=user).order_by('-created_at')
+    promo_usage = PromoCodeUsage.objects.filter(user=user).select_related('promo_code').first()
 
     context = {
         'u': user,
@@ -1607,6 +1562,7 @@ def dashboard_user_details(request, user_id):
         'top_minigame': top_minigame,
         'app_logins': app_logins,
         'support_tickets': support_tickets,
+        'promo_usage': promo_usage,
     }
     return render(request, 'dashboard/user_details_partial.html', context)
     
@@ -2065,12 +2021,22 @@ def users_list(request):
     sort_param = request.GET.get('sort', 'date_desc')
     time_param = request.GET.get('time', 'all')
     status_param = request.GET.get('status', 'all')
+    country_param = request.GET.get('country', 'all')
+    promo_param = request.GET.get('promo', 'all')
+    
+    from api.models import PromoCode
+    available_countries = User.objects.exclude(country__isnull=True).exclude(country='').values_list('country', flat=True).distinct().order_by('country')
+    available_promo_codes = PromoCode.objects.all().order_by('code')
     
     context = {
         'query': query,
         'sort_param': sort_param,
         'time_param': time_param,
         'status_param': status_param,
+        'country_param': country_param,
+        'promo_param': promo_param,
+        'available_countries': available_countries,
+        'available_promo_codes': available_promo_codes,
         'active_tab': 'users',
     }
     
@@ -2118,12 +2084,24 @@ def users_list(request):
     elif start_date:
         users_qs = users_qs.filter(created_at__gte=start_date)
         
+    # Country Filter
+    if country_param != 'all':
+        users_qs = users_qs.filter(country=country_param)
+        
+    # Promo / Referral Filter
+    if promo_param == 'has_promo':
+        users_qs = users_qs.filter(promo_usages__isnull=False).distinct()
+    elif promo_param == 'no_promo':
+        users_qs = users_qs.filter(promo_usages__isnull=True).distinct()
+    elif promo_param != 'all':
+        users_qs = users_qs.filter(promo_usages__promo_code__code=promo_param).distinct()
+        
     # 3. Search Filter
     if query:
-        query_filters = Q(username__icontains=query) | Q(email__icontains=query) | Q(account_id__icontains=query)
+        query_filters = Q(username__icontains=query) | Q(email__icontains=query) | Q(account_id__icontains=query) | Q(promo_usages__promo_code__code__icontains=query)
         if query.isdigit():
             query_filters |= Q(id=query)
-        users_qs = users_qs.filter(query_filters)
+        users_qs = users_qs.filter(query_filters).distinct()
         
     # 4. Annotations (Optimized with Subqueries)
     from django.db.models import Subquery, OuterRef, IntegerField, Value
@@ -2140,6 +2118,8 @@ def users_list(request):
         logins_count=Coalesce(Subquery(logins_sq[:1]), Value(0), output_field=IntegerField()),
         ads_watched=Coalesce(Subquery(ads_sq[:1]), Value(0), output_field=IntegerField()),
     )
+    
+    users_qs = users_qs.prefetch_related('promo_usages__promo_code')
     
     # 5. Sorting
     if sort_param == 'points_desc':
@@ -2364,3 +2344,162 @@ def promotion_delete(request, promo_id):
 def landing_page(request):
     return render(request, 'dashboard/landing.html')
 
+
+def free_fire_check_view(request):
+    initial_id = request.GET.get('id', '').strip()
+    return render(request, 'dashboard/free_fire_check.html', {'initial_id': initial_id})
+
+
+def free_fire_lookup_api(request):
+    from api.services.free_fire_check_service import FreeFireCheckService
+    player_id = request.GET.get('id') or request.POST.get('id', '')
+    region = request.GET.get('region') or request.POST.get('region', '')
+    result = FreeFireCheckService.lookup_player(player_id, region)
+    return JsonResponse(result)
+
+
+def free_fire_compare_api(request):
+    from api.services.free_fire_check_service import FreeFireCheckService
+    from api.services.gemini_ai_service import GeminiAIService
+    id1 = request.GET.get('id1') or request.POST.get('id1', '')
+    id2 = request.GET.get('id2') or request.POST.get('id2', '')
+    region = request.GET.get('region') or request.POST.get('region', '')
+
+    p1 = FreeFireCheckService.lookup_player(id1, region)
+    p2 = FreeFireCheckService.lookup_player(id2, region)
+
+    ai_verdict = None
+    if p1.get('status') == 'success' and p2.get('status') == 'success':
+        ai_verdict = GeminiAIService.generate_compare_verdict(p1, p2)
+
+    return JsonResponse({
+        'status': 'success',
+        'p1': p1,
+        'p2': p2,
+        'ai_verdict': ai_verdict
+    })
+
+
+@admin_required
+def promo_code_list(request):
+    from api.models import PromoCode
+    codes = PromoCode.objects.all().order_by('-created_at')
+    
+    # Calculate usage count for each (already has current_uses, but just in case)
+    return render(request, 'dashboard/promo_code_list.html', {
+        'promo_codes': codes,
+        'page_title': 'الأكواد الترويجية والإحالات'
+    })
+
+
+@admin_required
+def promo_code_create(request):
+    if request.method == 'POST':
+        from api.models import PromoCode, User
+        from django.http import JsonResponse
+        from django.utils.dateparse import parse_datetime
+        try:
+            code = request.POST.get('code', '').strip()
+            reward_points = int(request.POST.get('reward_points', 0))
+            max_uses = int(request.POST.get('max_uses', 100))
+            expires_at_str = request.POST.get('expires_at')
+            advertiser_name = request.POST.get('advertiser_name', '').strip()
+            
+            advertiser_reward = int(request.POST.get('advertiser_reward', 0))
+            advertiser_username = request.POST.get('advertiser_username', '').strip()
+            
+            is_active = request.POST.get('is_active') == 'true'
+            
+            if not code:
+                return JsonResponse({'status': 'error', 'message': 'يجب إدخال الكود'})
+                
+            expires_at = None
+            if expires_at_str:
+                expires_at = parse_datetime(expires_at_str)
+                
+            advertiser_user = None
+            if advertiser_username:
+                try:
+                    advertiser_user = User.objects.get(username__iexact=advertiser_username)
+                except User.DoesNotExist:
+                    try:
+                        advertiser_user = User.objects.get(account_id__iexact=advertiser_username)
+                    except User.DoesNotExist:
+                        return JsonResponse({'status': 'error', 'message': f'الحساب "{advertiser_username}" غير موجود في التطبيق.'})
+                
+            PromoCode.objects.create(
+                code=code,
+                reward_points=reward_points,
+                advertiser_reward=advertiser_reward,
+                advertiser_user=advertiser_user,
+                max_uses=max_uses,
+                expires_at=expires_at,
+                advertiser_name=advertiser_name,
+                is_active=is_active
+            )
+            return JsonResponse({'status': 'success', 'message': 'تم إنشاء الكود بنجاح'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)})
+    return render(request, 'dashboard/promo_code_form.html', {'is_edit': False})
+
+
+@admin_required
+def promo_code_update(request, pk):
+    from api.models import PromoCode, User
+    from django.shortcuts import get_object_or_404
+    promo = get_object_or_404(PromoCode, pk=pk)
+    
+    if request.method == 'POST':
+        from django.http import JsonResponse
+        from django.utils.dateparse import parse_datetime
+        try:
+            promo.code = request.POST.get('code', '').strip()
+            promo.reward_points = int(request.POST.get('reward_points', 0))
+            promo.advertiser_reward = int(request.POST.get('advertiser_reward', 0))
+            promo.max_uses = int(request.POST.get('max_uses', 100))
+            
+            advertiser_username = request.POST.get('advertiser_username', '').strip()
+            
+            if advertiser_username:
+                try:
+                    promo.advertiser_user = User.objects.get(username__iexact=advertiser_username)
+                except User.DoesNotExist:
+                    try:
+                        promo.advertiser_user = User.objects.get(account_id__iexact=advertiser_username)
+                    except User.DoesNotExist:
+                        return JsonResponse({'status': 'error', 'message': f'الحساب "{advertiser_username}" غير موجود.'})
+            else:
+                promo.advertiser_user = None
+                
+            expires_at_str = request.POST.get('expires_at')
+            if expires_at_str:
+                promo.expires_at = parse_datetime(expires_at_str)
+            else:
+                promo.expires_at = None
+                
+            promo.advertiser_name = request.POST.get('advertiser_name', '').strip()
+            promo.is_active = request.POST.get('is_active') == 'true'
+            
+            promo.save()
+            return JsonResponse({'status': 'success', 'message': 'تم التحديث بنجاح'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)})
+            
+    return render(request, 'dashboard/promo_code_form.html', {'is_edit': True, 'promo': promo})
+
+
+@admin_required
+def promo_code_delete(request, pk):
+    if request.method == 'POST':
+        from api.models import PromoCode
+        from django.http import JsonResponse
+        try:
+            promo = PromoCode.objects.get(pk=pk)
+            promo.delete()
+            return JsonResponse({'status': 'success', 'message': 'تم حذف الكود بنجاح'})
+        except PromoCode.DoesNotExist:
+            return JsonResponse({'status': 'error', 'message': 'الكود غير موجود'})
+        except Exception as e:
+            return JsonResponse({'status': 'error', 'message': str(e)})
+    from django.http import JsonResponse
+    return JsonResponse({'status': 'error', 'message': 'Invalid request method'})

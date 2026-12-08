@@ -200,7 +200,7 @@ class AppTranslations {
       'shoot_btn': 'تسديد',
       'jump_kick_btn': 'قفز+ركل',
       'football_challenge_title': 'تحدي كرة القدم!',
-      'head_soccer_desc': 'المباراة مدتها 60 ثانية أو من يسجل 10 أهداف أولاً.\nالفوز: 3 نقاط\nالتعادل: نقطة واحدة\nالخسارة: 0 نقاط',
+      'head_soccer_desc': 'المباراة مدتها 60 ثانية أو من يسجل 10 أهداف أولاً.\nالفوز: 5 نقاط\nالتعادل: نقطة واحدة\nالخسارة: 0 نقاط',
       'play_now_deduct_ticket': 'العب الآن',
 
       // Utils & Dialogs
@@ -618,7 +618,7 @@ class AppTranslations {
       'shoot_btn': 'Shoot',
       'jump_kick_btn': 'Jump+Kick',
       'football_challenge_title': 'Football Challenge!',
-      'head_soccer_desc': 'Match is 60s or first to 10 goals.\nWin: 3 points\nTie: 1 point\nLoss: 0 points',
+      'head_soccer_desc': 'Match is 60s or first to 10 goals.\nWin: 5 points\nTie: 1 point\nLoss: 0 points',
       'play_now_deduct_ticket': 'Play Now',
 
       // Utils & Dialogs

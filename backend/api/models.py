@@ -512,3 +512,42 @@ class OfferwallTransaction(models.Model):
     
     def __str__(self):
         return f"{self.user.username} - {self.amount} pts ({self.event_id})"
+
+
+class PromoCode(models.Model):
+    code = models.CharField(max_length=50, unique=True, verbose_name="كود الخصم/الهدية")
+    reward_points = models.IntegerField(default=0, verbose_name="النقاط المهداة للمستخدم")
+    advertiser_reward = models.IntegerField(default=0, verbose_name="نقاط المعلن عن كل استخدام")
+    max_uses = models.IntegerField(default=100, verbose_name="الحد الأقصى للاستخدام")
+    current_uses = models.IntegerField(default=0, verbose_name="عدد مرات الاستخدام الحالي")
+    expires_at = models.DateTimeField(null=True, blank=True, verbose_name="تاريخ الانتهاء")
+    advertiser_name = models.CharField(max_length=150, blank=True, null=True, verbose_name="اسم المعلن/المؤثر")
+    advertiser_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='promo_codes', verbose_name="حساب المعلن في التطبيق")
+    is_active = models.BooleanField(default=True, verbose_name="نشط")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.code
+
+    @property
+    def is_valid(self):
+        from django.utils import timezone
+        if not self.is_active:
+            return False
+        if self.max_uses > 0 and self.current_uses >= self.max_uses:
+            return False
+        if self.expires_at and self.expires_at < timezone.now():
+            return False
+        return True
+
+
+class PromoCodeUsage(models.Model):
+    promo_code = models.ForeignKey(PromoCode, on_delete=models.CASCADE, related_name='usages')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='promo_usages')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('promo_code', 'user')
+
+    def __str__(self):
+        return f"{self.user.username} used {self.promo_code.code}"

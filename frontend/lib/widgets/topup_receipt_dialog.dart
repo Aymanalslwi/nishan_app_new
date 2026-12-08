@@ -54,6 +54,7 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
   String? _deliveryCode;
   String? _providerResponse;
   StreamSubscription? _subscription;
+  Timer? _pollTimer;
 
   @override
   void initState() {
@@ -86,21 +87,21 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
           final newNote = data['providerResponse']?.toString() ?? data['provider_response']?.toString();
 
           if (mounted) {
-            final wasPending = _status == 'Pending';
+            final normalizedNew = _normalizeStatus(newStatus);
+            final wasPending = _status.toLowerCase() == 'pending';
             setState(() {
-              if (newStatus == 'completed') {
-                _status = 'Completed';
-              } else if (newStatus == 'rejected') {
-                _status = 'Failed';
-              } else {
-                _status = newStatus;
+              _status = normalizedNew;
+              if (newCode != null && newCode.isNotEmpty) {
+                _deliveryCode = newCode;
               }
-              _deliveryCode = newCode;
-              _providerResponse = newNote;
+              if (newNote != null && newNote.isNotEmpty) {
+                _providerResponse = newNote;
+              }
             });
 
             // Trigger profile points refresh immediately when status updates
             if (wasPending && (_status == 'Completed' || _status == 'Failed')) {
+              _pollTimer?.cancel();
               try {
                 Provider.of<AuthProvider>(context, listen: false).refreshProfile();
               } catch (e) {
@@ -115,11 +116,71 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
     } catch (e) {
       debugPrint('Firestore listen failed: $e');
     }
+
+    // Backend polling fallback (source of truth)
+    if (_status.toLowerCase() == 'pending') {
+      _pollTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollBackend());
+    }
+  }
+
+  String _normalizeStatus(String raw) {
+    switch (raw.trim().toLowerCase()) {
+      case 'completed':
+        return 'Completed';
+      case 'rejected':
+      case 'failed':
+        return 'Failed';
+      case 'pending':
+        return 'Pending';
+      default:
+        return raw;
+    }
+  }
+
+  Future<void> _pollBackend() async {
+    if (!mounted || _status.toLowerCase() != 'pending') {
+      _pollTimer?.cancel();
+      return;
+    }
+    try {
+      final auth = Provider.of<AuthProvider>(context, listen: false);
+      final token = auth.token;
+      final id = int.tryParse(widget.rawTransactionId ?? widget.transactionId);
+      if (token == null || id == null) return;
+
+      // Prefer lightweight single-transaction sync endpoint; fall back to full list if unavailable
+      var tx = await ApiService.getTransactionStatus(token, id);
+      if (tx == null) {
+        final list = await ApiService.getTransactions(token);
+        for (final t in list) {
+          if (t.id == id) {
+            tx = t;
+            break;
+          }
+        }
+      }
+      if (!mounted || tx == null) return;
+
+      final normalized = _normalizeStatus(tx.status);
+      if (normalized != 'Pending') {
+        setState(() {
+          _status = normalized;
+          if (tx!.deliveryCode != null && tx.deliveryCode!.isNotEmpty) {
+            _deliveryCode = tx.deliveryCode;
+          }
+        });
+        _pollTimer?.cancel();
+        auth.refreshProfile();
+      }
+    } catch (e) {
+      debugPrint('Backend poll failed: $e');
+    }
   }
 
   @override
   void dispose() {
     _subscription?.cancel();
+    _pollTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }

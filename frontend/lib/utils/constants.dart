@@ -5,15 +5,15 @@ class AppConstants {
   static const String apiBaseUrl = 'https://nishan-app.site/api';
 
   // For physical device on same network, use:
-  // static const String apiBaseUrl = 'http://192.168.0.102:3000/api';
+  // static const String apiBaseUrl = 'http://192.168.1.170:3000/api';
 
   // For Android emulator, use:
-  // static const String apiBaseUrl = 'http://192.168.0.102:3000/api';
+  // static const String apiBaseUrl = 'http://192.168.1.170:3000/api';
 
   // App Configuration
   static const String appName = 'Nishan';
-  static const String appVersion = '1.0.0';
-  static const bool isDemoMode = true;
+  static String appVersion = '1.0.0';
+  static const bool isDemoMode = false;
 
   // Rewards Configuration (5-Tier System)
   static const int pointsToConvert = 1000;

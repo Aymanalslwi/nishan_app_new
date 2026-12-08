@@ -75,8 +75,8 @@ class _HeadSoccerDialogState extends State<HeadSoccerDialog> {
   void _showSuccessDialog(int points) {
     if (!mounted) return;
     
-    // In HeadSoccer: 3 = Win, 1 = Tie, 0 = Loss
-    bool won = points == 3;
+    // In HeadSoccer: 5 = Win, 1 = Tie, 0 = Loss
+    bool won = points == 5;
     bool tie = points == 1;
     bool lost = points == 0;
     

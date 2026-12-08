@@ -264,6 +264,18 @@ class _TicTacToeDialogState extends State<TicTacToeDialog> with TickerProviderSt
   }
 
   int _getBestBotMove() {
+    // 0. 50% chance to play completely randomly to reduce difficulty
+    if (Random().nextDouble() < 0.5) {
+      List<int> available = [];
+      for (int i = 0; i < 9; i++) {
+        if (_board[i] == 0) available.add(i);
+      }
+      if (available.isNotEmpty) {
+        available.shuffle();
+        return available.first;
+      }
+    }
+
     // 1. Try to win (evaluating the board as if we put the 4th piece and win immediately)
     int winMove = _findWinningMove(_botSide!);
     if (winMove != -1) return winMove;

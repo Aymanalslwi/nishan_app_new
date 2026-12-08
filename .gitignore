@@ -36,7 +36,10 @@ Thumbs.db
 *.log
 .env
 
-# Security credentials
+# Security credentials & backups
 backend/config.json
+backend/firebase-credentials.json
+backend/*.bak
+backend/*.bak_*
 frontend/android/key.properties
 frontend/android/app/*.jks

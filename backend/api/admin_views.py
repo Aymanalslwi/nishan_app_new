@@ -451,10 +451,20 @@ def admin_orders(request):
     raw_games = Transaction.objects.exclude(game__isnull=True).values_list('game__name', flat=True)
     unique_games = list(set(raw_games))
         
-    orders_qs = orders_qs[:100] # Limit to top 100 for performance
-    
+    orders_list = list(orders_qs[:100]) # Limit to top 100 for performance
+
+    # Sync pending Mega Center orders (up to 10 per request so admin view stays fresh and fast)
+    from .services.topup_service import TopupService
+    synced_count = 0
+    for idx, tx in enumerate(orders_list):
+        if tx.status == 'Pending' and synced_count < 10:
+            synced = TopupService.sync_transaction(tx.id)
+            if synced:
+                orders_list[idx] = synced
+            synced_count += 1
+
     data = []
-    for tx in orders_qs:
+    for tx in orders_list:
         data.append({
             'id': tx.id,
             'user': {

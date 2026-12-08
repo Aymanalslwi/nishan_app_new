@@ -22,8 +22,19 @@ import 'providers/streak_provider.dart';
 import 'services/local_notification_service.dart';
 import 'services/fcm_service.dart';
 import 'utils/ad_helper.dart';
+import 'package:flutter/services.dart';
+import 'package:package_info_plus/package_info_plus.dart';
+import 'utils/constants.dart';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  
+  final packageInfo = await PackageInfo.fromPlatform();
+  AppConstants.appVersion = packageInfo.version;
+  
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+  ]);
   await Firebase.initializeApp();
   await AdHelper.initialize();
   await LocalNotificationService.initialize();
@@ -66,11 +77,9 @@ class _AppInitializerState extends State<AppInitializer> {
   bool _isForceUpdate = false;
   bool _hasOptionalUpdate = false;
   bool _skippedUpdate = false;
-  String _playStoreUrl = 'https://play.google.com/store/apps/details?id=com.nishan.app';
+  String _playStoreUrl = 'https://play.google.com/store/apps/details?id=com.nishan.official';
   bool _isChecking = false;
   Timer? _timer;
-
-  static const String localVersion = '1.0.0';
 
   @override
   void initState() {
@@ -93,6 +102,24 @@ class _AppInitializerState extends State<AppInitializer> {
   void dispose() {
     _timer?.cancel();
     super.dispose();
+  }
+
+  bool _isVersionNewer(String server, String current) {
+    List<int> parse(String v) => v
+        .split('+')
+        .first
+        .split('.')
+        .map((e) => int.tryParse(e.trim()) ?? 0)
+        .toList();
+    final s = parse(server);
+    final c = parse(current);
+    final len = s.length > c.length ? s.length : c.length;
+    for (var i = 0; i < len; i++) {
+      final a = i < s.length ? s[i] : 0;
+      final b = i < c.length ? c[i] : 0;
+      if (a != b) return a > b;
+    }
+    return false;
   }
 
   Future<void> _checkInternetConnection() async {
@@ -127,12 +154,10 @@ class _AppInitializerState extends State<AppInitializer> {
                 _isMaintenance = (status == 'maintenance');
                 _playStoreUrl = storeUrl;
                 
-                if (serverVersion != localVersion) {
-                  if (force) {
-                    _isForceUpdate = true;
-                  } else {
-                    _hasOptionalUpdate = true;
-                  }
+                final serverIsNewer = _isVersionNewer(serverVersion, AppConstants.appVersion);
+                if (force && serverIsNewer) {
+                  _isForceUpdate = true;
+                  _hasOptionalUpdate = false;
                 } else {
                   _isForceUpdate = false;
                   _hasOptionalUpdate = false;

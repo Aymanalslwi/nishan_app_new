@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import User, Game, Transaction, AdView, Setting, Category, Package
+from .models import User, Game, Transaction, AdView, Setting, Category, Package, OfferwallTransaction
 
 
 @admin.register(User)
@@ -128,3 +128,8 @@ class AdViewAdmin(admin.ModelAdmin):
 class SettingAdmin(admin.ModelAdmin):
     list_display = ['key', 'value']
     search_fields = ['key']
+
+@admin.register(OfferwallTransaction)
+class OfferwallTransactionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'amount', 'event_id', 'created_at')
+    search_fields = ('user__username', 'event_id')

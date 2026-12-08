@@ -1,0 +1,515 @@
+Created At: 2026-10-10T12:51:47+03:00
+Completed At: 2026-10-10T12:51:47+03:00
+File Path: `file:///c:/Users/user/Desktop/aps/nishan_app_new/backend/dashboard/templates/dashboard/free_fire_check.html`
+Total Lines: 4570
+Total Bytes: 242789
+Showing lines 3294 to 3800
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+3294:         const FFIntelligenceEngine = {
+3295:             // Combinatorial AI Title Generator
+3296:             generateAITitle: function(d) {
+3297:                 const skills = (d.skills || []).map(s => String(s.id || ''));
+3298:                 const activeSkill = (d.skills || []).find(s => s.is_active) || {};
+3299:                 const activeId = String(activeSkill.id || '');
+3300:                 const lvl = parseInt(d.level) || 50;
+3301:                 const days = parseInt(d.account_days) || 500;
+3302:                 const brTitle = (d.br_rank_title || '').toLowerCase();
+3303:                 const csTitle = (d.cs_rank_title || '').toLowerCase();
+3304:                 const isHeroic = brTitle.includes('بطولي') || brTitle.includes('heroic') || csTitle.includes('بطولي') || csTitle.includes('heroic') || brTitle.includes('ماستر') || csTitle.includes('ماستر');
+3305: 
+3306:                 let prefix = "المقاتل";
+3307:                 let core = "المجهول";
+3308:                 let suffix = "في الساحة ⚡";
+3309: 
+3310:                 // Prefix based on age & rank
+3311:                 if (days >= 2000) prefix = "الأسطورة الأثرية 👑";
+3312:                 else if (days >= 1400) prefix = "المخضرم العريق 🎖️";
+3313:                 else if (isHeroic && lvl >= 70) prefix = "الإمبراطور الكاسح 👑";
+3314:                 else if (isHeroic) prefix = "سيد النزالات ⚔️";
+3315:                 else if (lvl >= 75) prefix = "الجنرال الصامد 🛡️";
+3316:                 else if (lvl <= 35) prefix = "الموهبة الصاعدة 🚀";
+3317:                 else prefix = "صياد الرؤوس 🎯";
+3318: 
+3319:                 // Core based on Active Skill
+3320:                 if (activeId === '4801') core = "سريع الاندفاع (تاتسويا) ⚡";
+3321:                 else if (activeId === '5301') core = "السحق القرمزي (أوريون) 🩸";
+3322:                 else if (activeId === '1001') core = "نبضات الإيقاع (ألوك) 🎵";
+3323:                 else if (activeId === '2401') core = "درع الزمن (كرونو) 🛡️";
+3324:                 else if (activeId === '3701') core = "نبض الشفاء المستمر (ديميتري) 💚";
+3325:                 else if (activeId === '3201') core = "تمويه الغابات (ووكونغ) 🌿";
+3326:                 else if (activeId === '4201') core = "صائد الدرونات (هومر) 🦅";
+3327:                 else if (activeId === '3301') core = "طاقة الإيب المتجددة (كاي) 🔥";
+3328:                 else if (skills.includes('1803')) core = "سيف بوشيدو (هاياتو) 🗡️";
+3329:                 else core = "المواجهات المباشرة 💥";
+3330: 
+3331:                 // Suffix based on Passives & Playstyle
+3332:                 if (skills.includes('5801') && skills.includes('2503')) suffix = "الذي لا يموت بسهولة 🛡️";
+3333:                 else if (skills.includes('2503') && skills.includes('1803')) suffix = "والرش المباغت 🐆";
+3334:                 else if (skills.includes('2003') || skills.includes('1903')) suffix = "من أبعد المسافات 🔭";
+3335:                 else if (isHeroic) suffix = "المتربع على العرش 🏆";
+3336:                 else suffix = "في معارك الباتل رويال 🎮";
+3337: 
+3338:                 return `${prefix} ${core} ${suffix}`;
+3339:             },
+3340: 
+3341:             // Savage Roast & Royal Review Generator
+3342:             generateRoast: function(d, tone) {
+3343:                 const lvl = parseInt(d.level) || 50;
+3344:                 const likes = parseInt(d.likes) || 0;
+3345:                 const days = parseInt(d.account_days) || 500;
+3346:                 const createdYear = d.created_at ? d.created_at.split('-')[0] : (2024 - Math.floor(days / 365));
+3347:                 const brTitle = d.br_rank_title || 'برونزي';
+3348:                 const csTitle = d.cs_rank_title || 'برونزي';
+3349:                 const activeSkill = (d.skills || []).find(s => s.is_active) || {};
+3350:                 const activeName = activeSkill.character || 'تاتسويا';
+3351:                 const skills = (d.skills || []).map(s => String(s.id || ''));
+3352:                 const hasSonia = skills.includes('5801');
+3353:                 const hasDimitri = activeSkill.id === '3701';
+3354:                 const hasWukong = activeSkill.id === '3201';
+3355:                 const credit = parseInt(d.credit_score) || 100;
+3356: 
+3357:                 if (tone === 'roast') {
+3358:                     let r = [];
+3359:                     // Age vs Rank roast
+3360:                     if (days >= 1500 && (brTitle.includes('برونزي') || brTitle.includes('فضي') || brTitle.includes('ذهبي') || brTitle.includes('بلاتينيوم'))) {
+3361:                         r.push(`حسابك من سنة <strong>${createdYear}</strong> يعني مخضرم وشفت اللعبة قبل ما ينولد نص السيرفر، بس الرانك لسه <strong>${brTitle}</strong>؟ شكل إقامتك الدائمة باللوبي مو بالمعركة! 🏕️`);
+3362:                     } else if (lvl >= 70 && (brTitle.includes('بلاتينيوم') || brTitle.includes('دايموند 1'))) {
+3363:                         r.push(`المستوى ما شاء الله <strong>${lvl}</strong> بس الرانك يبكي في الزاوية! كم مباراة نزلت فيها مكمبر في البيك وطلعت بالمركز الـ 45؟ 🤡`);
+3364:                     } else {
+3365:                         r.push(`حساب بالمستوى <strong>${lvl}</strong> مع <strong>${likes}</strong> إعجاب.. واضح إنك قضيت نص عمرك تطلب لايكات من أصحابك بعد كل جيم! 🤝`);
+3366:                     }
+3367: 
+3368:                     // Skills roast
+3369:                     if (hasSonia && hasDimitri) {
+3370:                         r.push(`مجهز توليفة (سونيا + ديميتري)؟ يعني بعد ما تنوك تطلب فرصة ثانية وثالثة من اللعبة.. ارحم الخصم وخل الرصاصة تخلص شغلتها! 😂`);
+3371:                     } else if (hasWukong) {
+3372:                         r.push(`مجهز مهارة ووكونغ ومتحول شجرة؟ الناس نازلة تطلق نار وأنت نازل تزرع شتلات بالخريطة! 🌿`);
+3373:                     } else {
+3374:                         r.push(`تعتمد على مهارة <strong>${activeName}</strong> لتنقذك في المواجهات القريبة.. واضح إنك لو ضاعت مهاراتك تسلم السلاح وترجع اللوبي مشي! 🏃‍♂️💨`);
+3375:                     }
+3376: 
+3377:                     // Credit Score roast
+3378:                     if (credit < 95) {
+3379:                         r.push(`نقاط النزاهة عندك <strong>${credit}/100</strong>! إما تخرج من الجيم بنص المباراة أو الشحن عندك يفصل.. انتبه من الحظر المؤقت يا كابتن! ⚠️`);
+3380:                     }
+3381: 
+3382:                     return r.join(' ');
+3383:                 } else {
+3384:                     // Royal Tone
+3385:                     let p = [];
+3386:                     if (days >= 1500) {
+3387:                         p.push(`حساب عريق من ذهب تأسس في <strong>${createdYear}</strong>، يمتلك هيبة المواسم الأولى التي لا تُقدّر بثمن! 👑`);
+3388:                     } else {
+3389:                         p.push(`حساب متألق ومقاتل شرس في الساحة بمستوى <strong>${lvl}</strong> وبصمة قتالية واضحة.`);
+3390:                     }
+3391: 
+3392:                     p.push(`يعتمد على تكتيك هجومي مدروس بقيادة مهارة <strong>${activeName}</strong> مع تناغم قتالي يحسب له ألف حساب في النزالات القريبة والبعيدة.`);
+3393: 
+3394:                     if (brTitle.includes('بطولي') || csTitle.includes('بطولي') || brTitle.includes('ماستر')) {
+3395:                         p.push(`متربع على رتبة <strong>${brTitle}</strong> مما يؤكد أنه ليس مجرد لاعب بل كابوس حقيقي يفرض سيطرته على كل زون! 🔥`);
+3396:                     } else {
+3397:                         p.push(`جاهز دوماً لاقتناص الانتصارات وتحقيق البوياه بهدوء واحتراف.`);
+3398:                     }
+3399: 
+3400:                     return p.join(' ');
+3401:                 }
+3402:             },
+3403: 
+3404:             // Drip / Fashion Check
+3405:             evaluateDrip: function(d) {
+3406:                 const clothes = d.clothes || [];
+3407:                 const weapons = d.weapons || [];
+3408:                 const count = clothes.length;
+3409:                 let score = 50 + (count * 8);
+3410:                 if (weapons.length > 0) score += 12;
+3411:                 if (d.has_v_badge) score += 15;
+3412:                 if (score > 99) score = 99;
+3413: 
+3414:                 let comment = "";
+3415:                 if (count >= 5) {
+3416:                     comment = "طقم كامل متكامل! كشخة زعماء وهيبة تدخل اللوبي ترعب السكواد قبل ما تقلع الطيارة 👑🔥";
+3417:                 } else if (weapons.length > 0) {
+3418:                     comment = "سكن السلاح معوض نقص اللبس! المظهر العام جاهز للرش والكيلات السريعة بدون كلام زايد ⚡";
+3419:                 } else {
+3420:                     comment = "متخفّي بهيئة لاعب مسالم وبسيط.. تكتيك ذكي عشان تصيد الضحايا على المضمون! 😈";
+3421:                 }
+3422: 
+3423:                 let rank = "كشخة عادية";
+3424:                 if (score >= 90) rank = "فخامة أسطورية 👑";
+3425:                 else if (score >= 75) rank = "كشخة زعماء 🔥";
+3426:                 else if (score >= 60) rank = "ستايل قتالي ⚡";
+3427: 
+3428:                 return { score: score, comment: comment, rank: rank };
+3429:             },
+3430: 
+3431:             // Tryhard vs Camper Calculation
+3432:             calcTryhardCamper: function(d) {
+3433:                 const activeSkill = (d.skills || []).find(s => s.is_active) || {};
+3434:                 const activeId = String(activeSkill.id || '');
+3435:                 const skills = (d.skills || []).map(s => String(s.id || ''));
+3436: 
+3437:                 let tryhard = 50;
+3438: 
+3439:                 // Active Skill Weights
+3440:                 if (activeId === '4801') tryhard += 28; // Tatsuya
+3441:                 else if (activeId === '5301') tryhard += 25; // Orion
+3442:                 else if (activeId === '1001') tryhard += 15; // Alok
+3443:                 else if (activeId === '2401') tryhard += 12; // Chrono
+3444:                 else if (activeId === '3201') tryhard -= 25; // Wukong (Camper)
+3445:                 else if (activeId === '3701') tryhard -= 18; // Dimitri
+3446:                 else if (activeId === '4101') tryhard -= 15; // Kenta
+3447: 
+3448:                 // Passive Skill Weights
+3449:                 if (skills.includes('1803')) tryhard += 10; // Hayato
+3450:                 if (skills.includes('2503')) tryhard += 10; // Kelly
+3451:                 if (skills.includes('5801')) tryhard += 8;  // Sonia
+3452:                 if (skills.includes('0803')) tryhard -= 15; // Ford
+3453:                 if (skills.includes('2003')) tryhard -= 10; // Laura
+3454:                 if (skills.includes('1903')) tryhard -= 10; // Rafael
+3455: 
+3456:                 if (tryhard > 94) tryhard = 94;
+3457:                 if (tryhard < 12) tryhard = 12;
+3458:                 const camper = 100 - tryhard;
+3459: 
+3460:                 let title = "متوازن تكتيكياً ⚖️";
+3461:                 if (tryhard >= 75) title = "حراق وتراي هارد 🔥";
+3462:                 else if (tryhard >= 60) title = "مهاجم سريع ⚡";
+3463:                 else if (camper >= 65) title = "مكمبر تكتيكي 🏕️";
+3464: 
+3465:                 return { tryhard: tryhard, camper: camper, title: title };
+3466:             },
+3467: 
+3468:             // Aura / Flex Score Calculation
+3469:             calcAuraScore: function(d) {
+3470:                 let aura = 1000;
+3471:                 const days = parseInt(d.account_days) || 0;
+3472:                 const lvl = parseInt(d.level) || 50;
+3473:                 const likes = parseInt(d.likes) || 0;
+3474:                 const brTitle = (d.br_rank_title || '').toLowerCase();
+3475:                 const csTitle = (d.cs_rank_title || '').toLowerCase();
+3476:                 const credit = parseInt(d.credit_score) || 100;
+3477:                 let chips = [];
+3478: 
+3479:                 // Vintage era
+3480:                 if (days >= 2000) { aura += 3500; chips.push("+3,500 سنة التأسيس 2017/2018"); }
+3481:                 else if (days >= 1400) { aura += 2200; chips.push("+2,200 حساب قديم وعريق"); }
+3482:                 else if (days >= 800) { aura += 1000; chips.push("+1,000 حساب مخضرم"); }
+3483: 
+3484:                 // Level & Likes
+3485:                 if (lvl >= 75) { aura += 2000; chips.push("+2,000 مستوى جبار (75+)"); }
+3486:                 else if (lvl >= 60) { aura += 1000; chips.push("+1,000 مستوى عالي"); }
+3487: 
+3488:                 if (likes >= 10000) { aura += 1500; chips.push("+1,500 شعبية ولايكات 10K+"); }
+3489:                 else if (likes >= 3000) { aura += 800; chips.push("+800 لايكات ممتازة"); }
+3490: 
+3491:                 // Ranks
+3492:                 if (brTitle.includes('ماستر') || csTitle.includes('ماستر')) { aura += 2500; chips.push("+2,500 هيبة رتبة الماستر"); }
+3493:                 else if (brTitle.includes('بطولي') || csTitle.includes('بطولي')) { aura += 1500; chips.push("+1,500 هيبة رتبة البطولي"); }
+3494:                 else if (lvl >= 70 && (brTitle.includes('بلاتينيوم') || brTitle.includes('ذهبي'))) { aura -= 500; chips.push("-500 سالب هيبة لوبي", true); }
+3495: 
+3496:                 // Credit
+3497:                 if (credit === 100) { aura += 800; chips.push("+800 نزاهة مثالية 100%"); }
+3498:                 else if (credit < 90) { aura -= 1000; chips.push("-1,000 سلوك غير منضبط", true); }
+3499: 
+3500:                 let rank = "أورا متواضعة";
+3501:                 if (aura >= 8000) rank = "أورا مطلقة خارقة 👑⚡";
+3502:                 else if (aura >= 5500) rank = "هيبة أساطير 🔥";
+3503:                 else if (aura >= 3500) rank = "كاريزما عالية ✨";
+3504: 
+3505:                 return { aura: aura, rank: rank, chips: chips };
+3506:             },
+3507: 
+3508:             // Gamer MBTI Archetype
+3509:             calcGamerArchetype: function(d) {
+3510:                 const activeSkill = (d.skills || []).find(s => s.is_active) || {};
+3511:                 const activeId = String(activeSkill.id || '');
+3512:                 const skills = (d.skills || []).map(s => String(s.id || ''));
+3513: 
+3514:                 if (activeId === '4801' || (skills.includes('1803') && skills.includes('2503'))) {
+3515:                     return {
+3516:                         code: "AR-99",
+3517:                         title: "الراشر المقتحم (Aggressive Rusher) ⚡",
+3518:                         weapon: "السلاح الموصى به: MP40 / Shotgun M1887",
+3519:                         advice: "أصابعه تطير على الشاشة، يبدأ الرش من أول ثانية ولا يمنح الخصم فرصة للتنفس."
+3520:                     };
+3521:                 } else if (activeId === '3701' || skills.includes('0903') || skills.includes('3601')) {
+3522:                     return {
+3523:                         code: "CM-01",
+3524:                         title: "المنقذ وطبيب المعارك (Combat Medic) 💚",
+3525:                         weapon: "السلاح الموصى به: Groza / MP5 / صانع الثلج",
+3526:                         advice: "عمود السكواد الفقري، لما يطيح الجميع هو اللي يسحب الفريق للبوياه."
+3527:                     };
+3528:                 } else if (skills.includes('2003') || skills.includes('1903') || skills.includes('3401')) {
+3529:                     return {
+3530:                         code: "SN-77",
+3531:                         title: "صائد الرؤوس الصامت (Marksman) 🎯",
+3532:                         weapon: "السلاح الموصى به: AWM / Woodpecker / Dragunov",
+3533:                         advice: "بارد الأعصاب، يتمركز في المرتفعات ويقتنص الرؤوس برصاصة واحدة من بعيد."
+3534:                     };
+3535:                 } else if (activeId === '3201' || skills.includes('0803')) {
+3536:                     return {
+3537:                         code: "SA-33",
+3538:                         title: "مهندس النجاة والزون (Zone Architect) 🛡️",
+3539:                         weapon: "السلاح الموصى به: SCAR / M4A1 / قنابل غاز",
+3540:                         advice: "يتحرك مع حدود الزون بدقة مليمترية ويجمع الموارد لضرب الضربة القاضية بالدائرة الأخيرة."
+3541:                     };
+3542:                 } else {
+3543:                     return {
+3544:                         code: "LW-10",
+3545:                         title: "الذئب المنفرد (Lone Wolf) 🐺",
+3546:                         weapon: "السلاح الموصى به: UMP / AK47 / قنابل يدوية",
+3547:                         advice: "يعتمد على حسه القتالي الخاص، قادر على مسح سكواد كامل وهو صامت."
+3548:                     };
+3549:                 }
+3550:             },
+3551: 
+3552:             // Daily Deterministic Zodiac
+3553:             calcDailyZodiac: function(uid) {
+3554:                 const todayStr = new Date().toISOString().slice(0, 10);
+3555:                 let seed = 0;
+3556:                 for (let i = 0; i < (uid + todayStr).length; i++) {
+3557:                     seed = (seed * 31 + (uid + todayStr).charCodeAt(i)) % 10000;
+3558:                 }
+3559: 
+3560:                 const weapons = ["MP40 كوبرا", "M1887 ون شوت", "Woodpecker", "Groza التنين", "UMP الحارق", "AWM القاتل", "SCAR الميغالودون", "AK47 اللهب"];
+3561:                 const spots = ["بيك (Peak)", "كلوك تاور (Clock Tower)", "فاكتوري (Factory)", "بوشينوك (Pochinok)", "مارس إلكتريك", "شيب يارد (Shipyard)", "بيما ساكتي ستريب"];
+3562:                 const tips = [
+3563:                     "ركز على الرش السريع وتجنب الوقوف في الأماكن المفتوحة.",
+3564:                     "صانع الثلج سلاحك الأهم، لا تبخل بوضع جدار الثلج فور تلقي أي ضرر.",
+3565:                     "خذ المرتفعات في أول دقيقة من تصغير الزون لضمان الهيدشوت.",
+3566:                     "استغل مهارات شخصيتك النشطة في اللحظة التي يفرغ فيها الخصم مخزن سلاحه.",
+3567:                     "تحرك مع حافة الزون وتصيّد الهاربين من العاصفة."
+3568:                 ];
+3569: 
+3570:                 return {
+3571:                     weapon: weapons[seed % weapons.length],
+3572:                     spot: spots[(seed >> 2) % spots.length],
+3573:                     tip: tips[(seed >> 4) % tips.length]
+3574:                 };
+3575:             }
+3576:         };
+3577: 
+3578:         // 3. ROAST TONE TOGGLE
+3579:         function toggleRoastTone() {
+3580:             if (!currentLoadedPlayerData) return;
+3581:             currentRoastTone = (currentRoastTone === 'overall') ? 'tactical' : 'overall';
+3582:             const icon = document.getElementById('aiToneIcon');
+3583:             const label = document.getElementById('aiToneLabel');
+3584:             const intel = currentLoadedPlayerData.ai_intel;
+3585: 
+3586:             if (currentRoastTone === 'overall') {
+3587:                 if (icon) icon.innerText = '📊';
+3588:                 if (label) label.innerText = 'التقييم الشامل للحساب';
+3589:             } else {
+3590:                 if (icon) icon.innerText = '⚔️';
+3591:                 if (label) label.innerText = 'التحليل التكتيكي للمهارات';
+3592:             }
+3593:             const roastElem = document.getElementById('aiRoastText');
+3594:             if (roastElem) {
+3595:                 if (intel && (intel.overall_evaluation || intel.tactical_analysis)) {
+3596:                     roastElem.innerHTML = currentRoastTone === 'overall' 
+3597:                         ? (intel.overall_evaluation || intel.roast_royal || intel.roast_savage)
+3598:                         : (intel.tactical_analysis || intel.roast_savage);
+3599:                 } else {
+3600:                     roastElem.innerHTML = FFIntelligenceEngine.generateRoast(currentLoadedPlayerData, currentRoastTone);
+3601:                 }
+3602:             }
+3603:         }
+3604: 
+3605:         // 4. CRAZY ROULETTE CHALLENGE
+3606:         function spinCrazyChallenge() {
+3607:             const challenges = [
+3608:                 "🔥 تحدي الجيم القادم: ممنوع استخدام سلاح Shotgun نهائياً، العب أسلحة مسدس ورشاش فقط!",
+3609:                 "🚗 تحدي النجاة: ممنوع ركوب أي سيارة أو وسيلة تنقل طوال المباراة مهما بعد الزون!",
+3610:                 "🎯 تحدي القناص: أي قتلة تجيبها لازم تكون بضربة رأس (Headshot) وإلا تعتبر نفسك خسرت!",
+3611:                 "🧊 تحدي الثلج: العب الجيم كامل بدون استخدام أكثر من جدار ثلج واحد فقط في كل مواجهة!",
+3612:                 "🌿 تحدي التمويه: انزل في منطقة (بيك) واستمر بالتحرك بدون الاختباء داخل أي منزل!",
+3613:                 "👑 تحدي البوياه: لازم تكون القتلة الأخيرة لك في المباراة بسلاح قنبلة أو مسدس!"
+3614:             ];
+3615:             const randomPick = challenges[Math.floor(Math.random() * challenges.length)];
+3616:             alert(`🎡 نتيجة عجلة التحديات لحسابك:
+3617: 
+3618: ${randomPick}
+3619: 
+3620: جاهز تنفذ التحدي في المعركة القادمة؟`);
+3621:         }
+3622: 
+3623:         // 5. COPY VIP BRAG TEXT
+3624:         function copyVipBragText() {
+3625:             if (!currentLoadedPlayerData) return;
+3626:             const d = currentLoadedPlayerData;
+3627:             const title = document.getElementById('aiDynamicTitleText') ? document.getElementById('aiDynamicTitleText').innerText : 'مقاتل فري فاير';
+3628:             const drip = document.getElementById('dripScoreVal') ? document.getElementById('dripScoreVal').innerText : '95%';
+3629:             const aura = document.getElementById('auraScoreVal') ? document.getElementById('auraScoreVal').innerText : '+5000';
+3630: 
+3631:             const bragText = `🏆 تقرير مقاتل Free Fire | منصة نيشان 🏆\n` +
+3632:                 `👤 اللاعب: ${d.nickname} (#${d.uid})\n` +
+3633:                 `🎖️ اللقب: ${title}\n` +
+3634:                 `⭐ المستوى: ${d.level} | 👑 الأورا: ${aura}\n` +
+3635:                 `👔 مؤشر الكشخة (Drip): ${drip}\n` +
+3636:                 `🏆 الرانك: ${d.br_rank_title || '-'} | كلاش: ${d.cs_rank_title || '-'}\n` +
+3637:                 `🔗 افحص حسابك مجاناً عبر: https://nishan-app.site/free-fire-check/?id=${d.uid}`;
+3638: 
+3639:             if (navigator.clipboard) {
+3640:                 navigator.clipboard.writeText(bragText).then(() => {
+3641:                     showToast('📋 تم نسخ تقرير بطاقة اللاعب للمشاركة بنجاح!');
+3642:                 });
+3643:             } else {
+3644:                 showToast('📋 تم تجهيز بطاقة اللاعب!');
+3645:             }
+3646:         }
+3647: 
+3648:         // 6. SPY RADAR HANDLER
+3649:         function handleSpyRadarCheck(data) {
+3650:             const alertBox = document.getElementById('spyRadarAlert');
+3651:             const alertText = document.getElementById('spyRadarText');
+3652:             if (!alertBox || !alertText || !data.uid) return;
+3653: 
+3654:             const storageKey = `nishan_ff_spy_${data.uid}`;
+3655:             const prevStr = localStorage.getItem(storageKey);
+3656:             const now = new Date();
+3657:             const currentSnapshot = {
+3658:                 uid: data.uid,
+3659:                 nickname: data.nickname || '',
+3660:                 level: data.level || '',
+3661:                 likes: parseInt(data.likes) || 0,
+3662:                 brRank: data.br_rank_title || '',
+3663:                 csRank: data.cs_rank_title || '',
+3664:                 activeSkill: ((data.skills || []).find(s => s.is_active) || {}).character || '',
+3665:                 timestamp: now.getTime(),
+3666:                 dateStr: now.toLocaleDateString('ar-EG')
+3667:             };
+3668: 
+3669:             if (prevStr) {
+3670:                 try {
+3671:                     const prev = JSON.parse(prevStr);
+3672:                     let changes = [];
+3673:                     if (prev.nickname && prev.nickname !== currentSnapshot.nickname) {
+3674:                         changes.push(`غيّر اسمه من [${prev.nickname}] إلى [${currentSnapshot.nickname}]`);
+3675:                     }
+3676:                     if (currentSnapshot.likes > prev.likes) {
+3677:                         changes.push(`زادت لايكاته +${currentSnapshot.likes - prev.likes} لايك جديد`);
+3678:                     }
+3679:                     if (prev.level && prev.level !== currentSnapshot.level) {
+3680:                         changes.push(`ارتفع مستواه إلى [${currentSnapshot.level}]`);
+3681:                     }
+3682:                     if (prev.activeSkill && prev.activeSkill !== currentSnapshot.activeSkill) {
+3683:                         changes.push(`غيّر مهارته النشطة من [${prev.activeSkill}] إلى [${currentSnapshot.activeSkill}]`);
+3684:                     }
+3685:                     if (prev.brRank && prev.brRank !== currentSnapshot.brRank) {
+3686:                         changes.push(`تغيرت رتبة الباتل رويال إلى [${currentSnapshot.brRank}]`);
+3687:                     }
+3688: 
+3689:                     if (changes.length > 0) {
+3690:                         alertText.innerHTML = `<strong>🚨 رادار التجسس (تغييرات جديدة منذ ${prev.dateStr || 'آخر فحص'}):</strong><br>• ` + changes.join('<br>• ');
+3691:                         alertBox.style.display = 'flex';
+3692:                     } else {
+3693:                         alertBox.style.display = 'none';
+3694:                     }
+3695:                 } catch (e) {
+3696:                     alertBox.style.display = 'none';
+3697:                 }
+3698:             } else {
+3699:                 alertBox.style.display = 'none';
+3700:             }
+3701: 
+3702:             // Update snapshot
+3703:             localStorage.setItem(storageKey, JSON.stringify(currentSnapshot));
+3704:         }
+3705: 
+3706:         // 7. BRUTAL 1v1 HEAD-TO-HEAD COMPARE EXECUTION
+3707:         function runBrutalCompare() {
+3708:             const p1Input = document.getElementById('compareP1Input');
+3709:             const p2Input = document.getElementById('compareP2Input');
+3710:             const regionSelect = document.getElementById('compareRegionSelect');
+3711:             const errorAlert = document.getElementById('compareErrorAlert');
+3712:             const progressBox = document.getElementById('compareProgressBox');
+3713:             const lookupBtn = document.getElementById('compareLookupBtn');
+3714:             const resultContainer = document.getElementById('compareResultContainer');
+3715: 
+3716:             const id1 = p1Input.value.trim().replace(/[^0-9]/g, '');
+3717:             const id2 = p2Input.value.trim().replace(/[^0-9]/g, '');
+3718: 
+3719:             if (!id1 || id1.length < 5 || !id2 || id2.length < 5) {
+3720:                 errorAlert.innerText = 'يرجى إدخال آيدي صحيح لكلا اللاعبين (5 أرقام على الأقل لكل حساب).';
+3721:                 errorAlert.style.display = 'block';
+3722:                 return;
+3723:             }
+3724: 
+3725:             if (id1 === id2) {
+3726:                 errorAlert.innerText = 'لا يمكنك مقارنة الحساب مع نفسه! أدخل آيدي غريمك أو صديقك في الخانة الثانية.';
+3727:                 errorAlert.style.display = 'block';
+3728:                 return;
+3729:             }
+3730: 
+3731:             errorAlert.style.display = 'none';
+3732:             resultContainer.style.display = 'none';
+3733:             lookupBtn.disabled = true;
+3734:             lookupBtn.innerHTML = '<span>جاري بدء المعركة وتحليل الحسابين...</span>';
+3735:             progressBox.style.display = 'block';
+3736: 
+3737:             const region = regionSelect ? regionSelect.value : '';
+3738:             const compareUrl = `/api/free-fire-compare/?id1=${encodeURIComponent(id1)}&id2=${encodeURIComponent(id2)}&region=${encodeURIComponent(region)}`;
+3739: 
+3740:             fetch(compareUrl)
+3741:                 .then(r => r.json())
+3742:                 .then(data => {
+3743:                     progressBox.style.display = 'none';
+3744:                     lookupBtn.disabled = false;
+3745:                     lookupBtn.innerHTML = '<span style="font-size: 20px;">🥊</span><span>بدء المواجهة وإصدار الحكم القاسي (Start 1v1 Battle)</span>';
+3746: 
+3747:                     if (data.status !== 'success' || !data.p1 || !data.p2) {
+3748:                         errorAlert.innerText = 'تعذر استدعاء بيانات المواجهة. يرجى المحاولة مرة أخرى.';
+3749:                         errorAlert.style.display = 'block';
+3750:                         return;
+3751:                     }
+3752: 
+3753:                     if (data.p1.status !== 'success') {
+3754:                         errorAlert.innerText = `تعذر فحص اللاعب الأول (${id1}): ` + (data.p1.message || 'الحساب غير موجود');
+3755:                         errorAlert.style.display = 'block';
+3756:                         return;
+3757:                     }
+3758:                     if (data.p2.status !== 'success') {
+3759:                         errorAlert.innerText = `تعذر فحص اللاعب الثاني (${id2}): ` + (data.p2.message || 'الحساب غير موجود');
+3760:                         errorAlert.style.display = 'block';
+3761:                         return;
+3762:                     }
+3763: 
+3764:                     renderCompareArena(data.p1, data.p2, data.ai_verdict);
+3765:                 })
+3766:                 .catch(err => {
+3767:                     progressBox.style.display = 'none';
+3768:                     lookupBtn.disabled = false;
+3769:                     lookupBtn.innerHTML = '<span style="font-size: 20px;">🥊</span><span>بدء المواجهة وإصدار الحكم القاسي (Start 1v1 Battle)</span>';
+3770:                     errorAlert.innerText = 'حدث خطأ في الاتصال بالخادم أثناء جلب بيانات اللاعبين. حاول مرة أخرى.';
+3771:                     errorAlert.style.display = 'block';
+3772:                 });
+3773:         }
+3774: 
+3775:         function renderCompareArena(p1, p2, aiVerdict) {
+3776:             const container = document.getElementById('compareResultContainer');
+3777:             if (!container) return;
+3778: 
+3779:             // Compute Round Winners
+3780:             let p1Score = 0;
+3781:             let p2Score = 0;
+3782: 
+3783:             // Round 1: Vintage & Age
+3784:             const days1 = parseInt(p1.account_days) || 0;
+3785:             const days2 = parseInt(p2.account_days) || 0;
+3786:             const r1Win = days1 > days2 ? 1 : (days2 > days1 ? 2 : 0);
+3787:             if (r1Win === 1) p1Score++; else if (r1Win === 2) p2Score++;
+3788: 
+3789:             // Round 2: Level & EXP
+3790:             const lvl1 = parseInt(p1.level) || 0;
+3791:             const lvl2 = parseInt(p2.level) || 0;
+3792:             const r2Win = lvl1 > lvl2 ? 1 : (lvl2 > lvl1 ? 2 : 0);
+3793:             if (r2Win === 1) p1Score++; else if (r2Win === 2) p2Score++;
+3794: 
+3795:             // Round 3: Ranks & Points
+3796:             const pts1 = (parseInt(p1.br_points) || 0) + (parseInt(p1.cs_points) || 0);
+3797:             const pts2 = (parseInt(p2.br_points) || 0) + (parseInt(p2.cs_points) || 0);
+3798:             const r3Win = pts1 > pts2 ? 1 : (pts2 > pts1 ? 2 : 0);
+3799:             if (r3Win === 1) p1Score++; else if (r3Win === 2) p2Score++;
+3800: 
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.

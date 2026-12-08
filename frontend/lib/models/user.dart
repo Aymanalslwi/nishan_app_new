@@ -21,6 +21,7 @@ class User {
   final DateTime? lastLogin;
   final DailyProgress? dailyProgress;
   final String? registrationSource;
+  final bool hasUsedPromoCode;
 
   User({
     required this.id,
@@ -38,6 +39,7 @@ class User {
     this.lastLogin,
     this.dailyProgress,
     this.registrationSource,
+    this.hasUsedPromoCode = false,
   });
 
   factory User.fromJson(Map<String, dynamic> json) {
@@ -73,6 +75,7 @@ class User {
           ? DailyProgress.fromJson(json['daily_progress'])
           : null,
       registrationSource: json['registration_source'],
+      hasUsedPromoCode: json['has_used_promo_code'] ?? false,
     );
   }
 
@@ -93,6 +96,7 @@ class User {
       'last_login': lastLogin?.toIso8601String(),
       'daily_progress': dailyProgress?.toJson(),
       'registration_source': registrationSource,
+      'has_used_promo_code': hasUsedPromoCode,
     };
   }
 
@@ -111,6 +115,7 @@ class User {
     DateTime? createdAt,
     DateTime? lastLogin,
     String? registrationSource,
+    bool? hasUsedPromoCode,
   }) {
     return User(
       id: id ?? this.id,
@@ -128,6 +133,7 @@ class User {
       lastLogin: lastLogin ?? this.lastLogin,
       dailyProgress: dailyProgress ?? this.dailyProgress,
       registrationSource: registrationSource ?? this.registrationSource,
+      hasUsedPromoCode: hasUsedPromoCode ?? this.hasUsedPromoCode,
     );
   }
 

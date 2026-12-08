@@ -16,6 +16,26 @@ import logging
 logger = logging.getLogger(__name__)
 
 
+def _validate_image_upload(uploaded_file, max_mb=5):
+    """Validate uploaded image extension, size, and actual image header via Pillow."""
+    if not uploaded_file:
+        return None, None
+    allowed_exts = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
+    ext = os.path.splitext(os.path.basename(uploaded_file.name or ''))[1].lower()
+    if ext not in allowed_exts:
+        return None, 'نوع الملف غير مسموح به. يُسمح فقط بالصور (JPG, PNG, WEBP, GIF).'
+    if uploaded_file.size > max_mb * 1024 * 1024:
+        return None, f'حجم الصورة كبير جداً. الحد الأقصى {max_mb} ميجابايت.'
+    try:
+        from PIL import Image
+        img = Image.open(uploaded_file)
+        img.verify()
+        uploaded_file.seek(0)
+    except Exception:
+        return None, 'الملف المرفوع ليس صورة صالحة.'
+    return ext, None
+
+
 def get_user_from_request(request):
     """Extract user from Authorization header"""
     auth_header = request.headers.get('Authorization', '')
@@ -32,6 +52,14 @@ def get_user_from_request(request):
                 # Track daily login
                 from api.models import UserLoginLog
                 UserLoginLog.objects.get_or_create(user=user, login_date=now.date())
+                
+            # Automatically capture country if it's missing, even on auto-login
+            if not user.country:
+                try:
+                    _trigger_country_capture(request, user.username)
+                except Exception:
+                    pass
+                    
         return user
     return None
 
@@ -59,7 +87,7 @@ def get_config(request):
             'support_whatsapp': support_whatsapp.value if support_whatsapp else '',
             'app_version': app_version.value if app_version else '1.0.0',
             'force_update': force_update.value.lower() == 'true' if force_update else False,
-            'play_store_url': play_store_url.value if play_store_url else 'https://play.google.com/store/apps/details?id=com.nishan.app',
+            'play_store_url': play_store_url.value if play_store_url else 'https://play.google.com/store/apps/details?id=com.nishan.official',
         })
     except Exception as e:
         return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -87,6 +115,53 @@ def send_otp(request):
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
+import threading
+import requests
+
+def _trigger_country_capture(request, username):
+    """Helper to fetch and update user country based on IP."""
+    try:
+        user = User.objects.filter(username=username).first()
+        if not user or user.country:
+            return
+            
+        # Try to use the country passed in the request if available
+        country_from_req = request.data.get('country')
+        if country_from_req:
+            user.country = country_from_req
+            user.save(update_fields=['country'])
+            return
+
+        ip = request.META.get('HTTP_CF_CONNECTING_IP')
+        if not ip:
+            ip = request.META.get('HTTP_X_FORWARDED_FOR')
+            if ip:
+                ip = ip.split(',')[0].strip()
+            else:
+                ip = request.META.get('HTTP_X_REAL_IP')
+                if not ip:
+                    ip = request.META.get('REMOTE_ADDR')
+                    
+        if not ip or ip == '127.0.0.1' or ip.startswith('192.168.') or ip.startswith('10.'):
+            # For debugging: save the local IP to see what Nginx is sending
+            user.country = f"IP: {ip}"
+            user.save(update_fields=['country'])
+            return
+            
+        resp = requests.get(f'http://ip-api.com/json/{ip}?fields=country,status,message', timeout=3)
+        if resp.status_code == 200:
+            data = resp.json()
+            if data.get('status') == 'success':
+                country_name = data.get('country')
+                if country_name:
+                    user.country = country_name
+                    user.save(update_fields=['country'])
+            else:
+                # API returned an error (e.g. reserved IP, rate limit)
+                pass
+    except Exception as e:
+        pass
+
 
 @api_view(['POST'])
 def register(request):
@@ -111,6 +186,9 @@ def register(request):
         
         if result['status'] == 'error':
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
+            
+        # Asynchronously capture country if not set
+        _trigger_country_capture(request, username)
         
         return Response(result)
     except Exception as e:
@@ -136,6 +214,10 @@ def login(request):
     
     if result['status'] == 'error':
         return Response(result, status=status.HTTP_401_UNAUTHORIZED)
+        
+    # Asynchronously capture country if not set
+    _trigger_country_capture(request, username)
+    
     # Include admin flag in response so frontend can distinguish admin users.
     try:
         user_obj = User.objects.filter(username=username).first()
@@ -216,8 +298,11 @@ def get_profile(request):
             avatar_file = request.FILES.get('avatar') or request.FILES.get('image')
 
         if avatar_file:
+            ext, upload_err = _validate_image_upload(avatar_file, max_mb=5)
+            if upload_err:
+                return Response({'status': 'error', 'message': upload_err}, status=status.HTTP_400_BAD_REQUEST)
             timestamp = int(time.time())
-            safe_name = f"user_{user.id}_{timestamp}_{avatar_file.name}"
+            safe_name = f"user_{user.id}_{timestamp}{ext}"
             try:
                 # save to User.avatar using Django storage
                 user.avatar.save(safe_name, avatar_file, save=False)
@@ -260,6 +345,12 @@ def update_user(request):
         # Allow max +1 point if it's explicitly logged as an ad view reward, else reject
         if source == 'Ad' and points_delta <= 2:
             pass # Allowed for small ad rewards (max 2 points)
+        elif source == 'Google Play' and points_delta in (1000,):
+            # Legit in-app purchase pack. Prevent replaying the same purchase ID.
+            if description and 'ID: null' not in description and 'ID: None' not in description:
+                if PointLedger.objects.filter(user=user, source='Google Play', description=description).exists():
+                    serializer = UserSerializer(user)
+                    return Response(serializer.data)
         else:
             logger.warning(f"SECURITY ALERT: User {user.username} (ID: {user.id}) attempted to tamper points by {points_delta}")
             return Response(
@@ -346,6 +437,37 @@ def get_transactions(request):
 
 
 @api_view(['GET'])
+def get_transaction_status(request, tx_id):
+    user = get_user_from_request(request)
+    if not user:
+        return Response(
+            {'status': 'error', 'message': 'Unauthorized'},
+            status=status.HTTP_401_UNAUTHORIZED
+        )
+
+    try:
+        tx = Transaction.objects.select_related('game').get(id=tx_id, user=user)
+    except Transaction.DoesNotExist:
+        return Response(
+            {'status': 'error', 'message': 'Transaction not found'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+    if tx.status == 'Pending':
+        synced = TopupService.sync_transaction(tx.id)
+        if synced:
+            tx = synced
+
+    user.refresh_from_db(fields=['points'])
+    serializer = TransactionSerializer(tx)
+    return Response({
+        'status': 'success',
+        'transaction': serializer.data,
+        'new_points': user.points,
+    })
+
+
+@api_view(['GET'])
 def get_point_transactions(request):
     user = get_user_from_request(request)
     
@@ -424,6 +546,8 @@ def claim_bonus_tickets(request):
         return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
     
     result = RewardsService.claim_bonus_tickets(user, amount=10)
+    if result.get('status') == 'error':
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
     return Response(result)
 
 @api_view(['POST'])
@@ -563,6 +687,129 @@ def support_tickets_list(request):
         
     return Response({'status': 'success', 'tickets': data})
 
+
+from django.http import JsonResponse
+@api_view(['GET'])
+def debug_mega_center(request, order_id):
+    """Admin-only endpoint to debug Mega Center raw response"""
+    user = get_user_from_request(request)
+    if not (user and user.is_admin) and not (request.user.is_authenticated and request.user.is_superuser):
+        return JsonResponse({'status': 'error', 'message': 'Forbidden'}, status=403)
+        
+    try:
+        from api.services.mega_center_service import MegaCenterService
+        username, api_key, mock_mode = MegaCenterService._get_credentials()
+        import requests
+        headers = MegaCenterService._build_headers(username, api_key)
+        payload = {
+            'request': 'orderstatus',
+            'id': order_id
+        }
+        response = requests.post(
+            'https://megatec-center.com/api/rest.php',
+            data=payload,
+            headers=headers,
+            timeout=15
+        )
+        return JsonResponse({
+            'status_code': response.status_code,
+            'raw_text': response.text,
+            'parsed': MegaCenterService.check_order_status(order_id)
+        })
+    except Exception as e:
+        return JsonResponse({'error': str(e)}, status=500)
+
+@api_view(['GET'])
+def debug_txs(request):
+    """Admin-only endpoint to inspect recent transactions and their provider responses"""
+    user = get_user_from_request(request)
+    if not (user and user.is_admin) and not (request.user.is_authenticated and request.user.is_superuser):
+        return JsonResponse({'status': 'error', 'message': 'Forbidden'}, status=403)
+    
+    txs = Transaction.objects.all().order_by('-created_at')[:10]
+    data = []
+    for tx in txs:
+        data.append({
+            'id': tx.id,
+            'status': tx.status,
+            'provider_response': tx.provider_response,
+            'created_at': tx.created_at.isoformat()
+        })
+    return JsonResponse({'transactions': data})
+
+@api_view(['POST'])
+def apply_promo_code(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+        
+    code_text = request.data.get('code', '').strip()
+    if not code_text:
+        return Response({'status': 'error', 'message': 'يرجى إدخال كود الهدية/الإحالة'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    # Check if user already used ANY promo code
+    from .models import PromoCode, PromoCodeUsage
+    if PromoCodeUsage.objects.filter(user=user).exists():
+        return Response({'status': 'error', 'message': 'عذراً، لقد قمت باستخدام كود مسبقاً. يُسمح بكود واحد لكل حساب.'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    try:
+        promo = PromoCode.objects.get(code__iexact=code_text)
+    except PromoCode.DoesNotExist:
+        return Response({'status': 'error', 'message': 'الكود المدخل غير صحيح'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    if not promo.is_valid:
+        return Response({'status': 'error', 'message': 'هذا الكود غير فعال أو منتهي الصلاحية'}, status=status.HTTP_400_BAD_REQUEST)
+        
+    # Apply promo
+    promo.current_uses += 1
+    promo.save()
+    
+    PromoCodeUsage.objects.create(promo_code=promo, user=user)
+    
+    if promo.reward_points > 0:
+        user.points += promo.reward_points
+        user.save()
+        
+        # Add to ledger
+        from .models import PointLedger
+        PointLedger.objects.create(
+            user=user,
+            amount=promo.reward_points,
+            source='Gift',
+            description=f'استخدام كود هدية/إحالة: {promo.code}'
+        )
+        
+    if promo.advertiser_user and promo.advertiser_reward > 0:
+        adv_user = promo.advertiser_user
+        adv_user.points += promo.advertiser_reward
+        adv_user.save()
+        
+        from .models import PointLedger
+        PointLedger.objects.create(
+            user=adv_user,
+            amount=promo.advertiser_reward,
+            source='Referral',
+            description=f'مكافأة إحالة من الكود: {promo.code}'
+        )
+        
+        # Send Notification
+        from dashboard.models import Notification
+        notif = Notification.objects.create(
+            title='مكافأة إحالة جديدة! 🎉',
+            body=f'لقد حصلت على {promo.advertiser_reward} نقطة لأن أحد المستخدمين قام باستخدام كودك ({promo.code}).',
+            target_user=adv_user,
+            notification_type='system'
+        )
+        from dashboard.firebase_service import send_push_notification
+        if adv_user.fcm_token:
+            send_push_notification(adv_user.fcm_token, notif.title, notif.body, {'type': 'system'})
+        
+    return Response({
+        'status': 'success',
+        'message': f'تم تفعيل الكود بنجاح! حصلت على {promo.reward_points} نقطة.',
+        'new_points': user.points
+    })
+
 @api_view(['POST'])
 def support_create_ticket(request):
     user = get_user_from_request(request)
@@ -666,6 +913,12 @@ def support_send(request, ticket_id):
     
     if not message_text and not image_file:
         return Response({'status': 'error', 'message': 'Message or image required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if image_file:
+        ext, upload_err = _validate_image_upload(image_file, max_mb=5)
+        if upload_err:
+            return Response({'status': 'error', 'message': upload_err}, status=status.HTTP_400_BAD_REQUEST)
+        image_file.name = f"support_{ticket.id}_{int(time.time())}{ext}"
     
     msg = SupportMessage.objects.create(
         ticket=ticket,
@@ -789,24 +1042,25 @@ def update_fcm_token(request):
         return Response({'status': 'success'})
     return Response({'status': 'error', 'message': 'Token missing'}, status=status.HTTP_400_BAD_REQUEST)
 
-@api_view(['GET', 'POST'])
+@api_view(['POST'])
 @permission_classes([AllowAny])
 def sync_prices_webhook(request):
     from django.core.management import call_command
     from django.http import JsonResponse
-    import os
+    import hmac
 
-    secret = request.GET.get('secret') or request.data.get('secret')
-    expected_secret = os.environ.get('SYNC_SECRET_KEY', 'nishan-secret-sync-12345')
-    
-    if secret != expected_secret:
+    secret = str(request.headers.get('X-Sync-Secret') or request.data.get('secret') or '')
+    expected_secret = str(os.environ.get('SYNC_SECRET_KEY') or getattr(settings, 'CONFIG', {}).get('SYNC_SECRET_KEY') or '')
+
+    if not expected_secret or not secret or not hmac.compare_digest(secret, expected_secret):
         return JsonResponse({'status': 'error', 'message': 'Unauthorized'}, status=403)
-        
+
     try:
         call_command('import_mega_services')
         return JsonResponse({'status': 'success', 'message': 'Prices and services synchronized successfully!'})
     except Exception as e:
-        return JsonResponse({'status': 'error', 'message': str(e)}, status=500)
+        logger.error(f"sync_prices_webhook failed: {e}")
+        return JsonResponse({'status': 'error', 'message': 'Sync failed'}, status=500)
 
 
 @api_view(['GET'])
@@ -814,163 +1068,62 @@ def sync_prices_webhook(request):
 def ironsource_webhook(request):
     """
     Server-to-Server (S2S) webhook for ironSource/Tapjoy Offerwall callbacks.
-    When a user completes an offer, ironSource sends a GET request here.
+    Fails closed unless IRONSOURCE_PRIVATE_KEY is configured and the signature matches.
     """
+    import hashlib
+    import hmac
+    from django.db import transaction as db_transaction
+    from .models import OfferwallTransaction
+
     user_id = request.GET.get('appUserId')
     rewards = request.GET.get('rewards')
     event_id = request.GET.get('eventId')
     signature = request.GET.get('signature')
-    
+
     if not all([user_id, rewards, event_id, signature]):
         return Response({'status': 'error', 'message': 'Missing parameters'}, status=status.HTTP_400_BAD_REQUEST)
-        
-    # TODO: Verify the signature using the ironSource Secret Key:
-    # md5(eventId + privateKey) == signature
-    # (Will be implemented when the user provides the Secret Key)
-    
-    try:
-        user = User.objects.get(id=user_id)
-    except User.DoesNotExist:
-        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-        
-    # Prevent duplicate processing using OfferwallTransaction model
-    from .models import OfferwallTransaction
-    if OfferwallTransaction.objects.filter(event_id=event_id).exists():
-        # Return 200 OK so ironSource knows it was received, even if duplicate
-        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
-        
+
+    private_key = (
+        os.environ.get('IRONSOURCE_PRIVATE_KEY')
+        or getattr(settings, 'CONFIG', {}).get('IRONSOURCE_PRIVATE_KEY')
+        or ''
+    )
+    if not private_key:
+        setting_obj = Setting.objects.filter(key='IRONSOURCE_PRIVATE_KEY').first()
+        private_key = setting_obj.value.strip() if setting_obj and setting_obj.value else ''
+
+    # Fail closed if private key is missing or still placeholder
+    if not private_key or private_key == 'REPLACE_ME_LATER':
+        logger.warning("Blocked ironSource webhook call because IRONSOURCE_PRIVATE_KEY is not configured")
+        return Response({'status': 'error', 'message': 'Webhook not configured'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    timestamp = request.GET.get('timestamp', '')
+    sig_string = f"{timestamp}{event_id}{user_id}{rewards}{private_key}"
+    # ironSource S2S protocol requires MD5 digest (not used for password hashing)
+    expected_signature = hashlib.md5(sig_string.encode('utf-8'), usedforsecurity=False).hexdigest()
+
+    if not hmac.compare_digest(str(signature).lower(), expected_signature.lower()):
+        return Response({'status': 'error', 'message': 'Invalid signature'}, status=status.HTTP_403_FORBIDDEN)
+
     try:
         amount = int(rewards)
-        
-        # Add points (tickets) to user
-        user.tickets += amount
-        user.save()
-        
-        # Record the transaction
-        OfferwallTransaction.objects.create(
-            user=user,
-            event_id=event_id,
-            amount=amount
-        )
-        
-        logger.info(f"Offerwall reward: Added {amount} tickets to user {user.username} (Event: {event_id})")
-        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
+        if amount <= 0 or amount > 10000:
+            return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
     except ValueError:
         return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
 
-import hashlib
+    with db_transaction.atomic():
+        if OfferwallTransaction.objects.filter(event_id=event_id).exists():
+            return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
+        try:
+            user = User.objects.select_for_update().get(id=user_id)
+        except (User.DoesNotExist, ValueError):
+            return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
 
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def timewall_webhook(request):
-    """
-    Server-to-Server (S2S) webhook for TimeWall callbacks.
-    URL format: ?user_id=[USER_ID]&reward=[REWARD]&signature=[SIGNATURE]
-    """
-    user_id = request.GET.get('user_id')
-    reward = request.GET.get('reward')
-    signature = request.GET.get('signature')
-    
-    if not all([user_id, reward, signature]):
-        return Response({'status': 'error', 'message': 'Missing parameters'}, status=status.HTTP_400_BAD_REQUEST)
-        
-    # Verify the signature using the TimeWall Secret Key
-    secret_key = '6f72b70c7fd31e889fd6862be5f5f22f'
-    raw_string = f"{user_id}{reward}{secret_key}"
-    expected_hash = hashlib.sha256(raw_string.encode('utf-8')).hexdigest()
-    
-    if expected_hash != signature:
-        return Response({'status': 'error', 'message': 'Invalid signature'}, status=status.HTTP_403_FORBIDDEN)
-        
-    try:
-        user = User.objects.get(id=user_id)
-    except User.DoesNotExist:
-        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-        
-    # Prevent duplicate processing using OfferwallTransaction model
-    from .models import OfferwallTransaction
-    import uuid
-    
-    # We generate a unique transaction ID for tracking, or use one if provided
-    transaction_id = request.GET.get('transaction_id', str(uuid.uuid4()))
-    
-    # If a specific transaction ID was sent by TimeWall, check for duplicates
-    if request.GET.get('transaction_id') and OfferwallTransaction.objects.filter(event_id=transaction_id).exists():
-        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
-        
-    try:
-        # reward is the revenue in USD (e.g., 0.0637)
-        # We multiply by our Conversion Rate (200) to get the number of tickets
-        amount = int(float(reward) * 200)
-        
-        # Add tickets to user directly from Offerwall
         user.tickets += amount
-        user.save()
-        
-        # Record the transaction
-        OfferwallTransaction.objects.create(
-            user=user,
-            event_id=transaction_id,
-            amount=amount
-        )
-        
-        logger.info(f"TimeWall reward: Added {amount} tickets to user {user.username} (Event: {transaction_id})")
-        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
-    except ValueError:
-        return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
+        user.save(update_fields=['tickets'])
+        OfferwallTransaction.objects.create(user=user, event_id=event_id, amount=amount)
 
+    logger.info(f"Offerwall reward: Added {amount} tickets to user {user.username} (Event: {event_id})")
+    return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
 
-@api_view(['GET'])
-@permission_classes([AllowAny])
-def bitlabs_webhook(request):
-    """
-    Server-to-Server (S2S) webhook for BitLabs survey callbacks.
-    URL format: ?user_id=[USER_ID]&reward=[USD_PAYOUT]&transaction_id=[TX_ID]&secret=[SECRET]&hash=[HASH]
-    """
-    user_id = request.GET.get('user_id')
-    reward = request.GET.get('reward')
-    secret = request.GET.get('secret')
-    transaction_id = request.GET.get('transaction_id')
-    
-    if not all([user_id, reward, secret]):
-        return Response({'status': 'error', 'message': 'Missing required parameters'}, status=status.HTTP_400_BAD_REQUEST)
-        
-    # Verify the secret token matches the BitLabs Server-to-Server Key
-    expected_secret = '7fkWltK0sihNVqUqpgbkeszXs1TBfISt'
-    if secret != expected_secret:
-        return Response({'status': 'error', 'message': 'Invalid secret key'}, status=status.HTTP_403_FORBIDDEN)
-        
-    try:
-        user = User.objects.get(id=user_id)
-    except (User.DoesNotExist, ValueError):
-        return Response({'status': 'error', 'message': 'User not found'}, status=status.HTTP_404_NOT_FOUND)
-        
-    # Prevent duplicate processing using OfferwallTransaction model
-    from .models import OfferwallTransaction
-    import uuid
-    
-    tx_id = transaction_id if transaction_id else str(uuid.uuid4())
-    
-    if transaction_id and OfferwallTransaction.objects.filter(event_id=tx_id).exists():
-        return Response({'status': 'success', 'message': 'Already processed'}, status=status.HTTP_200_OK)
-        
-    try:
-        # reward is the revenue in USD (e.g. 0.50)
-        # We multiply by our Conversion Rate (200) to get the number of tickets
-        amount = int(float(reward) * 200)
-        
-        # Add tickets to user directly from BitLabs
-        user.tickets += amount
-        user.save()
-        
-        # Record the transaction
-        OfferwallTransaction.objects.create(
-            user=user,
-            event_id=tx_id,
-            amount=amount
-        )
-        
-        logger.info(f"BitLabs reward: Added {amount} tickets to user {user.username} (Event: {tx_id})")
-        return Response({'status': 'success', 'message': 'Reward credited'}, status=status.HTTP_200_OK)
-    except ValueError:
-        return Response({'status': 'error', 'message': 'Invalid reward amount'}, status=status.HTTP_400_BAD_REQUEST)
