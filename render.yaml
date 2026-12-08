@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: nishan-backend
+    runtime: python
+    region: frankfurt
+    plan: free
+    rootDir: backend
+    buildCommand: bash build.sh
+    startCommand: gunicorn nishan_project.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DEBUG
+        value: "False"
+      - key: USE_HTTPS
+        value: "true"
+      - key: MOCK_MODE
+        value: "false"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: SYNC_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: MEGA_CENTER_USERNAME
+        sync: false
+      - key: MEGA_CENTER_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: FIREBASE_CREDENTIALS_JSON
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: ADMIN_USERNAME
+        value: admin
+      - key: ADMIN_EMAIL
+        value: aymanalslwi90@gmail.com
+      - key: ADMIN_PASSWORD
+        sync: false

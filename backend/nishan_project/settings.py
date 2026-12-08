@@ -5,9 +5,27 @@ Django settings for nishan_project project.
 from pathlib import Path
 import json
 import os
+import sys
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load .env.local (from project root or backend/) without overriding real environment variables
+for _env_file in (BASE_DIR.parent / '.env.local', BASE_DIR / '.env.local', BASE_DIR / '.env'):
+    if _env_file.exists():
+        try:
+            with open(_env_file, 'r', encoding='utf-8') as _ef:
+                for _line in _ef:
+                    _line = _line.strip()
+                    if not _line or _line.startswith('#') or '=' not in _line:
+                        continue
+                    _k, _v = _line.split('=', 1)
+                    _k = _k.strip()
+                    _v = _v.strip().strip('"').strip("'")
+                    if _k and _k not in os.environ:
+                        os.environ[_k] = _v
+        except Exception:
+            pass
 
 # Load config.json if exists
 CONFIG_PATH = BASE_DIR / 'config.json'
@@ -75,6 +93,7 @@ CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = False
 
 # Security headers & cookie hardening
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 SECURE_CONTENT_TYPE_NOSNIFF = True
 SECURE_REFERRER_POLICY = 'strict-origin-when-cross-origin'
 X_FRAME_OPTIONS = 'DENY'
@@ -82,6 +101,17 @@ SESSION_COOKIE_HTTPONLY = True
 CSRF_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = 'Lax'
 CSRF_COOKIE_SAMESITE = 'Lax'
+
+CSRF_TRUSTED_ORIGINS = [
+    'https://nishan-app.site',
+    'https://www.nishan-app.site',
+    'https://app.nishan-app.site',
+    'https://*.onrender.com',
+]
+_render_host = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if _render_host:
+    CSRF_TRUSTED_ORIGINS.append(f'https://{_render_host}')
+
 if os.getenv('USE_HTTPS', 'False').lower() == 'true':
     SECURE_SSL_REDIRECT = True
     SESSION_COOKIE_SECURE = True
@@ -110,13 +140,22 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'nishan_project.wsgi.application'
 
-# Database
+# Database (Lakebase Postgres on Neon: pooled for runtime, direct/unpooled for migrations)
 import dj_database_url
 
-DATABASE_URL = os.environ.get('DATABASE_URL')
-if DATABASE_URL:
+_is_migration_cmd = any(arg in sys.argv for arg in ('migrate', 'makemigrations', 'dbshell'))
+DATABASE_URL = (
+    os.environ.get('DATABASE_URL_UNPOOLED') if _is_migration_cmd and os.environ.get('DATABASE_URL_UNPOOLED')
+    else os.environ.get('DATABASE_URL')
+)
+if DATABASE_URL and os.getenv('USE_LOCAL_DB', 'False').lower() != 'true':
     DATABASES = {
-        'default': dj_database_url.parse(DATABASE_URL, conn_max_age=600)
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=0 if _is_migration_cmd else 600,
+            conn_health_checks=True,
+            ssl_require=True,
+        )
     }
 else:
     DATABASES = {

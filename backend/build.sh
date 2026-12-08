@@ -1,22 +1,27 @@
 #!/usr/bin/env bash
-# exit on error
+# Exit on error
 set -o errexit
 
+pip install --upgrade pip
 pip install -r requirements.txt
 
-# Run migrations to ensure database schema is up-to-date
-python manage.py migrate
+# Collect static files for WhiteNoise
+python manage.py collectstatic --no-input
 
-# Create the admin user safely if it doesn't exist
+# Apply database migrations on Neon PostgreSQL
+python manage.py migrate --no-input
+
+# Optionally bootstrap initial admin user via environment variables (no hardcoded passwords!)
+if [ -n "$ADMIN_PASSWORD" ]; then
 python manage.py shell -c "
+import os
 from django.contrib.auth import get_user_model
 User = get_user_model()
-if not User.objects.filter(email='aymanalslwi90@gmail.com').exists():
-    try:
-        User.objects.create_superuser('admin', 'aymanalslwi90@gmail.com', 'Ayman770622872#')
-    except Exception as e:
-        print('Could not create superuser:', e)
+username = os.environ.get('ADMIN_USERNAME', 'admin')
+email = os.environ.get('ADMIN_EMAIL', 'aymanalslwi90@gmail.com')
+password = os.environ.get('ADMIN_PASSWORD')
+if password and not User.objects.filter(username=username).exists() and not User.objects.filter(email=email).exists():
+    User.objects.create_superuser(username=username, email=email, password=password)
+    print('Superuser created successfully.')
 "
-
-# Collect static files for production
-python manage.py collectstatic --no-input
+fi

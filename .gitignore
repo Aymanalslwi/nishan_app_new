@@ -34,7 +34,11 @@ Thumbs.db
 
 # Misc
 *.log
+node_modules/
 .env
+.env.local
+.env*.local
+backend/.env.local
 
 # Security credentials & backups
 backend/config.json
@@ -51,3 +55,5 @@ check_settings.txt
 test_settings.txt
 frontend/android/key.properties
 frontend/android/app/*.jks
+.neon
+node_modules/

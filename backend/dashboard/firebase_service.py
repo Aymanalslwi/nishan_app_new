@@ -1,10 +1,18 @@
 import os
+import json
 import firebase_admin
 from firebase_admin import credentials, messaging
 from django.conf import settings
 
+
 def init_firebase():
     if not firebase_admin._apps:
+        env_json = os.environ.get('FIREBASE_CREDENTIALS_JSON', '').strip()
+        if env_json:
+            cred = credentials.Certificate(json.loads(env_json))
+            firebase_admin.initialize_app(cred)
+            print("Firebase Admin SDK initialized from FIREBASE_CREDENTIALS_JSON.")
+            return
         cred_path = os.path.join(settings.BASE_DIR, 'firebase-credentials.json')
         if os.path.exists(cred_path):
             cred = credentials.Certificate(cred_path)
