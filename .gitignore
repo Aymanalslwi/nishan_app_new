@@ -39,7 +39,15 @@ Thumbs.db
 # Security credentials & backups
 backend/config.json
 backend/firebase-credentials.json
-backend/*.bak
-backend/*.bak_*
+*.bak
+*.bak_*
+**/__pycache__/
+*.pyc
+frontend/.firebase/
+scratch/
+scratch_*
+temp_views_b64.txt
+check_settings.txt
+test_settings.txt
 frontend/android/key.properties
 frontend/android/app/*.jks
