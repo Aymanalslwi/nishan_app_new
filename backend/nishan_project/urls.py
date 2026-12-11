@@ -127,13 +127,17 @@ def app_ads_txt(request):
     response["Access-Control-Allow-Origin"] = "*"
     return response
 
-from dashboard.views import landing_page, free_fire_check_view, free_fire_lookup_api, free_fire_compare_api
+from dashboard.views import landing_page, free_fire_check_view, free_fire_lookup_api, free_fire_compare_api, game_checker_hub_view, game_lookup_api
 from django.urls import re_path
 
 urlpatterns = [
     re_path(r'^app-ads\.txt/?$', app_ads_txt, name='app_ads_txt'),
     re_path(r'^ads\.txt/?$', app_ads_txt, name='ads_txt'),
     path('', landing_page, name='landing'),
+    path('game-check/', game_checker_hub_view, name='game_checker_hub'),
+    path('game-check', game_checker_hub_view),
+    path('check/', game_checker_hub_view, name='check_hub_alias'),
+    path('api/game-lookup/', game_lookup_api, name='game_lookup_api'),
     path('free-fire-check/', free_fire_check_view, name='free_fire_check'),
     path('free-fire-check', free_fire_check_view),
     path('ff-check/', free_fire_check_view, name='ff_check'),

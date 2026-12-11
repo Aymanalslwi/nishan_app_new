@@ -2350,6 +2350,26 @@ def free_fire_check_view(request):
     return render(request, 'dashboard/free_fire_check.html', {'initial_id': initial_id})
 
 
+def game_checker_hub_view(request):
+    from api.services.multi_game_check_service import MultiGameCheckService
+    initial_game = request.GET.get('game', 'roblox').strip().lower()
+    initial_id = request.GET.get('id', '').strip()
+    return render(request, 'dashboard/game_checker_hub.html', {
+        'games': MultiGameCheckService.SUPPORTED_GAMES,
+        'games_json': json.dumps(MultiGameCheckService.SUPPORTED_GAMES, ensure_ascii=False),
+        'initial_game': initial_game,
+        'initial_id': initial_id,
+    })
+
+
+def game_lookup_api(request):
+    from api.services.multi_game_check_service import MultiGameCheckService
+    game_key = request.GET.get('game') or request.POST.get('game', '')
+    query = request.GET.get('q') or request.GET.get('id') or request.POST.get('q') or request.POST.get('id', '')
+    result = MultiGameCheckService.lookup(game_key, query)
+    return JsonResponse(result)
+
+
 def free_fire_lookup_api(request):
     from api.services.free_fire_check_service import FreeFireCheckService
     player_id = request.GET.get('id') or request.POST.get('id', '')
