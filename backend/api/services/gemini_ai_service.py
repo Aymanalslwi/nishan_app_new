@@ -28,7 +28,7 @@ class GeminiAIService:
                 logger.error(f"Failed to read config.json for GEMINI_API_KEY: {e}")
 
         if not cls.API_KEY:
-            cls.API_KEY = os.environ.get('GEMINI_API_KEY', 'AQ.Ab8RN6IrFrBzutpoRxDzgvciSl32b9Oh2Yd_uGxXJEem0GY6NA')
+            cls.API_KEY = os.environ.get('GEMINI_API_KEY', '')
 
         return cls.API_KEY
 
@@ -170,7 +170,7 @@ class GeminiAIService:
                 data=json.dumps(payload).encode('utf-8'),
                 headers={'Content-Type': 'application/json'}
             )
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=6) as resp:
                 raw = json.loads(resp.read().decode('utf-8'))
                 text_content = raw['candidates'][0]['content']['parts'][0]['text']
                 parsed_json = json.loads(text_content)
@@ -216,7 +216,7 @@ class GeminiAIService:
                 data=json.dumps(payload).encode('utf-8'),
                 headers={'Content-Type': 'application/json'}
             )
-            with urllib.request.urlopen(req, timeout=12) as resp:
+            with urllib.request.urlopen(req, timeout=6) as resp:
                 raw = json.loads(resp.read().decode('utf-8'))
                 text_content = raw['candidates'][0]['content']['parts'][0]['text']
                 return json.loads(text_content)

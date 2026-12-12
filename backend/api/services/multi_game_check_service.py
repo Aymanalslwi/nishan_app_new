@@ -178,24 +178,46 @@ class MultiGameCheckService:
         if len(clean_id) < 5:
             return {"status": "error", "message": "آيدي فري فاير يجب أن يحتوي على 5 أرقام على الأقل."}
 
-        res = FreeFireCheckService.lookup_player(clean_id)
+        res = FreeFireCheckService.lookup_player(clean_id, include_ai=False)
         if res.get("status") != "success":
             return {"status": "error", "message": res.get("message", "لم يتم العثور على اللاعب في فري فاير.")}
 
-        data = res.get("data") or res
+        data = res.get("data") if isinstance(res.get("data"), dict) else res
         stats = []
-        if data.get("level") is not None:
+        if data.get("level") and str(data.get("level")) != "-":
             stats.append({"label": "المستوى (Level)", "value": str(data.get("level"))})
-        if data.get("likes") is not None:
-            stats.append({"label": "الإعجابات (Likes)", "value": f"{int(data.get('likes') or 0):,}"})
-        if data.get("br_rank"):
-            stats.append({"label": "رتبة باتل رويال", "value": str(data.get("br_rank"))})
-        if data.get("cs_rank"):
-            stats.append({"label": "رتبة كلاش سكواد", "value": str(data.get("cs_rank"))})
-        if data.get("guild_name"):
-            stats.append({"label": "الكلان (Guild)", "value": str(data.get("guild_name"))})
-        if data.get("created_at"):
-            stats.append({"label": "تاريخ الإنشاء", "value": str(data.get("created_at"))})
+
+        raw_likes = re.sub(r"\D", "", str(data.get("likes") or "0"))
+        if raw_likes:
+            stats.append({"label": "الإعجابات (Likes)", "value": f"{int(raw_likes):,}"})
+
+        br_title = data.get("br_rank_title") or (data.get("br_rank", {}).get("title") if isinstance(data.get("br_rank"), dict) else "")
+        if br_title and br_title != "-":
+            br_pts = data.get("br_points")
+            pts_txt = f" ({br_pts} نقطة)" if br_pts and str(br_pts) != "0" else ""
+            stats.append({"label": "رتبة باتل رويال", "value": f"{br_title}{pts_txt}"})
+
+        cs_title = data.get("cs_rank_title") or (data.get("cs_rank", {}).get("title") if isinstance(data.get("cs_rank"), dict) else "")
+        if cs_title and cs_title != "-":
+            cs_pts = data.get("cs_points")
+            pts_txt = f" ({cs_pts} نجمة)" if cs_pts and str(cs_pts) != "0" else ""
+            stats.append({"label": "رتبة كلاش سكواد", "value": f"{cs_title}{pts_txt}"})
+
+        guild_obj = data.get("guild")
+        guild_name = guild_obj.get("name") if isinstance(guild_obj, dict) else data.get("guild_name")
+        if guild_name and guild_name not in ("-", "بدون كلان", "No guild"):
+            stats.append({"label": "الكلان (Guild)", "value": str(guild_name)})
+
+        if data.get("created_at") and data.get("created_at") != "-":
+            age_txt = data.get("account_age")
+            val = f"{data['created_at']}" + (f" • {age_txt}" if age_txt and age_txt != "-" else "")
+            stats.append({"label": "تاريخ الإنشاء والعمر", "value": val})
+
+        if data.get("last_login") and data.get("last_login") != "-":
+            stats.append({"label": "آخر دخول", "value": str(data.get("last_login"))})
+
+        source_label = "بيانات حية من خوادم غارينا ✅" if data.get("data_source") == "live_garena" else "بيانات محفوظة"
+        stats.append({"label": "مصدر البيانات", "value": source_label})
 
         return {
             "status": "success",
@@ -203,10 +225,10 @@ class MultiGameCheckService:
             "game_name": "فري فاير (Free Fire)",
             "nickname": data.get("nickname") or "لاعب فري فاير",
             "account_id": clean_id,
-            "avatar": data.get("avatar_url") or "",
+            "avatar": data.get("head_pic_url") or data.get("avatar_url") or "",
             "region": data.get("region") or "",
-            "bio": data.get("signature") or "",
-            "verified": bool(data.get("is_v_badge")),
+            "bio": data.get("bio") or data.get("signature") or "",
+            "verified": bool(data.get("has_v_badge")),
             "stats": stats,
             "deep_report_url": f"/free-fire-check/?id={clean_id}",
         }

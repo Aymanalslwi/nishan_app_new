@@ -10,7 +10,18 @@ from django.core.cache import cache
 logger = logging.getLogger(__name__)
 
 class FreeFireCheckService:
-    GATEWAYS = ["ME", "IND", "SG", "BR", "US", "PK", "RU", "BD", "VN", "TH", "ID", "SAC", "TW"]
+    # Active master Garena clusters on wzapi:
+    # - BD  : Middle East (ME), SG, BD, PK, ID, TH, VN, TW
+    # - NA  : Americas (BR, US, SAC, NA) & Europe (EU, CIS, RU)
+    # - IND : India (IND)
+    GATEWAYS = ["BD", "NA", "IND"]
+    REGION_TO_CLUSTER = {
+        "ME": "BD", "MEA": "BD", "BD": "BD", "SG": "BD", "PK": "BD",
+        "ID": "BD", "TH": "BD", "VN": "BD", "TW": "BD",
+        "NA": "NA", "BR": "NA", "US": "NA", "SAC": "NA",
+        "EU": "NA", "EUROPE": "NA", "RU": "NA", "CIS": "NA",
+        "IND": "IND",
+    }
 
     SKILLS_DICT = {
         # Active Skills
@@ -68,7 +79,7 @@ class FreeFireCheckService:
     }
 
     @classmethod
-    def lookup_player(cls, player_id: str, region: str = None) -> dict:
+    def lookup_player(cls, player_id: str, region: str = None, include_ai: bool = True) -> dict:
         clean_id = re.sub(r'\D', '', str(player_id or ''))
         if not clean_id or len(clean_id) < 5 or len(clean_id) > 15:
             return {
@@ -76,7 +87,11 @@ class FreeFireCheckService:
                 "message": "يرجى إدخال معرّف لاعب صحيح (أرقام فقط بين 5 إلى 14 رقماً)."
             }
 
-        cache_key = f"ff_profile_v2_{clean_id}"
+        reg_clean = (region or "").upper().strip()
+        if reg_clean == "AUTO":
+            reg_clean = ""
+
+        cache_key = f"ff_profile_v4_{clean_id}_{reg_clean or 'auto'}_{'ai' if include_ai else 'fast'}"
         try:
             cached = cache.get(cache_key)
             if cached:
@@ -84,82 +99,142 @@ class FreeFireCheckService:
         except Exception:
             pass
 
-        gateways = list(cls.GATEWAYS)
-        if region and region.upper() not in ["AUTO", ""]:
-            reg_clean = region.upper().strip()
-            if reg_clean in gateways:
-                gateways.remove(reg_clean)
-            gateways.insert(0, reg_clean)
+        # Map requested region to its live Garena master cluster
+        preferred_cluster = cls.REGION_TO_CLUSTER.get(reg_clean)
+        results_by_cluster = {}
 
-        # Multi-gateway concurrent lookup for maximum speed (tight 4.5s window)
-        executor = concurrent.futures.ThreadPoolExecutor(max_workers=min(12, len(gateways)))
-        try:
-            future_to_gw = {executor.submit(cls._fetch_gateway, clean_id, gw): gw for gw in gateways}
-            for future in concurrent.futures.as_completed(future_to_gw, timeout=4.5):
+        # Fast-path: if user specified a region with a known cluster, query that cluster directly first
+        if preferred_cluster:
+            direct_res = cls._fetch_gateway_fast(clean_id, preferred_cluster)
+            if direct_res and direct_res.get("status") == "success":
+                results_by_cluster[preferred_cluster] = direct_res
+
+        # Auto mode (or fallback if direct cluster had no match): query remaining active clusters concurrently
+        if not results_by_cluster:
+            clusters = [gw for gw in cls.GATEWAYS if gw != preferred_cluster] if preferred_cluster else list(cls.GATEWAYS)
+            executor = concurrent.futures.ThreadPoolExecutor(max_workers=len(clusters))
+            try:
+                future_to_gw = {executor.submit(cls._fetch_gateway_fast, clean_id, gw): gw for gw in clusters}
                 try:
-                    res = future.result()
-                    if res and res.get("status") == "success":
-                        executor.shutdown(wait=False, cancel_futures=True)
+                    for future in concurrent.futures.as_completed(future_to_gw, timeout=14.0):
+                        gw = future_to_gw[future]
                         try:
-                            cache.set(cache_key, res, 600)
+                            res = future.result()
+                            if res and res.get("status") == "success":
+                                results_by_cluster[gw] = res
                         except Exception:
                             pass
-                        return res
-                except Exception:
-                    pass
-        except Exception as e:
-            logger.warning(f"Concurrent lookup error for {clean_id}: {e}")
-        finally:
-            executor.shutdown(wait=False, cancel_futures=True)
+                except Exception as e:
+                    logger.warning(f"Concurrent lookup partial timeout for {clean_id}: {e}")
+            finally:
+                # Never block waiting on hung sockets
+                executor.shutdown(wait=False, cancel_futures=True)
 
-        # Immediate fast fallback to FreeFireMania Scraper (no 30s delay!)
-        res_fb = cls._fallback_freefiremania(clean_id)
-        if res_fb and res_fb.get("status") == "success":
+        final_result = None
+        if results_by_cluster:
+            winning_gw, best = cls._select_best_result(results_by_cluster, reg_clean, preferred_cluster)
+            if best:
+                # Optionally enrich full combat stats & wishlist from /get_all on ONLY the winning cluster
+                if include_ai and winning_gw:
+                    enriched = cls._fetch_gateway_full(clean_id, winning_gw)
+                    if enriched and enriched.get("status") == "success":
+                        best = enriched
+                final_result = best
+
+        if not final_result:
+            # Fallback to cleaned FreeFireMania parser (strictly no fake ranks/HTML)
+            final_result = cls._fallback_freefiremania(clean_id)
+
+        if final_result and final_result.get("status") == "success":
+            # Generate AI intel ONCE at the end (never inside worker threads!)
+            if include_ai and not final_result.get("ai_intel"):
+                try:
+                    from api.services.gemini_ai_service import GeminiAIService
+                    final_result["ai_intel"] = GeminiAIService.generate_player_intel(final_result)
+                except Exception as e:
+                    logger.warning(f"Failed to generate Gemini AI intel: {e}")
+                    final_result["ai_intel"] = None
             try:
-                cache.set(cache_key, res_fb, 600)
+                ttl = 600 if final_result.get("data_source") == "live_garena" else 300
+                cache.set(cache_key, final_result, ttl)
             except Exception:
                 pass
-        return res_fb
+        return final_result
 
     @classmethod
-    def _fetch_gateway(cls, clean_id: str, gw: str) -> dict:
-        """Fetch full player data using get_all endpoint or fallback get endpoint."""
-        url = f"https://wzapi.vercel.app/get_all?uid={clean_id}&region={gw}"
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Accept": "application/json"
-            }
-        )
+    def _select_best_result(cls, results_by_cluster: dict, requested_region: str, preferred_cluster: str):
+        """Choose the most accurate, active player profile when multiple Garena clusters share the same UID."""
+        if not results_by_cluster:
+            return None, None
+
+        def _activity_score(gw: str, r: dict):
+            try:
+                lvl = int(re.sub(r'\D', '', str(r.get("level") or "0")) or 0)
+            except Exception:
+                lvl = 0
+            try:
+                likes = int(re.sub(r'\D', '', str(r.get("likes") or "0")) or 0)
+            except Exception:
+                likes = 0
+            # Extract last_login year to distinguish active accounts from frozen pre-migration clones
+            login_str = str(r.get("last_login") or "")
+            yr_match = re.search(r'(20\d{2})', login_str)
+            login_year = int(yr_match.group(1)) if yr_match else 0
+            reg_code = (r.get("region_code") or "").upper()
+            exact_reg = 1 if (requested_region and reg_code == requested_region) else 0
+            pref_gw = 1 if (preferred_cluster and gw == preferred_cluster) else 0
+            # In auto mode for MENA users, prefer active ME accounts on the primary BD cluster
+            auto_me = 1 if (not requested_region and reg_code == "ME" and gw == "BD") else 0
+            return (exact_reg, pref_gw, auto_me, login_year, lvl, likes)
+
+        return max(results_by_cluster.items(), key=lambda item: _activity_score(item[0], item[1]))
+
+    @classmethod
+    def _fetch_gateway_fast(cls, clean_id: str, gw: str) -> dict:
+        """Fetch live real-time player profile via fast /get endpoint on an active Garena cluster."""
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json"
+        }
         try:
-            with urllib.request.urlopen(req, timeout=3.2) as response:
+            url = f"https://wzapi.vercel.app/get?uid={clean_id}&region={gw}"
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=12.0) as resp:
+                if resp.status == 200:
+                    raw = json.loads(resp.read().decode('utf-8', errors='ignore'))
+                    basic = raw.get('basic_info') or {}
+                    acct_id = str(basic.get('account_id') or clean_id)
+                    if basic.get('nickname') and acct_id == clean_id:
+                        res = cls._parse_full_data(clean_id, gw, raw, raw, basic)
+                        res["data_source"] = "live_garena"
+                        return res
+        except Exception:
+            pass
+        return None
+
+    @classmethod
+    def _fetch_gateway_full(cls, clean_id: str, gw: str) -> dict:
+        """Enrich winning cluster result with full combat stats & wishlist via /get_all."""
+        headers = {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            "Accept": "application/json"
+        }
+        try:
+            url = f"https://wzapi.vercel.app/get_all?uid={clean_id}&region={gw}"
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=9.0) as response:
                 if response.status == 200:
                     raw = json.loads(response.read().decode('utf-8', errors='ignore'))
                     data = raw.get('data') or raw
                     personal_show = data.get('personal_show') or {}
                     basic = personal_show.get('basic_info') or data.get('basic_info') or {}
-                    if basic.get('nickname'):
-                        return cls._parse_full_data(clean_id, gw, data, personal_show, basic)
+                    acct_id = str(basic.get('account_id') or clean_id)
+                    if basic.get('nickname') and acct_id == clean_id:
+                        res = cls._parse_full_data(clean_id, gw, data, personal_show, basic)
+                        res["data_source"] = "live_garena"
+                        return res
         except Exception:
             pass
-
-        # Fallback to single /get endpoint on the same gateway
-        try:
-            fallback_url = f"https://wzapi.vercel.app/get?uid={clean_id}&region={gw}"
-            req_fb = urllib.request.Request(
-                fallback_url,
-                headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"}
-            )
-            with urllib.request.urlopen(req_fb, timeout=1.8) as fb_resp:
-                if fb_resp.status == 200:
-                    raw_fb = json.loads(fb_resp.read().decode('utf-8', errors='ignore'))
-                    basic_fb = raw_fb.get('basic_info') or {}
-                    if basic_fb.get('nickname'):
-                        return cls._parse_full_data(clean_id, gw, raw_fb, raw_fb, basic_fb)
-        except Exception:
-            pass
-
         return None
 
     @classmethod
@@ -372,25 +447,30 @@ class FreeFireCheckService:
                 "level": str(pet.get('level', '-')),
                 "exp": str(pet.get('exp', '-')),
                 "image_url": pet_img
-            }
+            },
+            "ai_intel": None
         }
-
-        # Real-time Generative AI intelligence
-        try:
-            from api.services.gemini_ai_service import GeminiAIService
-            result_data["ai_intel"] = GeminiAIService.generate_player_intel(result_data)
-        except Exception as e:
-            logger.warning(f"Failed to generate Gemini AI intel: {e}")
-            result_data["ai_intel"] = None
 
         return result_data
 
     @classmethod
     def _calc_account_age(cls, create_ts) -> dict:
-        if not create_ts:
+        if not create_ts or str(create_ts).strip() in ("-", "0", "None"):
             return {"date": "-", "age_str": "-", "era": "لاعب نشط", "days": 0}
         try:
-            created_dt = datetime.fromtimestamp(int(create_ts), tz=timezone.utc)
+            raw = str(create_ts).strip()
+            if raw.isdigit():
+                created_dt = datetime.fromtimestamp(int(raw), tz=timezone.utc)
+            else:
+                created_dt = None
+                for fmt in ("%B %d, %Y %H:%M:%S", "%B %d, %Y", "%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+                    try:
+                        created_dt = datetime.strptime(raw, fmt).replace(tzinfo=timezone.utc)
+                        break
+                    except ValueError:
+                        continue
+                if created_dt is None:
+                    return {"date": raw, "age_str": "-", "era": "لاعب نشط", "days": 0}
             now = datetime.now(timezone.utc)
             diff_days = max(0, (now - created_dt).days)
 
@@ -433,8 +513,12 @@ class FreeFireCheckService:
         pts = int(points or 0)
         rank_mode = 'cs' if is_cs else 'br'
 
-        if rc >= 320 or (is_cs and pts >= 100) or (not is_cs and pts >= 6000):
-            stars = min(5, max(1, rc - 319)) if rc >= 320 else 1
+        # Garena modern 300-series rank codes:
+        # 301-303: Bronze I-III | 304-306: Silver I-III | 307-310: Gold I-IV
+        # 311-314: Platinum I-IV | 315-318: Diamond I-IV | 319-321: Heroic
+        # 322-325: Master | 326+: Grandmaster
+        if rc >= 326 or (not is_cs and pts >= 6000) or (is_cs and rc == 0 and pts >= 100):
+            stars = min(5, max(1, rc - 325)) if rc >= 326 else 1
             tier_code = "GM1"
             res = {
                 "title": "غراند ماستر (Grandmaster)",
@@ -443,8 +527,8 @@ class FreeFireCheckService:
                 "tier_num": 8,
                 "stars": stars
             }
-        elif rc >= 315 or (is_cs and pts >= 50) or (not is_cs and pts >= 4200):
-            stars = (rc - 314) if rc >= 315 else max(1, min(5, pts // 10 if is_cs else (pts - 4200) // 300))
+        elif (322 <= rc <= 325) or (not is_cs and pts >= 4200) or (is_cs and rc == 0 and pts >= 50):
+            stars = (rc - 321) if (322 <= rc <= 325) else max(1, min(5, pts // 10 if is_cs else (pts - 4200) // 300))
             tier_code = "M1"
             res = {
                 "title": f"ماستر {stars}★ (Master)",
@@ -453,8 +537,8 @@ class FreeFireCheckService:
                 "tier_num": 7,
                 "stars": stars
             }
-        elif rc >= 310 or (is_cs and pts >= 25) or (not is_cs and pts >= 3200):
-            stars = (rc - 309) if rc >= 310 else max(1, min(5, pts // 5 if is_cs else (pts - 3200) // 200))
+        elif (319 <= rc <= 321) or (not is_cs and pts >= 3200) or (is_cs and rc == 0 and pts >= 25):
+            stars = (rc - 318) if (319 <= rc <= 321) else max(1, min(5, pts // 5 if is_cs else (pts - 3200) // 200))
             tier_code = "H1"
             res = {
                 "title": f"بطولي {stars}★ (Heroic)",
@@ -463,8 +547,8 @@ class FreeFireCheckService:
                 "tier_num": 6,
                 "stars": stars
             }
-        elif (141 <= rc <= 144) or (is_cs and pts >= 15) or (not is_cs and pts >= 2600):
-            sub = (rc - 140) if (141 <= rc <= 144) else (4 if pts >= 2900 else 3 if pts >= 2800 else 2 if pts >= 2700 else 1)
+        elif (315 <= rc <= 318) or (141 <= rc <= 144) or (not is_cs and pts >= 2600):
+            sub = (rc - 314) if (315 <= rc <= 318) else ((rc - 140) if (141 <= rc <= 144) else (4 if pts >= 3050 else 3 if pts >= 2900 else 2 if pts >= 2750 else 1))
             roman = ["I", "II", "III", "IV"][min(3, max(0, sub - 1))]
             tier_code = "D1"
             res = {
@@ -474,8 +558,8 @@ class FreeFireCheckService:
                 "tier_num": 5,
                 "stars": sub
             }
-        elif (131 <= rc <= 134) or (is_cs and pts >= 8) or (not is_cs and pts >= 2100):
-            sub = (rc - 130) if (131 <= rc <= 134) else 1
+        elif (311 <= rc <= 314) or (131 <= rc <= 134) or (not is_cs and pts >= 2100):
+            sub = (rc - 310) if (311 <= rc <= 314) else ((rc - 130) if (131 <= rc <= 134) else (4 if pts >= 2475 else 3 if pts >= 2350 else 2 if pts >= 2225 else 1))
             roman = ["I", "II", "III", "IV"][min(3, max(0, sub - 1))]
             tier_code = "P1"
             res = {
@@ -485,8 +569,8 @@ class FreeFireCheckService:
                 "tier_num": 4,
                 "stars": sub
             }
-        elif (121 <= rc <= 124) or (is_cs and pts >= 3) or (not is_cs and pts >= 1600):
-            sub = (rc - 120) if (121 <= rc <= 124) else 1
+        elif (307 <= rc <= 310) or (121 <= rc <= 124) or (not is_cs and pts >= 1600):
+            sub = (rc - 306) if (307 <= rc <= 310) else ((rc - 120) if (121 <= rc <= 124) else (4 if pts >= 1975 else 3 if pts >= 1850 else 2 if pts >= 1725 else 1))
             roman = ["I", "II", "III", "IV"][min(3, max(0, sub - 1))]
             tier_code = "G1"
             res = {
@@ -496,8 +580,8 @@ class FreeFireCheckService:
                 "tier_num": 3,
                 "stars": sub
             }
-        elif (111 <= rc <= 113) or (is_cs and pts >= 1) or (not is_cs and pts >= 1300):
-            sub = (rc - 110) if (111 <= rc <= 113) else 1
+        elif (304 <= rc <= 306) or (111 <= rc <= 113) or (not is_cs and pts >= 1300):
+            sub = (rc - 303) if (304 <= rc <= 306) else ((rc - 110) if (111 <= rc <= 113) else (3 if pts >= 1500 else 2 if pts >= 1400 else 1))
             roman = ["I", "II", "III"][min(2, max(0, sub - 1))]
             tier_code = "S1"
             res = {
@@ -508,7 +592,7 @@ class FreeFireCheckService:
                 "stars": sub
             }
         else:
-            sub = (rc - 100) if (101 <= rc <= 103) else 1
+            sub = (rc - 300) if (301 <= rc <= 303) else ((rc - 100) if (101 <= rc <= 103) else 1)
             roman = ["I", "II", "III"][min(2, max(0, sub - 1))]
             tier_code = "B1"
             res = {
@@ -890,26 +974,59 @@ class FreeFireCheckService:
                 level_match = re.search(r'Level\s*(\d+)', page_html, re.IGNORECASE)
                 level = level_match.group(1) if level_match else "-"
 
-                likes_match = re.search(r'Likes<\/strong><span>(.*?)<\/span>', page_html) or re.search(r'perfil-chip-likes">♥\s*(.*?)<\/span>', page_html)
-                likes = likes_match.group(1).strip() if likes_match else "0"
+                # Extract clean numeric likes only (strip any anchor/button HTML)
+                likes = "0"
+                likes_block = re.search(r'Likes</strong>\s*<span>(.*?)</span>', page_html, re.I | re.S) or re.search(r'perfil-chip-likes">[^0-9]*([0-9,\.]+)', page_html, re.I)
+                if likes_block:
+                    clean_likes = re.sub(r'<[^>]+>', ' ', likes_block.group(1))
+                    num_match = re.search(r'[\d,]+', clean_likes)
+                    if num_match:
+                        likes = num_match.group(0).replace(',', '')
 
-                region_match = re.search(r'Region<\/strong><span>(.*?)<\/span>', page_html) or re.search(r'Region:\s*([A-Za-z0-9_-]+)', page_html)
-                reg_val = region_match.group(1).strip() if region_match else "Global"
+                region_match = re.search(r'Region</strong>\s*<span>([^<]+)</span>', page_html, re.I) or re.search(r'Region:\s*([A-Za-z0-9_-]+)', page_html)
+                reg_val = html.unescape(region_match.group(1).strip()) if region_match else "Global"
 
-                created_match = re.search(r'Account created on<\/strong><span>(.*?)<\/span>', page_html)
-                created_at = created_match.group(1).strip() if created_match else "-"
+                created_match = re.search(r'Account created on</strong>\s*<span>([^<]+)</span>', page_html, re.I)
+                created_at = html.unescape(created_match.group(1).strip()) if created_match else "-"
+
+                last_login_match = re.search(r'Last login on</strong>\s*<span>([^<]+)</span>', page_html, re.I)
+                last_login = html.unescape(last_login_match.group(1).strip()) if last_login_match else "-"
 
                 bio_match = re.search(r'data-original-bio="([^"]*)"', page_html)
                 bio = html.unescape(bio_match.group(1).strip()) if bio_match else "لا يوجد توقيع"
 
-                guild_match = re.search(r'<h2>Guild<\/h2>\s*<p>(.*?)<\/p>', page_html)
-                guild = guild_match.group(1).strip() if guild_match else "بدون كلان"
+                guild_match = re.search(r'<h2>Guild</h2>\s*<p>([^<]+)</p>', page_html, re.I)
+                guild = html.unescape(guild_match.group(1).strip()) if guild_match else "بدون كلان"
 
-                # Calculate account age if created_at is available
+                avatar_match = re.search(r'avatar"[^>]*src="([^"]+)"', page_html, re.I)
+                head_pic_url = avatar_match.group(1).strip() if avatar_match else ""
+
+                # Parse real BR & CS ranks from FFM cards (never fake Bronze I!)
+                def _extract_ffm_rank(mode_label):
+                    card = re.search(
+                        rf'perfil-patente-mode">{mode_label}</span>(.*?)</div>',
+                        page_html, re.I | re.S
+                    )
+                    if not card:
+                        return {"title": "غير متاح", "tier": "unknown", "sub_tier": "-", "tier_num": 0, "stars": 0}, "0"
+                    block = card.group(1)
+                    name_m = re.search(r'perfil-patente-name">([^<]+)</span>', block, re.I)
+                    pts_m = re.search(r'perfil-patente-pts">([^<]+)</span>', block, re.I)
+                    r_name = html.unescape(name_m.group(1).strip()) if name_m else "غير متاح"
+                    r_pts_raw = pts_m.group(1) if pts_m else "0"
+                    r_pts_num = re.search(r'[\d,]+', r_pts_raw)
+                    r_pts = r_pts_num.group(0).replace(',', '') if r_pts_num else "0"
+                    tier_key = r_name.lower().split()[0] if r_name != "غير متاح" else "unknown"
+                    return {"title": r_name, "tier": tier_key, "sub_tier": "-", "tier_num": 1, "stars": 0}, r_pts
+
+                br_rank_obj, br_pts = _extract_ffm_rank("Battle Royale")
+                cs_rank_obj, cs_pts = _extract_ffm_rank("Clash Squad")
+
                 age_info = cls._calc_account_age(created_at)
 
                 res = {
                     "status": "success",
+                    "data_source": "cached_fallback",
                     "uid": clean_id,
                     "nickname": nickname or f"Player {clean_id}",
                     "level": level,
@@ -917,19 +1034,19 @@ class FreeFireCheckService:
                     "likes": likes,
                     "region": reg_val,
                     "region_code": reg_val.upper(),
-                    "created_at": created_at,
-                    "account_age": age_info.get("age_text", "-") if age_info else "-",
-                    "account_era": age_info.get("era_badge", "حساب مسجل") if age_info else "حساب مسجل",
-                    "account_days": age_info.get("days", 0) if age_info else 0,
-                    "last_login": "-",
-                    "credit_score": "100 / 100",
-                    "diamond_cost": 0,
+                    "created_at": age_info.get("date", created_at),
+                    "account_age": age_info.get("age_str", "-"),
+                    "account_era": age_info.get("era", "حساب مسجل"),
+                    "account_days": age_info.get("days", 0),
+                    "last_login": last_login,
+                    "credit_score": "-",
+                    "diamond_cost": "0",
                     "bio": bio,
-                    "avatar_id": "902000306",
-                    "head_pic": "902000306",
-                    "head_pic_url": "https://ff-itmes-api.vercel.app/?item_id=902000306",
-                    "banner_id": "901000276",
-                    "banner_url": "https://ff-itmes-api.vercel.app/?item_id=901000276",
+                    "avatar_id": "",
+                    "head_pic": "",
+                    "head_pic_url": head_pic_url,
+                    "banner_id": "",
+                    "banner_url": "",
                     "pin_id": "",
                     "pin_url": "",
                     "weapon_img": "",
@@ -941,15 +1058,15 @@ class FreeFireCheckService:
                     "is_guest": False,
                     "account_type_label": "",
                     "guild": {"name": guild, "level": "-", "members": "-", "id": "-"},
-                    "br_rank": {"title": "برونزي I (Bronze)", "tier": "bronze", "sub_tier": "I", "tier_num": 1, "stars": 1},
-                    "br_rank_title": "برونزي I (Bronze)",
-                    "br_rank_tier": "bronze",
-                    "br_points": 0,
+                    "br_rank": br_rank_obj,
+                    "br_rank_title": br_rank_obj["title"],
+                    "br_rank_tier": br_rank_obj["tier"],
+                    "br_points": br_pts,
                     "br_max_rank": "-",
-                    "cs_rank": {"title": "برونزي I (Bronze)", "tier": "bronze", "sub_tier": "I", "tier_num": 1, "stars": 1},
-                    "cs_rank_title": "برونزي I (Bronze)",
-                    "cs_rank_tier": "bronze",
-                    "cs_points": 0,
+                    "cs_rank": cs_rank_obj,
+                    "cs_rank_title": cs_rank_obj["title"],
+                    "cs_rank_tier": cs_rank_obj["tier"],
+                    "cs_points": cs_pts,
                     "cs_max_rank": "-",
                     "clothes": [],
                     "wishlist": [],
@@ -959,16 +1076,9 @@ class FreeFireCheckService:
                     "character": {"skills": []},
                     "skills": [],
                     "heroic_history": {"br_seasons": [], "cs_seasons": [], "br_count": 0, "cs_count": 0},
-                    "pet": {"has_pet": False, "name": "لا يوجد", "level": "-", "exp": "-"}
+                    "pet": {"has_pet": False, "name": "لا يوجد", "level": "-", "exp": "-"},
+                    "ai_intel": None
                 }
-                try:
-                    from api.services.gemini_ai_service import GeminiAIService
-                    res["ai_intel"] = GeminiAIService.generate_player_intel(res)
-                except Exception as e:
-                    logger.warning(f"Fallback AI generation failed: {e}")
-                    res["ai_intel"] = None
-
-                cache.set(f"ff_profile_v2_{clean_id}", res, 600)
                 return res
         except Exception as e:
             logger.warning(f"FreeFireMania fallback error: {e}")
