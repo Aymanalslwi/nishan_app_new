@@ -22,66 +22,67 @@ class MultiGameCheckService:
             "name_ar": "فري فاير",
             "name_en": "Free Fire",
             "category": "games",
-            "input_label": "أدخل آيدي اللاعب (UID)",
-            "placeholder": "مثال: 1533256573",
-            "badge": "تفاصيل كاملة + AI",
+            "input_label": "أدخل معرّف اللاعب الرقمي (Player UID)",
+            "placeholder": "مثال: 305000592",
+            "badge": "بيانات حية شاملة",
             "icon": "🔥",
-            "color": "#F97316",
+            "image": "/static/dashboard/images/games/freefire.png",
+            "has_region": True,
         },
         {
             "key": "roblox",
             "name_ar": "روبلوكس",
             "name_en": "Roblox",
             "category": "games",
-            "input_label": "اسم المستخدم أو User ID",
+            "input_label": "اسم المستخدم أو المعرّف الرقمي (User ID)",
             "placeholder": "مثال: Roblox أو 1",
-            "badge": "بروفايل كامل",
+            "badge": "ملف الحساب الرسمي",
             "icon": "🧱",
-            "color": "#3B82F6",
+            "image": "/static/dashboard/images/games/roblox.png",
         },
         {
             "key": "genshin",
             "name_ar": "قينشن إمباكت",
             "name_en": "Genshin Impact",
             "category": "games",
-            "input_label": "أدخل الـ UID (9 أرقام)",
+            "input_label": "أدخل معرّف اللاعب (UID من 9 أرقام)",
             "placeholder": "مثال: 700000001",
-            "badge": "تفاصيل كاملة",
+            "badge": "تفاصيل المغامر",
             "icon": "⚔️",
-            "color": "#A855F7",
+            "image": "",
         },
         {
             "key": "minecraft",
             "name_ar": "ماينكرافت",
             "name_en": "Minecraft",
             "category": "games",
-            "input_label": "اسم اللاعب (Java Username)",
+            "input_label": "اسم اللاعب (Java Edition Username)",
             "placeholder": "مثال: Notch",
-            "badge": "السكن + UUID",
+            "badge": "المعرّف + المظهر",
             "icon": "⛏️",
-            "color": "#22C55E",
+            "image": "/static/dashboard/images/games/minecraft.png",
         },
         {
             "key": "steam",
             "name_ar": "ستيم",
             "name_en": "Steam",
             "category": "platforms",
-            "input_label": "Steam64 ID أو الاسم المخصص",
+            "input_label": "معرّف Steam64 أو الرابط المخصص",
             "placeholder": "مثال: 76561197960287930",
-            "badge": "ملف الحساب",
+            "badge": "ملف المنصة",
             "icon": "🎮",
-            "color": "#0EA5E9",
+            "image": "/static/dashboard/images/games/steam.png",
         },
         {
             "key": "xbox",
             "name_ar": "إكس بوكس",
             "name_en": "Xbox Live",
             "category": "platforms",
-            "input_label": "Gamertag",
+            "input_label": "اسم اللاعب (Gamertag)",
             "placeholder": "مثال: Major Nelson",
-            "badge": "Gamerscore + ملف",
+            "badge": "نقاط اللاعب + الملف",
             "icon": "🟢",
-            "color": "#10B981",
+            "image": "/static/dashboard/images/games/xbox.png",
         },
         {
             "key": "tiktok",
@@ -90,31 +91,31 @@ class MultiGameCheckService:
             "category": "social",
             "input_label": "اسم المستخدم (@username)",
             "placeholder": "مثال: tiktok",
-            "badge": "تحقق الحساب",
+            "badge": "التحقق من الحساب",
             "icon": "🎵",
-            "color": "#EC4899",
+            "image": "/static/dashboard/images/games/tiktok.png",
         },
         {
             "key": "clash_of_clans",
             "name_ar": "كلاش أوف كلانس",
             "name_en": "Clash of Clans",
             "category": "games",
-            "input_label": "Player Tag (يبدأ بـ #)",
+            "input_label": "وسم اللاعب (Player Tag يبدأ بـ #)",
             "placeholder": "مثال: #2PP",
-            "badge": "Supercell API",
-            "icon": "🏰",
-            "color": "#EAB308",
+            "badge": "بيانات القرية",
+            "icon": "🛡️",
+            "image": "",
         },
         {
             "key": "brawl_stars",
             "name_ar": "براول ستارز",
             "name_en": "Brawl Stars",
             "category": "games",
-            "input_label": "Player Tag (يبدأ بـ #)",
+            "input_label": "وسم اللاعب (Player Tag يبدأ بـ #)",
             "placeholder": "مثال: #2PP",
-            "badge": "Supercell API",
+            "badge": "كؤوس اللاعب",
             "icon": "⭐",
-            "color": "#F59E0B",
+            "image": "",
         },
     ]
 
@@ -129,22 +130,23 @@ class MultiGameCheckService:
         return str(val or "").strip()
 
     @classmethod
-    def lookup(cls, game_key: str, query: str) -> dict:
+    def lookup(cls, game_key: str, query: str, region: str = "") -> dict:
         game_key = (game_key or "").strip().lower()
         query = (query or "").strip()
+        reg_clean = (region or "").strip().lower()
 
         if not game_key:
             return {"status": "error", "message": "يرجى اختيار اللعبة أو التطبيق أولاً."}
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v1_{game_key}_{query.lower()}"
+        cache_key = f"multi_lookup_v2_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
 
         handlers = {
-            "free_fire": cls._lookup_free_fire,
+            "free_fire": lambda q: cls._lookup_free_fire(q, region=reg_clean),
             "roblox": cls._lookup_roblox,
             "genshin": cls._lookup_genshin,
             "minecraft": cls._lookup_minecraft,
@@ -169,55 +171,91 @@ class MultiGameCheckService:
             cache.set(cache_key, result, 600)
         return result
 
-    # 1. Free Fire
+    # 1. Free Fire (Full Rich Unified Profile)
     @classmethod
-    def _lookup_free_fire(cls, query: str) -> dict:
+    def _lookup_free_fire(cls, query: str, region: str = "") -> dict:
         from .free_fire_check_service import FreeFireCheckService
 
         clean_id = re.sub(r"\D", "", query)
         if len(clean_id) < 5:
             return {"status": "error", "message": "آيدي فري فاير يجب أن يحتوي على 5 أرقام على الأقل."}
 
-        res = FreeFireCheckService.lookup_player(clean_id, include_ai=False)
+        res = FreeFireCheckService.lookup_player(clean_id, region=region or None, include_ai=False)
         if res.get("status") != "success":
             return {"status": "error", "message": res.get("message", "لم يتم العثور على اللاعب في فري فاير.")}
 
         data = res.get("data") if isinstance(res.get("data"), dict) else res
         stats = []
         if data.get("level") and str(data.get("level")) != "-":
-            stats.append({"label": "المستوى (Level)", "value": str(data.get("level"))})
+            exp_val = data.get("exp")
+            exp_txt = f" (EXP: {exp_val})" if exp_val and str(exp_val) not in ("-", "0") else ""
+            stats.append({"label": "المستوى (Level)", "value": f"{data.get('level')}{exp_txt}"})
 
         raw_likes = re.sub(r"\D", "", str(data.get("likes") or "0"))
         if raw_likes:
             stats.append({"label": "الإعجابات (Likes)", "value": f"{int(raw_likes):,}"})
 
-        br_title = data.get("br_rank_title") or (data.get("br_rank", {}).get("title") if isinstance(data.get("br_rank"), dict) else "")
-        if br_title and br_title != "-":
-            br_pts = data.get("br_points")
-            pts_txt = f" ({br_pts} نقطة)" if br_pts and str(br_pts) != "0" else ""
-            stats.append({"label": "رتبة باتل رويال", "value": f"{br_title}{pts_txt}"})
-
-        cs_title = data.get("cs_rank_title") or (data.get("cs_rank", {}).get("title") if isinstance(data.get("cs_rank"), dict) else "")
-        if cs_title and cs_title != "-":
-            cs_pts = data.get("cs_points")
-            pts_txt = f" ({cs_pts} نجمة)" if cs_pts and str(cs_pts) != "0" else ""
-            stats.append({"label": "رتبة كلاش سكواد", "value": f"{cs_title}{pts_txt}"})
-
-        guild_obj = data.get("guild")
-        guild_name = guild_obj.get("name") if isinstance(guild_obj, dict) else data.get("guild_name")
-        if guild_name and guild_name not in ("-", "بدون كلان", "No guild"):
-            stats.append({"label": "الكلان (Guild)", "value": str(guild_name)})
+        if data.get("credit_score") and str(data.get("credit_score")) != "-":
+            cs_val = str(data.get("credit_score"))
+            stats.append({"label": "سمعة الحساب (Honor Score)", "value": cs_val if "/" in cs_val else f"{cs_val} / 100"})
 
         if data.get("created_at") and data.get("created_at") != "-":
-            age_txt = data.get("account_age")
-            val = f"{data['created_at']}" + (f" • {age_txt}" if age_txt and age_txt != "-" else "")
-            stats.append({"label": "تاريخ الإنشاء والعمر", "value": val})
+            stats.append({"label": "تاريخ إنشاء الحساب", "value": str(data["created_at"])})
+
+        if data.get("account_age") and data.get("account_age") != "-":
+            stats.append({"label": "عمر الحساب", "value": str(data["account_age"])})
 
         if data.get("last_login") and data.get("last_login") != "-":
-            stats.append({"label": "آخر دخول", "value": str(data.get("last_login"))})
+            stats.append({"label": "آخر تسجيل دخول", "value": str(data.get("last_login"))})
 
-        source_label = "بيانات حية من خوادم غارينا ✅" if data.get("data_source") == "live_garena" else "بيانات محفوظة"
-        stats.append({"label": "مصدر البيانات", "value": source_label})
+        if data.get("booyah_pass_level") and str(data.get("booyah_pass_level")) not in ("-", "0"):
+            stats.append({"label": "مستوى بويا باس", "value": str(data.get("booyah_pass_level"))})
+
+        source_label = "بيانات حية رسمية (Live)" if data.get("data_source") == "live_garena" else "سجل محفوظ"
+        stats.append({"label": "حالة المصدر", "value": source_label})
+
+        # Rich structured competitive cards (ranks, clan, equipped skills, pet)
+        ranks = []
+        br_obj = data.get("br_rank") if isinstance(data.get("br_rank"), dict) else {}
+        br_title = data.get("br_rank_title") or br_obj.get("title") or ""
+        if br_title and br_title != "-":
+            ranks.append({
+                "mode": "باتل رويال (Battle Royale)",
+                "title": br_title,
+                "points": f"{data.get('br_points', 0)} نقطة",
+                "max_rank": data.get("br_max_rank") or "-",
+                "badge_img": br_obj.get("badge_img") or "",
+            })
+
+        cs_obj = data.get("cs_rank") if isinstance(data.get("cs_rank"), dict) else {}
+        cs_title = data.get("cs_rank_title") or cs_obj.get("title") or ""
+        if cs_title and cs_title != "-":
+            ranks.append({
+                "mode": "كلاش سكواد (Clash Squad)",
+                "title": cs_title,
+                "points": f"{data.get('cs_points', 0)} نجمة",
+                "max_rank": data.get("cs_max_rank") or "-",
+                "badge_img": cs_obj.get("badge_img") or "",
+            })
+
+        guild_obj = data.get("guild") if isinstance(data.get("guild"), dict) else {}
+        guild_info = None
+        if guild_obj.get("name") and guild_obj.get("name") not in ("-", "بدون كلان", "No guild"):
+            guild_info = {
+                "name": guild_obj.get("name"),
+                "level": guild_obj.get("level") or "-",
+                "members": f"{guild_obj.get('members', '-')}/{guild_obj.get('capacity', '-')}" if guild_obj.get("capacity") else str(guild_obj.get("members") or "-"),
+                "id": guild_obj.get("id") or "-",
+            }
+
+        skills_list = []
+        for sk in (data.get("skills") or [])[:4]:
+            if isinstance(sk, dict) and sk.get("name"):
+                skills_list.append({
+                    "character": sk.get("character") or "",
+                    "name": sk.get("name") or "",
+                    "type": "فعّالة" if sk.get("type") == "active" else "مساندة",
+                })
 
         return {
             "status": "success",
@@ -225,12 +263,17 @@ class MultiGameCheckService:
             "game_name": "فري فاير (Free Fire)",
             "nickname": data.get("nickname") or "لاعب فري فاير",
             "account_id": clean_id,
-            "avatar": data.get("head_pic_url") or data.get("avatar_url") or "",
+            "avatar": data.get("head_pic_url") or data.get("avatar_url") or "/static/dashboard/images/games/freefire.png",
+            "banner_url": data.get("banner_url") or "",
             "region": data.get("region") or "",
+            "region_code": data.get("region_code") or "",
             "bio": data.get("bio") or data.get("signature") or "",
             "verified": bool(data.get("has_v_badge")),
             "stats": stats,
-            "deep_report_url": f"/free-fire-check/?id={clean_id}",
+            "ranks": ranks,
+            "guild": guild_info,
+            "skills": skills_list,
+            "supports_ai": True,
         }
 
     # 2. Roblox (Official API + RoProxy fallback for restricted networks)

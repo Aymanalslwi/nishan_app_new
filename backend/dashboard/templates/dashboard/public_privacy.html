@@ -1,0 +1,141 @@
+{% extends 'dashboard/public_base.html' %}
+
+{% block title %}سياسة الخصوصية وحذف البيانات — منصة نيشان الرسمية (Nishan){% endblock %}
+{% block meta_description %}سياسة الخصوصية الرسمية لتطبيق ومنصة نيشان (Nishan)، توضح البيانات التي نجمعها، كيفية حمايتها، وآلية طلب حذف الحساب والبيانات.{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="site-container">
+        <span class="eyebrow-badge" data-ar="وثيقة قانونية رسمية • آخر تحديث: ديسمبر 2026" data-en="Official Legal Policy • Last Updated: December 2026">وثيقة قانونية رسمية • آخر تحديث: ديسمبر 2026</span>
+        <h1 data-ar="سياسة الخصوصية وحماية البيانات" data-en="Privacy Policy & Data Protection">سياسة الخصوصية وحماية البيانات</h1>
+        <p data-ar="يلتزم تطبيق نيشان (Nishan) بأعلى معايير الخصوصية وحماية بيانات المستخدمين وفق متطلبات متجر Google Play والقوانين المعمول بها." data-en="Nishan App is committed to protecting user privacy and securing personal data in full compliance with Google Play Data Safety requirements.">
+            يلتزم تطبيق نيشان (Nishan) بأعلى معايير الخصوصية وحماية بيانات المستخدمين وفق متطلبات متجر Google Play والقوانين المعمول بها.
+        </p>
+    </div>
+</section>
+
+<div class="site-container">
+    <article class="doc-card" data-lang-block="ar">
+        <div class="doc-section">
+            <h2>1. نطاق السياسة</h2>
+            <p>توضح سياسة الخصوصية هذه كيفية جمع واستخدام وحماية المعلومات عند استخدامك لتطبيق <strong>نيشان (Nishan)</strong> على نظام أندرويد (<code>com.nishan.official</code>) أو موقعنا الرسمي (<code>https://nishan-app.site</code>).</p>
+        </div>
+
+        <div class="doc-section">
+            <h2>2. البيانات التي نقوم بجمعها</h2>
+            <ul>
+                <li><strong>بيانات التسجيل والحساب:</strong> الاسم أو اسم المستخدم، وعنوان البريد الإلكتروني (أو معرّف تسجيل الدخول عبر Google) لإنشاء الحساب وحفظ رصيد النقاط وسجل الطلبات.</li>
+                <li><strong>بيانات العمليات داخل التطبيق:</strong> سجل النقاط المكتسبة، الطلبات المستبدلة، ومعرّفات الألعاب العامة (Player UIDs) التي يدخلها المستخدم لتنفيذ الشحن أو الفحص.</li>
+                <li><strong>بيانات الجهاز والإشعارات:</strong> رمز الإشعارات السحابية (Firebase Cloud Messaging Token) لإرسال تحديثات حالة الطلبات، ومعلومات تقنية أساسية لمنع الاحتيال وتكرار الحسابات الوهمية أو استخدام شبكات الـ VPN المخالفة.</li>
+                <li><strong>بيانات الإعلانات:</strong> معرّف الإعلانات القياسي لنظام أندرويد (Advertising ID) المستخدم بواسطة شبكات الإعلانات المعتمدة (مثل Google AdMob) لعرض إعلانات المكافآت الاختيارية ومنع النقرات غير الصالحة.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>3. كيف نستخدم البيانات</h2>
+            <ul>
+                <li>تشغيل حساب المستخدم وحفظ رصيد النقاط وسجل المعاملات بدقة.</li>
+                <li>تنفيذ طلبات استبدال البطاقات الرقمية وإرسال إشعارات فورية بحالة كل طلب.</li>
+                <li>الرد على تذاكر الدعم الفني وحل المشكلات التقنية.</li>
+                <li>حماية المنصة والمستخدمين من محاولات التلاعب أو الاختراق أو الاستخدام الآلي غير المشروع.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>4. مشاركة البيانات والجهات الخارجية</h2>
+            <p>لا نقوم ببيع أو تأجير بياناتك الشخصية لأي طرف ثالث مطلقاً. يقتصر التعامل التقني المحدود على مزودي البنية الأساسية الموثوقين لتشغيل الخدمة فقط:</p>
+            <ul>
+                <li><strong>خدمات Google Firebase & Google Sign-In:</strong> للمصادقة الآمنة وإرسال الإشعارات الفورية.</li>
+                <li><strong>شبكات الإعلانات المعتمدة (مثل Google AdMob):</strong> لتقديم إعلانات المكافآت الاختيارية وفق سياسات Google.</li>
+                <li><strong>مزودو تنفيذ البطاقات الرقمية:</strong> يُرسل إليهم معرّف اللاعب العام (Player ID) فقط عند طلب باقة شحن مباشر، دون مشاركة بريدك الإلكتروني أو بيانات حسابك الشخصي.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>5. أمان البيانات والتشفير</h2>
+            <p>تُنقل جميع البيانات بين التطبيق والخادم عبر اتصالات مشفّرة ببروتوكول <strong>HTTPS / TLS</strong>، وتُحفظ كلمات المرور بتجزئة تشفيرية أحادية الاتجاه (Cryptographic Hashing)، مع تطبيق ضوابط وصول صارمة على قواعد البيانات.</p>
+        </div>
+
+        <div class="doc-section" id="data-deletion">
+            <h2>6. حقوق المستخدم وحذف الحساب والبيانات</h2>
+            <p>يحق لكل مستخدم طلب حذف حسابه وجميع بياناته الشخصية المرتبطة به في أي وقت عبر إحدى الطريقتين التاليتين:</p>
+            <ul>
+                <li><strong>من داخل التطبيق مباشرة:</strong> الدخول إلى <em>الإعدادات (Settings)</em> ثم اختيار <em>حذف الحساب</em> أو فتح تذكرة طلب حذف فوري.</li>
+                <li><strong>عبر البريد الإلكتروني الرسمي:</strong> إرسال طلب حذف حساب من بريدك المسجّل إلى <a href="mailto:nishan.service1@gmail.com" style="color:#93C5FD;">nishan.service1@gmail.com</a> بعنوان <em>"طلب حذف حساب - Account Deletion"</em>، وسيتم حذف الحساب وبياناته الشخصية خلال مدة أقصاها 7 أيام عمل.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>7. خصوصية الأطفال</h2>
+            <p>خدماتنا غير موجهة للأطفال دون سن 13 عاماً، ولا نجمع عن قصد بيانات شخصية لمن هم دون هذا السن. في حال إبلاغنا بوجود حساب لطفل دون السن القانوني سيتم حذفه فوراً.</p>
+        </div>
+
+        <div class="doc-section">
+            <h2>8. التواصل معنا</h2>
+            <div class="info-callout">
+                لأي استفسارات متعلقة بسياسة الخصوصية أو طلبات البيانات، يرجى مراسلتنا عبر البريد الرسمي:
+                <a href="mailto:nishan.service1@gmail.com" style="color:#93C5FD; font-weight:700;">nishan.service1@gmail.com</a>
+            </div>
+        </div>
+    </article>
+
+    <article class="doc-card" data-lang-block="en">
+        <div class="doc-section">
+            <h2>1. Scope of This Policy</h2>
+            <p>This Privacy Policy explains how <strong>Nishan App</strong> (Android package <code>com.nishan.official</code> and website <code>https://nishan-app.site</code>) collects, uses, and protects user information.</p>
+        </div>
+
+        <div class="doc-section">
+            <h2>2. Information We Collect</h2>
+            <ul>
+                <li><strong>Account Information:</strong> Username and email address (or Google Sign-In identifier) required to authenticate your account and maintain your points balance and order history.</li>
+                <li><strong>Transaction & Lookup Data:</strong> Virtual points ledger, redeemed digital orders, and public game/platform IDs entered voluntarily for top-up delivery or verification.</li>
+                <li><strong>Device & Notification Tokens:</strong> Firebase Cloud Messaging (FCM) tokens for order status notifications, and basic security signals to prevent abuse, multi-account fraud, or unauthorized VPN spoofing.</li>
+                <li><strong>Advertising Identifiers:</strong> Standard Android Advertising ID used by approved ad partners (such as Google AdMob) to serve optional rewarded ads and prevent invalid traffic.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>3. How We Use Information</h2>
+            <ul>
+                <li>Authenticate users, sync virtual point balances, and maintain transaction receipts.</li>
+                <li>Fulfill digital gift card and top-up requests and notify users of order updates.</li>
+                <li>Provide customer support via in-app tickets and email.</li>
+                <li>Maintain platform security, integrity, and anti-fraud protections.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>4. Data Sharing & Third-Party Services</h2>
+            <p>We never sell or rent personal user data. Limited data processing occurs strictly through trusted infrastructure providers:</p>
+            <ul>
+                <li><strong>Google Firebase & Google Sign-In:</strong> For authentication and push notifications.</li>
+                <li><strong>Approved Ad Networks (e.g., Google AdMob):</strong> For optional rewarded advertisements.</li>
+                <li><strong>Digital Fulfillment Providers:</strong> Only the target public Player ID is transmitted when fulfilling a direct game top-up; your personal email is never shared with game providers.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>5. Data Security & Encryption</h2>
+            <p>All network communications between the Nishan app, website, and backend servers are encrypted in transit using <strong>HTTPS / TLS</strong>. Passwords are stored using one-way cryptographic hashing.</p>
+        </div>
+
+        <div class="doc-section">
+            <h2>6. Account & Data Deletion Policy</h2>
+            <p>Users may request permanent deletion of their account and associated personal data at any time through either method:</p>
+            <ul>
+                <li><strong>In-App:</strong> Navigate to <em>Settings</em> inside Nishan App to submit an account deletion request.</li>
+                <li><strong>Via Email (Web Request):</strong> Send an email from your registered address to <a href="mailto:nishan.service1@gmail.com" style="color:#93C5FD;">nishan.service1@gmail.com</a> with the subject <em>"Account Deletion Request"</em>. Your account and personal data will be permanently erased within 7 business days.</li>
+            </ul>
+        </div>
+
+        <div class="doc-section">
+            <h2>7. Contact Us</h2>
+            <div class="info-callout">
+                For privacy questions or data requests, contact our team at:
+                <a href="mailto:nishan.service1@gmail.com" style="color:#93C5FD; font-weight:700;">nishan.service1@gmail.com</a>
+            </div>
+        </div>
+    </article>
+</div>
+{% endblock %}

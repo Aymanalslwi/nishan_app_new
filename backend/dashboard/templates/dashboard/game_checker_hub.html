@@ -1,580 +1,1043 @@
-<!DOCTYPE html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مركز فحص حسابات الألعاب والتطبيقات — نيشان (NISHAN)</title>
-    <meta name="description" content="استعلم عن تفاصيل حسابات روبلوكس، فري فاير، قينشن إمباكت، ماينكرافت، ستيم، إكس بوكس، تيك توك، كلاش أوف كلانس وبراول ستارز مجاناً عبر منصة نيشان.">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-dark: #070D19;
-            --bg-card: rgba(15, 23, 42, 0.82);
-            --border-subtle: rgba(148, 163, 184, 0.16);
-            --gold: #F59E0B;
-            --gold-soft: rgba(245, 158, 11, 0.14);
-            --blue: #3B82F6;
-            --text-main: #F8FAFC;
-            --text-muted: #94A3B8;
-        }
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Cairo', sans-serif;
-            background: radial-gradient(circle at 15% 10%, rgba(59, 130, 246, 0.16), transparent 45%),
-                        radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.12), transparent 40%),
-                        var(--bg-dark);
-            color: var(--text-main);
-            min-height: 100vh;
-            line-height: 1.6;
-        }
-        .topbar {
-            position: sticky;
-            top: 0;
-            z-index: 40;
-            backdrop-filter: blur(14px);
-            background: rgba(7, 13, 25, 0.85);
-            border-bottom: 1px solid var(--border-subtle);
-            padding: 14px 20px;
-        }
-        .topbar-inner {
-            max-width: 1120px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            text-decoration: none;
-            color: #fff;
-            font-weight: 900;
-            font-size: 1.2rem;
-        }
-        .brand-badge {
-            background: linear-gradient(135deg, #F59E0B, #D97706);
-            color: #070D19;
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-size: 0.72rem;
-            font-weight: 800;
-        }
-        .nav-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-        .nav-btn {
-            text-decoration: none;
-            color: var(--text-main);
-            background: rgba(255, 255, 255, 0.06);
-            border: 1px solid var(--border-subtle);
-            padding: 7px 14px;
-            border-radius: 12px;
-            font-size: 0.88rem;
-            font-weight: 700;
-            transition: all 0.2s ease;
-        }
-        .nav-btn:hover { border-color: var(--gold); color: var(--gold); }
-        .nav-btn.primary {
-            background: linear-gradient(135deg, #F59E0B, #EA580C);
-            color: #070D19;
-            border: none;
-        }
+{% extends 'dashboard/public_base.html' %}
+{% load static %}
 
-        .container {
-            max-width: 1120px;
-            margin: 0 auto;
-            padding: 36px 20px 72px;
-        }
-        .hero {
-            text-align: center;
-            margin-bottom: 32px;
-        }
-        .hero h1 {
-            font-size: clamp(1.7rem, 3.6vw, 2.6rem);
-            font-weight: 900;
-            margin-bottom: 10px;
-            background: linear-gradient(135deg, #FFFFFF 30%, #F59E0B 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .hero p {
-            color: var(--text-muted);
-            max-width: 660px;
-            margin: 0 auto;
-            font-size: 1rem;
-        }
+{% block title %}مركز فحص الحسابات الموحّد — منصة نيشان الرسمية{% endblock %}
+{% block meta_description %}واجهة فحص موحدة للتحقق من معرفات حسابات الألعاب والتطبيقات (فري فاير، روبلوكس، قينشن إمباكت، ماينكرافت، ستيم، إكس بوكس، تيك توك، كلاش أوف كلانس وبراول ستارز) عبر منصة نيشان.{% endblock %}
 
-        /* Game Selector Grid */
-        .games-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-            gap: 12px;
-            margin-bottom: 28px;
-        }
-        .game-chip {
-            cursor: pointer;
-            background: var(--bg-card);
-            border: 1.5px solid var(--border-subtle);
-            border-radius: 16px;
-            padding: 14px 12px;
-            text-align: center;
-            transition: all 0.22s ease;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 6px;
-            color: var(--text-main);
-            font-family: inherit;
-        }
-        .game-chip:hover {
-            transform: translateY(-2px);
-            border-color: rgba(245, 158, 11, 0.55);
-        }
-        .game-chip.active {
-            border-color: var(--gold);
-            background: linear-gradient(180deg, rgba(245, 158, 11, 0.16), rgba(15, 23, 42, 0.94));
-            box-shadow: 0 0 24px rgba(245, 158, 11, 0.18);
-        }
-        .game-chip .emoji { font-size: 1.7rem; line-height: 1; }
-        .game-chip .gname { font-weight: 800; font-size: 0.96rem; }
-        .game-chip .gbadge {
-            font-size: 0.7rem;
-            padding: 2px 8px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.08);
-            color: var(--text-muted);
-            font-weight: 700;
-        }
-        .game-chip.active .gbadge { background: var(--gold-soft); color: var(--gold); }
+{% block extra_css %}
+<style>
+    .checker-wrap {
+        padding-block: 36px 72px;
+    }
 
-        /* Search Box */
-        .search-panel {
-            background: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 22px;
-            padding: 24px;
-            margin-bottom: 28px;
-            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-        }
-        .search-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-            margin-bottom: 14px;
-        }
-        .search-title { font-size: 1.15rem; font-weight: 800; }
-        .search-form {
-            display: flex;
-            gap: 12px;
-            flex-wrap: wrap;
-        }
-        .search-input {
-            flex: 1;
-            min-width: 220px;
-            background: rgba(2, 6, 23, 0.75);
-            border: 1.5px solid var(--border-subtle);
-            border-radius: 14px;
-            padding: 14px 18px;
-            color: #fff;
-            font-family: inherit;
-            font-size: 1.02rem;
-            outline: none;
-            transition: border-color 0.2s;
-        }
-        .search-input:focus { border-color: var(--gold); }
-        .search-submit {
-            background: linear-gradient(135deg, #F59E0B, #D97706);
-            color: #070D19;
-            border: none;
-            border-radius: 14px;
-            padding: 14px 28px;
-            font-family: inherit;
-            font-size: 1rem;
-            font-weight: 800;
-            cursor: pointer;
-            transition: transform 0.15s, opacity 0.15s;
-            min-width: 150px;
-        }
-        .search-submit:hover { transform: translateY(-1px); opacity: 0.95; }
-        .search-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+    .filter-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 18px;
+    }
 
-        /* Status / Error */
-        .alert-box {
-            display: none;
-            padding: 14px 18px;
-            border-radius: 14px;
-            margin-top: 16px;
-            font-weight: 700;
-            font-size: 0.95rem;
-        }
-        .alert-box.error {
-            display: block;
-            background: rgba(239, 68, 68, 0.14);
-            border: 1px solid rgba(239, 68, 68, 0.45);
-            color: #FCA5A5;
-        }
-        .loader {
-            display: none;
-            text-align: center;
-            padding: 28px 0 8px;
-            color: var(--gold);
-            font-weight: 700;
-        }
-        .loader.show { display: block; }
-        .spinner {
-            width: 34px;
-            height: 34px;
-            border: 3px solid rgba(245, 158, 11, 0.2);
-            border-top-color: var(--gold);
-            border-radius: 50%;
-            animation: spin 0.75s linear infinite;
-            margin: 0 auto 10px;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
+    .filter-tabs {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
 
-        /* Result Card */
-        .result-card {
-            display: none;
-            background: var(--bg-card);
-            border: 1.5px solid rgba(245, 158, 11, 0.35);
-            border-radius: 24px;
-            padding: 26px;
-            animation: fadeUp 0.28s ease;
-        }
-        .result-card.show { display: block; }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .profile-top {
-            display: flex;
-            align-items: center;
-            gap: 18px;
-            flex-wrap: wrap;
-            padding-bottom: 20px;
-            border-bottom: 1px solid var(--border-subtle);
-            margin-bottom: 20px;
-        }
-        .avatar-wrap {
-            width: 82px;
-            height: 82px;
-            border-radius: 20px;
-            background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(59,130,246,0.22));
-            border: 2px solid rgba(245, 158, 11, 0.5);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2.2rem;
-            overflow: hidden;
-            flex-shrink: 0;
-        }
-        .avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
-        .profile-meta { flex: 1; min-width: 200px; }
-        .profile-name-row {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .profile-name { font-size: 1.5rem; font-weight: 900; }
-        .verified-pill {
-            background: rgba(59, 130, 246, 0.2);
-            color: #60A5FA;
-            border: 1px solid rgba(59, 130, 246, 0.4);
-            padding: 2px 10px;
-            border-radius: 999px;
-            font-size: 0.76rem;
-            font-weight: 800;
-        }
-        .profile-sub {
-            color: var(--text-muted);
-            font-size: 0.92rem;
-            margin-top: 4px;
-            display: flex;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-        .profile-bio {
-            margin-top: 10px;
-            padding: 10px 14px;
-            background: rgba(255, 255, 255, 0.04);
-            border-radius: 12px;
-            color: #CBD5E1;
-            font-size: 0.9rem;
-        }
+    .filter-tab {
+        background: var(--bg-surface);
+        color: var(--text-secondary);
+        border: 1px solid var(--border-subtle);
+        padding: 7px 15px;
+        border-radius: 999px;
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s ease;
+    }
 
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(185px, 1fr));
-            gap: 12px;
-            margin-bottom: 22px;
-        }
-        .stat-box {
-            background: rgba(2, 6, 23, 0.55);
-            border: 1px solid var(--border-subtle);
-            border-radius: 14px;
-            padding: 14px;
-        }
-        .stat-label { color: var(--text-muted); font-size: 0.8rem; margin-bottom: 4px; }
-        .stat-val { font-weight: 800; font-size: 1.05rem; color: #fff; word-break: break-word; }
+    .filter-tab:hover {
+        border-color: var(--border-strong);
+        color: var(--text-primary);
+    }
 
-        .result-actions {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .action-btn {
-            text-decoration: none;
-            padding: 11px 18px;
-            border-radius: 12px;
-            font-weight: 800;
-            font-size: 0.9rem;
-            border: 1px solid var(--border-subtle);
-            background: rgba(255, 255, 255, 0.06);
-            color: #fff;
-            cursor: pointer;
-            font-family: inherit;
-        }
-        .action-btn.cta {
-            background: linear-gradient(135deg, #2563EB, #3B82F6);
-            border: none;
-        }
-        .action-btn.gold {
-            background: linear-gradient(135deg, #F59E0B, #EA580C);
-            color: #070D19;
-            border: none;
-        }
-    </style>
-</head>
-<body>
-    <header class="topbar">
-        <div class="topbar-inner">
-            <a href="/" class="brand">
-                <span>🎯 نيشان — NISHAN</span>
-                <span class="brand-badge">مركز الفحص الشامل</span>
-            </a>
-            <div class="nav-actions">
-                <a href="/" class="nav-btn">الرئيسية</a>
-                <a href="/free-fire-check/" class="nav-btn">فحص فري فاير العميق 🔥</a>
-                <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" class="nav-btn primary">تحميل تطبيق نيشان</a>
+    .filter-tab.active {
+        background: var(--brand-blue-soft);
+        color: #FFFFFF;
+        border-color: rgba(59, 130, 246, 0.45);
+    }
+
+    /* Unified Official Selector Grid */
+    .apps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
+    }
+
+    .app-card {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 13px 14px;
+        cursor: pointer;
+        text-align: start;
+        font-family: inherit;
+        color: var(--text-primary);
+        transition: all 0.18s ease;
+    }
+
+    .app-card:hover {
+        background: var(--bg-elevated);
+        border-color: var(--border-strong);
+    }
+
+    .app-card.active {
+        background: linear-gradient(135deg, rgba(29, 78, 216, 0.18), rgba(15, 24, 41, 0.95));
+        border-color: var(--brand-blue-light);
+        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+    }
+
+    .app-icon-box {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        font-size: 1.25rem;
+        overflow: hidden;
+    }
+
+    .app-icon-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .app-card-meta {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+    }
+
+    .app-card-name {
+        font-family: 'Cairo', sans-serif;
+        font-weight: 800;
+        font-size: 0.94rem;
+        color: var(--text-primary);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .app-card-badge {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    /* Unified Console Box */
+    .console-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: clamp(20px, 3vw, 30px);
+        box-shadow: var(--shadow-card);
+    }
+
+    .console-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+        flex-wrap: wrap;
+        padding-bottom: 18px;
+        margin-bottom: 18px;
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .console-selected {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .console-title {
+        font-size: 1.12rem;
+        font-weight: 800;
+        color: var(--text-primary);
+    }
+
+    .console-hint {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .mode-switch {
+        display: none;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-sm);
+        padding: 3px;
+        gap: 4px;
+    }
+
+    .mode-switch.visible {
+        display: inline-flex;
+    }
+
+    .mode-btn {
+        background: transparent;
+        color: var(--text-muted);
+        border: none;
+        padding: 6px 13px;
+        border-radius: 7px;
+        font-family: inherit;
+        font-size: 0.82rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .mode-btn.active {
+        background: var(--bg-elevated);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+    }
+
+    .lookup-form {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    .field-input, .field-select {
+        background: var(--bg-canvas);
+        color: var(--text-primary);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-sm);
+        padding: 12px 15px;
+        font-family: inherit;
+        font-size: 0.95rem;
+        outline: none;
+        transition: border-color 0.18s ease;
+    }
+
+    .field-input {
+        flex: 1 1 240px;
+    }
+
+    .field-select {
+        flex: 0 1 210px;
+    }
+
+    .field-input:focus, .field-select:focus {
+        border-color: var(--brand-blue-light);
+    }
+
+    .btn-submit {
+        flex: 0 0 auto;
+        min-width: 155px;
+        padding: 12px 24px;
+    }
+
+    .status-banner {
+        display: none;
+        margin-top: 16px;
+        padding: 13px 16px;
+        border-radius: var(--radius-sm);
+        font-size: 0.92rem;
+        font-weight: 600;
+    }
+
+    .status-banner.loading {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-elevated);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-secondary);
+    }
+
+    .status-banner.error {
+        display: block;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.32);
+        color: #FCA5A5;
+    }
+
+    .spinner-dot {
+        width: 18px;
+        height: 18px;
+        border: 2.5px solid rgba(148, 163, 184, 0.25);
+        border-top-color: var(--brand-blue-light);
+        border-radius: 50%;
+        animation: spin 0.75s linear infinite;
+        flex-shrink: 0;
+    }
+
+    @keyframes spin {
+        to { transform: rotate(360deg); }
+    }
+
+    /* Unified Dossier Result Card */
+    .dossier-card {
+        display: none;
+        margin-top: 24px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+    }
+
+    .dossier-card.visible {
+        display: block;
+    }
+
+    .dossier-header {
+        position: relative;
+        padding: 26px;
+        background: linear-gradient(135deg, #121E36, #0C1424);
+        border-bottom: 1px solid var(--border-subtle);
+        background-size: cover;
+        background-position: center;
+    }
+
+    .dossier-header::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, rgba(9, 16, 29, 0.92), rgba(9, 16, 29, 0.78));
+    }
+
+    .dossier-profile {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+
+    .dossier-avatar {
+        width: 76px;
+        height: 76px;
+        border-radius: 16px;
+        background: var(--bg-elevated);
+        border: 2px solid var(--border-strong);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        overflow: hidden;
+        flex-shrink: 0;
+    }
+
+    .dossier-avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .dossier-identity {
+        flex: 1;
+        min-width: 220px;
+    }
+
+    .dossier-name-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 6px;
+    }
+
+    .dossier-name {
+        font-family: 'Cairo', sans-serif;
+        font-size: 1.4rem;
+        font-weight: 800;
+        color: #FFFFFF;
+    }
+
+    .pill-verified {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: 0.75rem;
+        font-weight: 700;
+        background: var(--status-ok-soft);
+        color: #34D399;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .dossier-tags {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 0.85rem;
+        color: var(--text-secondary);
+    }
+
+    .tag-chip {
+        background: rgba(15, 24, 41, 0.8);
+        border: 1px solid var(--border-subtle);
+        padding: 3px 10px;
+        border-radius: 8px;
+    }
+
+    .dossier-bio {
+        margin-top: 10px;
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        background: rgba(9, 16, 29, 0.65);
+        border-inline-start: 3px solid var(--brand-blue-light);
+        padding: 6px 12px;
+        border-radius: 6px;
+        max-width: 680px;
+    }
+
+    .dossier-body {
+        padding: 24px 26px;
+    }
+
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        gap: 12px;
+    }
+
+    .stat-tile {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 13px 15px;
+    }
+
+    .stat-tile-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 4px;
+    }
+
+    .stat-tile-value {
+        font-family: 'Cairo', sans-serif;
+        font-size: 1rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        word-break: break-word;
+    }
+
+    /* Extra Competitive Details (Ranks / Clan / Skills) */
+    .rich-section {
+        margin-top: 20px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border-subtle);
+    }
+
+    .rich-section-title {
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: var(--text-secondary);
+        margin-bottom: 12px;
+    }
+
+    .ranks-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 12px;
+    }
+
+    .rank-box {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 14px 16px;
+    }
+
+    .rank-box img {
+        width: 52px;
+        height: 52px;
+        object-fit: contain;
+        flex-shrink: 0;
+    }
+
+    .rank-mode {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+    }
+
+    .rank-title {
+        font-family: 'Cairo', sans-serif;
+        font-weight: 800;
+        font-size: 1rem;
+        color: var(--text-primary);
+    }
+
+    .rank-pts {
+        font-size: 0.82rem;
+        color: #93C5FD;
+        font-weight: 600;
+    }
+
+    .skills-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+    }
+
+    .skill-pill {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: 999px;
+        padding: 5px 13px;
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+    }
+
+    .ai-box {
+        display: none;
+        margin-top: 18px;
+        background: linear-gradient(135deg, rgba(29, 78, 216, 0.12), rgba(15, 24, 41, 0.9));
+        border: 1px solid rgba(59, 130, 246, 0.32);
+        border-radius: var(--radius-md);
+        padding: 18px 20px;
+    }
+
+    .ai-box.visible {
+        display: block;
+    }
+
+    .ai-box h4 {
+        font-size: 0.96rem;
+        color: #93C5FD;
+        margin-bottom: 8px;
+    }
+
+    .ai-box p {
+        font-size: 0.92rem;
+        color: var(--text-secondary);
+    }
+
+    .dossier-actions {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border-subtle);
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+    }
+
+    /* 1v1 Compare Card inside Unified Checker */
+    .compare-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+        gap: 14px;
+    }
+
+    .compare-col {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-md);
+        padding: 18px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="site-container">
+        <span class="eyebrow-badge" data-ar="واجهة استعلام رسمية موحّدة" data-en="Unified Official Verification Center">واجهة استعلام رسمية موحّدة</span>
+        <h1 data-ar="مركز فحص حسابات الألعاب والتطبيقات" data-en="Games & Apps Account Verification Center">مركز فحص حسابات الألعاب والتطبيقات</h1>
+        <p data-ar="تحقّق من صحة معرّف الحساب، الاسم الظاهر، السيرفر، والمستوى التنافسي لجميع الألعاب والمنصات المدعومة من مكان واحد قبل إتمام عمليات الشحن في تطبيق نيشان." data-en="Verify account IDs, display names, server regions, and competitive levels across all supported games and platforms in one unified interface.">
+            تحقّق من صحة معرّف الحساب، الاسم الظاهر، السيرفر، والمستوى التنافسي لجميع الألعاب والمنصات المدعومة من مكان واحد قبل إتمام عمليات الشحن في تطبيق نيشان.
+        </p>
+    </div>
+</section>
+
+<section class="checker-wrap">
+    <div class="site-container">
+        <div class="filter-bar">
+            <div class="filter-tabs" id="category-tabs">
+                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات (9)" data-en="All Services (9)">جميع الخدمات (9)</button>
+                <button type="button" class="filter-tab" data-cat="games" data-ar="الألعاب" data-en="Games">الألعاب</button>
+                <button type="button" class="filter-tab" data-cat="platforms" data-ar="منصات الألعاب" data-en="Gaming Platforms">منصات الألعاب</button>
+                <button type="button" class="filter-tab" data-cat="social" data-ar="التواصل الاجتماعي" data-en="Social Apps">التواصل الاجتماعي</button>
             </div>
         </div>
-    </header>
 
-    <main class="container">
-        <section class="hero">
-            <h1>مركز فحص حسابات الألعاب والتطبيقات 🔍</h1>
-            <p>تحقّق من اسم الحساب وبياناته ومستواه قبل الشحن عبر نيشان — يدعم جميع الألعاب والمنصات التي توفر استعلاماً عاماً فورياً.</p>
-        </section>
+        <!-- Unified Apps & Games Grid -->
+        <div class="apps-grid" id="apps-grid"></div>
 
-        <!-- Selector Grid -->
-        <section class="games-grid" id="games-grid"></section>
-
-        <!-- Search Box -->
-        <section class="search-panel">
-            <div class="search-header">
-                <div class="search-title" id="selected-game-title">اختر لعبة للاستعلام</div>
-                <div id="selected-game-hint" style="color: var(--text-muted); font-size: 0.88rem;"></div>
-            </div>
-            <form class="search-form" id="lookup-form">
-                <input type="text" id="query-input" class="search-input" placeholder="أدخل المعرف أو اسم المستخدم..." required autocomplete="off">
-                <button type="submit" id="submit-btn" class="search-submit">فحص الحساب الآن</button>
-            </form>
-
-            <div id="loader" class="loader">
-                <div class="spinner"></div>
-                <div>جاري جلب بيانات الحساب من خوادم اللعبة...</div>
-            </div>
-            <div id="alert-box" class="alert-box"></div>
-        </section>
-
-        <!-- Result Card -->
-        <section class="result-card" id="result-card">
-            <div class="profile-top">
-                <div class="avatar-wrap" id="res-avatar">🎮</div>
-                <div class="profile-meta">
-                    <div class="profile-name-row">
-                        <div class="profile-name" id="res-nickname">-</div>
-                        <span class="verified-pill" id="res-verified" style="display:none;">موثّق ✓</span>
+        <!-- Unified Search Console -->
+        <div class="console-card">
+            <div class="console-top">
+                <div class="console-selected">
+                    <div class="app-icon-box" id="console-icon">🎯</div>
+                    <div>
+                        <div class="console-title" id="console-title">فحص الحساب</div>
+                        <div class="console-hint" id="console-hint">أدخل المعرّف للاستعلام المباشر</div>
                     </div>
-                    <div class="profile-sub">
-                        <span id="res-game">-</span>
-                        <span id="res-id">ID: -</span>
-                        <span id="res-region"></span>
-                    </div>
-                    <div class="profile-bio" id="res-bio" style="display:none;"></div>
+                </div>
+
+                <div class="mode-switch" id="ff-mode-switch">
+                    <button type="button" class="mode-btn active" id="mode-single-btn" onclick="setCheckerMode('single')" data-ar="فحص حساب" data-en="Single Lookup">فحص حساب</button>
+                    <button type="button" class="mode-btn" id="mode-compare-btn" onclick="setCheckerMode('compare')" data-ar="مقارنة حسابين" data-en="Compare 2 IDs">مقارنة حسابين</button>
                 </div>
             </div>
 
-            <div class="stats-grid" id="res-stats"></div>
+            <form class="lookup-form" id="unified-lookup-form">
+                <input type="text" id="primary-query-input" class="field-input" placeholder="أدخل المعرّف..." required autocomplete="off">
+                <input type="text" id="second-query-input" class="field-input" placeholder="أدخل معرّف اللاعب الثاني (UID 2)..." autocomplete="off" style="display:none;">
+                <select id="region-select" class="field-select" style="display:none;" aria-label="السيرفر">
+                    <option value="">السيرفر: تلقائي ذكي (Auto)</option>
+                    <option value="me">الشرق الأوسط (ME)</option>
+                    <option value="eu">أوروبا (Europe)</option>
+                    <option value="ind">الهند (IND)</option>
+                    <option value="sg">سنغافورة (SG)</option>
+                    <option value="br">البرازيل (BR)</option>
+                    <option value="us">أمريكا الشمالية (US)</option>
+                    <option value="bd">بنغلاديش (BD)</option>
+                    <option value="pk">باكستان (PK)</option>
+                </select>
+                <button type="submit" id="lookup-submit-btn" class="btn-primary btn-submit">
+                    <span data-ar="بدء الفحص" data-en="Verify Account">بدء الفحص</span>
+                </button>
+            </form>
 
-            <div class="result-actions">
-                <button type="button" class="action-btn" id="copy-id-btn">نسخ المعرف 📋</button>
-                <a href="#" target="_blank" rel="noopener" class="action-btn" id="ext-profile-btn" style="display:none;">فتح البروفايل الخارجي ↗</a>
-                <a href="#" class="action-btn gold" id="deep-ff-btn" style="display:none;">التحليل العميق والمقارنة بالذكاء الاصطناعي 🔥</a>
-                <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" class="action-btn cta">اشحن هذا الحساب عبر نيشان ⚡</a>
+            <div id="status-banner" class="status-banner"></div>
+        </div>
+
+        <!-- Single Account Unified Dossier -->
+        <div class="dossier-card" id="dossier-card">
+            <div class="dossier-header" id="dossier-header">
+                <div class="dossier-profile">
+                    <div class="dossier-avatar" id="res-avatar">🎯</div>
+                    <div class="dossier-identity">
+                        <div class="dossier-name-row">
+                            <span class="dossier-name" id="res-nickname">-</span>
+                            <span class="pill-verified" id="res-verified" style="display:none;">حساب موثّق ✓</span>
+                        </div>
+                        <div class="dossier-tags">
+                            <span class="tag-chip" id="res-game-name">-</span>
+                            <span class="tag-chip" id="res-account-id">ID: -</span>
+                            <span class="tag-chip" id="res-region" style="display:none;"></span>
+                        </div>
+                        <div class="dossier-bio" id="res-bio" style="display:none;"></div>
+                    </div>
+                </div>
             </div>
-        </section>
-    </main>
 
-    <script>
-        const GAMES = {{ games_json|safe }};
-        let selectedGame = "{{ initial_game|escapejs }}" || "roblox";
-        const initialId = "{{ initial_id|escapejs }}";
-        if (!GAMES.some(g => g.key === selectedGame)) selectedGame = GAMES[0].key;
+            <div class="dossier-body">
+                <div class="stats-grid" id="res-stats-grid"></div>
 
-        const gridEl = document.getElementById('games-grid');
-        const titleEl = document.getElementById('selected-game-title');
-        const hintEl = document.getElementById('selected-game-hint');
-        const inputEl = document.getElementById('query-input');
-        const submitBtn = document.getElementById('submit-btn');
-        const loaderEl = document.getElementById('loader');
-        const alertEl = document.getElementById('alert-box');
-        const resultCard = document.getElementById('result-card');
-        let lastAccountId = '';
+                <!-- Ranks & Clan Sub-section (shown automatically when returned, e.g. Free Fire) -->
+                <div class="rich-section" id="res-ranks-section" style="display:none;">
+                    <div class="rich-section-title" data-ar="التصنيف التنافسي والكلان" data-en="Competitive Ranks & Clan">التصنيف التنافسي والكلان</div>
+                    <div class="ranks-grid" id="res-ranks-grid"></div>
+                </div>
 
-        function renderGames() {
-            gridEl.innerHTML = '';
-            GAMES.forEach(g => {
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'game-chip' + (g.key === selectedGame ? ' active' : '');
-                btn.innerHTML = `
-                    <span class="emoji">${g.icon}</span>
-                    <span class="gname">${g.name_ar}</span>
-                    <span class="gbadge">${g.badge}</span>
-                `;
-                btn.onclick = () => selectGame(g.key);
-                gridEl.appendChild(btn);
-            });
-            updateFormLabels();
+                <!-- Skills Sub-section -->
+                <div class="rich-section" id="res-skills-section" style="display:none;">
+                    <div class="rich-section-title" data-ar="المهارات المجهّزة" data-en="Equipped Skills">المهارات المجهّزة</div>
+                    <div class="skills-row" id="res-skills-row"></div>
+                </div>
+
+                <!-- Optional On-Demand AI Assessment -->
+                <div class="ai-box" id="res-ai-box">
+                    <h4 id="res-ai-title">التقييم التحليلي للحساب</h4>
+                    <p id="res-ai-text"></p>
+                </div>
+
+                <div class="dossier-actions">
+                    <button type="button" class="btn-secondary" id="btn-copy-id">نسخ المعرّف</button>
+                    <button type="button" class="btn-secondary" id="btn-ai-report" style="display:none;" onclick="requestAiAnalysis()">التحليل الذكي للحساب</button>
+                    <a href="#" target="_blank" rel="noopener" class="btn-secondary" id="btn-ext-profile" style="display:none;">الملف العام الخارجي ↗</a>
+                    <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-primary">شحن الحساب عبر تطبيق نيشان</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 1v1 Comparison Result Card (Unified Design) -->
+        <div class="dossier-card" id="compare-card">
+            <div class="dossier-body">
+                <div class="rich-section-title" style="font-size:1.1rem; color:var(--text-primary); margin-bottom:16px;">نتيجة المقارنة التنافسية المباشرة</div>
+                <div class="compare-grid" id="compare-grid"></div>
+                <div class="ai-box" id="compare-verdict-box">
+                    <h4 id="compare-winner-title">تحكيم المقارنة</h4>
+                    <p id="compare-verdict-text"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const GAMES = {{ games_json|safe }};
+    let selectedGame = "{{ initial_game|escapejs }}" || "free_fire";
+    const initialId = "{{ initial_id|escapejs }}";
+    const initialRegion = "{{ initial_region|escapejs }}";
+    let activeCategory = "all";
+    let checkerMode = "single";
+    let lastLookupId = "";
+
+    if (!GAMES.some(g => g.key === selectedGame)) {
+        selectedGame = GAMES[0].key;
+    }
+
+    const appsGridEl = document.getElementById('apps-grid');
+    const consoleIconEl = document.getElementById('console-icon');
+    const consoleTitleEl = document.getElementById('console-title');
+    const consoleHintEl = document.getElementById('console-hint');
+    const primaryInput = document.getElementById('primary-query-input');
+    const secondInput = document.getElementById('second-query-input');
+    const regionSelect = document.getElementById('region-select');
+    const ffModeSwitch = document.getElementById('ff-mode-switch');
+    const statusBanner = document.getElementById('status-banner');
+    const dossierCard = document.getElementById('dossier-card');
+    const compareCard = document.getElementById('compare-card');
+    const submitBtn = document.getElementById('lookup-submit-btn');
+
+    if (initialRegion) {
+        regionSelect.value = initialRegion;
+    }
+
+    function renderIconHtml(game) {
+        if (game.image) {
+            return `<img src="${game.image}" alt="${game.name_en}" onerror="this.parentElement.textContent='${game.icon}'">`;
         }
+        return `<span>${game.icon}</span>`;
+    }
 
-        function selectGame(key) {
-            selectedGame = key;
-            alertEl.className = 'alert-box';
-            resultCard.classList.remove('show');
-            renderGames();
-            inputEl.focus();
+    function renderGamesGrid() {
+        const isEn = document.documentElement.lang === 'en';
+        appsGridEl.innerHTML = '';
+        GAMES.filter(g => activeCategory === 'all' || g.category === activeCategory).forEach(g => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'app-card' + (g.key === selectedGame ? ' active' : '');
+            btn.innerHTML = `
+                <div class="app-icon-box">${renderIconHtml(g)}</div>
+                <div class="app-card-meta">
+                    <span class="app-card-name">${isEn ? g.name_en : g.name_ar}</span>
+                    <span class="app-card-badge">${isEn ? g.name_ar : g.badge}</span>
+                </div>
+            `;
+            btn.onclick = () => selectGame(g.key);
+            appsGridEl.appendChild(btn);
+        });
+        syncConsoleHeader();
+    }
+
+    function selectGame(key) {
+        selectedGame = key;
+        if (selectedGame !== 'free_fire' && checkerMode === 'compare') {
+            setCheckerMode('single');
         }
+        hideOutputs();
+        renderGamesGrid();
+        primaryInput.focus();
+    }
 
-        function updateFormLabels() {
-            const g = GAMES.find(x => x.key === selectedGame) || GAMES[0];
-            titleEl.textContent = `${g.icon} استعلام ${g.name_ar} (${g.name_en})`;
-            hintEl.textContent = g.input_label;
-            inputEl.placeholder = g.placeholder;
-        }
+    function setCheckerMode(mode) {
+        checkerMode = mode;
+        document.getElementById('mode-single-btn').classList.toggle('active', mode === 'single');
+        document.getElementById('mode-compare-btn').classList.toggle('active', mode === 'compare');
+        secondInput.style.display = mode === 'compare' ? 'block' : 'none';
+        secondInput.required = mode === 'compare';
+        hideOutputs();
+    }
 
-        async function runLookup(queryVal) {
-            const q = (queryVal || '').trim();
-            if (!q) return;
+    function syncConsoleHeader() {
+        const isEn = document.documentElement.lang === 'en';
+        const g = GAMES.find(x => x.key === selectedGame) || GAMES[0];
+        consoleIconEl.innerHTML = renderIconHtml(g);
+        consoleTitleEl.textContent = isEn ? `${g.name_en} Account Verification` : `فحص حساب ${g.name_ar} (${g.name_en})`;
+        consoleHintEl.textContent = g.input_label;
+        primaryInput.placeholder = g.placeholder;
 
-            alertEl.className = 'alert-box';
-            resultCard.classList.remove('show');
-            loaderEl.classList.add('show');
-            submitBtn.disabled = true;
+        const isFF = g.key === 'free_fire';
+        regionSelect.style.display = isFF ? 'block' : 'none';
+        ffModeSwitch.classList.toggle('visible', isFF);
+    }
 
+    function hideOutputs() {
+        statusBanner.className = 'status-banner';
+        statusBanner.innerHTML = '';
+        dossierCard.classList.remove('visible');
+        compareCard.classList.remove('visible');
+        document.getElementById('res-ai-box').classList.remove('visible');
+    }
+
+    function showLoading(msg) {
+        statusBanner.className = 'status-banner loading';
+        statusBanner.innerHTML = `<span class="spinner-dot"></span><span>${msg}</span>`;
+    }
+
+    function showError(msg) {
+        statusBanner.className = 'status-banner error';
+        statusBanner.textContent = msg;
+    }
+
+    async function executeLookup() {
+        const q1 = primaryInput.value.trim();
+        if (!q1) return;
+
+        hideOutputs();
+        submitBtn.disabled = true;
+
+        if (selectedGame === 'free_fire' && checkerMode === 'compare') {
+            const q2 = secondInput.value.trim();
+            if (!q2) {
+                showError('يرجى إدخال معرّف اللاعب الثاني للمقارنة.');
+                submitBtn.disabled = false;
+                return;
+            }
+            showLoading('جاري جلب بيانات الحسابين وإجراء المقارنة المباشرة...');
             try {
-                const url = `/api/game-lookup/?game=${encodeURIComponent(selectedGame)}&q=${encodeURIComponent(q)}`;
-                const resp = await fetch(url);
+                const reg = encodeURIComponent(regionSelect.value || '');
+                const resp = await fetch(`/api/free-fire-compare/?id1=${encodeURIComponent(q1)}&id2=${encodeURIComponent(q2)}&region=${reg}`);
                 const data = await resp.json();
-
-                if (data.status !== 'success') {
-                    alertEl.textContent = data.message || 'تعذر العثور على الحساب.';
-                    alertEl.className = 'alert-box error';
+                if (!data.p1 || data.p1.status !== 'success' || !data.p2 || data.p2.status !== 'success') {
+                    showError((data.p1 && data.p1.message) || (data.p2 && data.p2.message) || 'تعذر العثور على أحد الحسابين.');
                     return;
                 }
-
-                renderResult(data);
-            } catch (e) {
-                alertEl.textContent = 'حدث خطأ في الاتصال بالخادم. يرجى المحاولة مرة أخرى.';
-                alertEl.className = 'alert-box error';
+                statusBanner.className = 'status-banner';
+                renderCompareResult(data.p1, data.p2, data.ai_verdict);
+            } catch (err) {
+                showError('تعذر الاتصال بالخادم حالياً. يرجى المحاولة مرة أخرى.');
             } finally {
-                loaderEl.classList.remove('show');
                 submitBtn.disabled = false;
             }
+            return;
         }
 
-        function renderResult(data) {
-            const g = GAMES.find(x => x.key === data.game) || GAMES[0];
-            const avatarWrap = document.getElementById('res-avatar');
-            if (data.avatar) {
-                avatarWrap.innerHTML = `<img src="${data.avatar}" alt="avatar" onerror="this.parentElement.textContent='${g.icon}'">`;
-            } else {
-                avatarWrap.textContent = g.icon;
+        showLoading('جاري الاستعلام المباشر والتحقق من بيانات الحساب...');
+        try {
+            const regParam = selectedGame === 'free_fire' && regionSelect.value ? `&region=${encodeURIComponent(regionSelect.value)}` : '';
+            const resp = await fetch(`/api/game-lookup/?game=${encodeURIComponent(selectedGame)}&q=${encodeURIComponent(q1)}${regParam}`);
+            const data = await resp.json();
+            if (data.status !== 'success') {
+                showError(data.message || 'لم يتم العثور على حساب مطابق للمعرّف المدخل.');
+                return;
             }
+            statusBanner.className = 'status-banner';
+            renderSingleDossier(data);
+        } catch (err) {
+            showError('حدث خطأ في الاتصال بالخادم. يرجى المحاولة بعد لحظات.');
+        } finally {
+            submitBtn.disabled = false;
+        }
+    }
 
-            document.getElementById('res-nickname').textContent = data.nickname || '-';
-            document.getElementById('res-verified').style.display = data.verified ? 'inline-block' : 'none';
-            document.getElementById('res-game').textContent = data.game_name || g.name_ar;
-            document.getElementById('res-id').textContent = `المعرف: ${data.account_id || '-'}`;
-            document.getElementById('res-region').textContent = data.region ? `• ${data.region}` : '';
-            lastAccountId = data.account_id || '';
+    function renderSingleDossier(data) {
+        const g = GAMES.find(x => x.key === data.game) || GAMES[0];
+        const headerEl = document.getElementById('dossier-header');
+        headerEl.style.backgroundImage = data.banner_url ? `url('${data.banner_url}')` : 'none';
 
-            const bioEl = document.getElementById('res-bio');
-            if (data.bio) {
-                bioEl.textContent = data.bio;
-                bioEl.style.display = 'block';
-            } else {
-                bioEl.style.display = 'none';
-            }
+        const avatarEl = document.getElementById('res-avatar');
+        if (data.avatar) {
+            avatarEl.innerHTML = `<img src="${data.avatar}" alt="avatar" onerror="this.parentElement.innerHTML='${g.icon}'">`;
+        } else {
+            avatarEl.innerHTML = renderIconHtml(g);
+        }
 
-            const statsEl = document.getElementById('res-stats');
-            statsEl.innerHTML = '';
-            (data.stats || []).forEach(st => {
+        document.getElementById('res-nickname').textContent = data.nickname || '-';
+        document.getElementById('res-verified').style.display = data.verified ? 'inline-flex' : 'none';
+        document.getElementById('res-game-name').textContent = data.game_name || g.name_ar;
+        document.getElementById('res-account-id').textContent = `ID: ${data.account_id || '-'}`;
+        lastLookupId = data.account_id || '';
+
+        const regEl = document.getElementById('res-region');
+        if (data.region) {
+            regEl.textContent = data.region;
+            regEl.style.display = 'inline-block';
+        } else {
+            regEl.style.display = 'none';
+        }
+
+        const bioEl = document.getElementById('res-bio');
+        if (data.bio && data.bio !== '-') {
+            bioEl.textContent = data.bio;
+            bioEl.style.display = 'block';
+        } else {
+            bioEl.style.display = 'none';
+        }
+
+        // KPI Stats
+        const statsGrid = document.getElementById('res-stats-grid');
+        statsGrid.innerHTML = '';
+        (data.stats || []).forEach(item => {
+            const tile = document.createElement('div');
+            tile.className = 'stat-tile';
+            const lbl = document.createElement('div');
+            lbl.className = 'stat-tile-label';
+            lbl.textContent = item.label;
+            const val = document.createElement('div');
+            val.className = 'stat-tile-value';
+            val.textContent = item.value;
+            tile.appendChild(lbl);
+            tile.appendChild(val);
+            statsGrid.appendChild(tile);
+        });
+
+        // Competitive Ranks & Guild
+        const ranksSec = document.getElementById('res-ranks-section');
+        const ranksGrid = document.getElementById('res-ranks-grid');
+        ranksGrid.innerHTML = '';
+        const hasRanks = Array.isArray(data.ranks) && data.ranks.length > 0;
+        if (hasRanks || data.guild) {
+            (data.ranks || []).forEach(rk => {
                 const box = document.createElement('div');
-                box.className = 'stat-box';
-                const lbl = document.createElement('div');
-                lbl.className = 'stat-label';
-                lbl.textContent = st.label;
-                const val = document.createElement('div');
-                val.className = 'stat-val';
-                val.textContent = st.value;
-                box.appendChild(lbl);
-                box.appendChild(val);
-                statsEl.appendChild(box);
+                box.className = 'rank-box';
+                const imgHtml = rk.badge_img ? `<img src="${rk.badge_img}" alt="rank" onerror="this.style.display='none'">` : '';
+                box.innerHTML = `
+                    ${imgHtml}
+                    <div>
+                        <div class="rank-mode">${rk.mode}</div>
+                        <div class="rank-title">${rk.title}</div>
+                        <div class="rank-pts">${rk.points}</div>
+                    </div>
+                `;
+                ranksGrid.appendChild(box);
             });
-
-            const extBtn = document.getElementById('ext-profile-btn');
-            if (data.profile_url) {
-                extBtn.href = data.profile_url;
-                extBtn.style.display = 'inline-block';
-            } else {
-                extBtn.style.display = 'none';
+            if (data.guild) {
+                const gBox = document.createElement('div');
+                gBox.className = 'rank-box';
+                gBox.innerHTML = `
+                    <div>
+                        <div class="rank-mode">الكلان (Guild)</div>
+                        <div class="rank-title"></div>
+                        <div class="rank-pts">المستوى: ${data.guild.level} • الأعضاء: ${data.guild.members}</div>
+                    </div>
+                `;
+                gBox.querySelector('.rank-title').textContent = data.guild.name;
+                ranksGrid.appendChild(gBox);
             }
-
-            const deepBtn = document.getElementById('deep-ff-btn');
-            if (data.deep_report_url) {
-                deepBtn.href = data.deep_report_url;
-                deepBtn.style.display = 'inline-block';
-            } else {
-                deepBtn.style.display = 'none';
-            }
-
-            resultCard.classList.add('show');
+            ranksSec.style.display = 'block';
+        } else {
+            ranksSec.style.display = 'none';
         }
 
-        document.getElementById('lookup-form').addEventListener('submit', e => {
-            e.preventDefault();
-            runLookup(inputEl.value);
-        });
-
-        document.getElementById('copy-id-btn').addEventListener('click', () => {
-            if (!lastAccountId) return;
-            navigator.clipboard.writeText(lastAccountId);
-            const btn = document.getElementById('copy-id-btn');
-            btn.textContent = 'تم النسخ ✅';
-            setTimeout(() => btn.textContent = 'نسخ المعرف 📋', 1600);
-        });
-
-        renderGames();
-        if (initialId) {
-            inputEl.value = initialId;
-            runLookup(initialId);
+        // Equipped Skills
+        const skillsSec = document.getElementById('res-skills-section');
+        const skillsRow = document.getElementById('res-skills-row');
+        skillsRow.innerHTML = '';
+        if (Array.isArray(data.skills) && data.skills.length > 0) {
+            data.skills.forEach(sk => {
+                const pill = document.createElement('span');
+                pill.className = 'skill-pill';
+                pill.textContent = `${sk.character}: ${sk.name} (${sk.type})`;
+                skillsRow.appendChild(pill);
+            });
+            skillsSec.style.display = 'block';
+        } else {
+            skillsSec.style.display = 'none';
         }
-    </script>
-</body>
-</html>
+
+        // Action buttons
+        const extBtn = document.getElementById('btn-ext-profile');
+        if (data.profile_url) {
+            extBtn.href = data.profile_url;
+            extBtn.style.display = 'inline-flex';
+        } else {
+            extBtn.style.display = 'none';
+        }
+
+        const aiBtn = document.getElementById('btn-ai-report');
+        aiBtn.style.display = data.supports_ai ? 'inline-flex' : 'none';
+        aiBtn.disabled = false;
+        aiBtn.textContent = 'التحليل الذكي للحساب';
+
+        dossierCard.classList.add('visible');
+    }
+
+    async function requestAiAnalysis() {
+        if (!lastLookupId) return;
+        const aiBtn = document.getElementById('btn-ai-report');
+        const aiBox = document.getElementById('res-ai-box');
+        aiBtn.disabled = true;
+        aiBtn.textContent = 'جاري إعداد التقرير الذكي...';
+        try {
+            const reg = encodeURIComponent(regionSelect.value || '');
+            const resp = await fetch(`/api/free-fire-lookup/?id=${encodeURIComponent(lastLookupId)}&region=${reg}`);
+            const fullData = await resp.json();
+            const intel = fullData.ai_intel;
+            aiBox.classList.add('visible');
+            if (intel && (intel.executive_summary || intel.playstyle_analysis || intel.account_verdict)) {
+                document.getElementById('res-ai-title').textContent = intel.player_archetype || 'التقييم التحليلي للحساب';
+                document.getElementById('res-ai-text').textContent = intel.executive_summary || intel.playstyle_analysis || intel.account_verdict;
+            } else {
+                document.getElementById('res-ai-title').textContent = 'ملخص الحساب التنافسي';
+                document.getElementById('res-ai-text').textContent = `حساب بمستوى ${fullData.level || '-'} ورتبة ${fullData.br_rank_title || '-'} مع ${fullData.likes || '0'} إعجاب وعمر حساب ${fullData.account_age || '-'}.`;
+            }
+            aiBtn.style.display = 'none';
+        } catch (e) {
+            aiBtn.disabled = false;
+            aiBtn.textContent = 'التحليل الذكي للحساب';
+        }
+    }
+
+    function renderCompareResult(p1, p2, verdict) {
+        const grid = document.getElementById('compare-grid');
+        grid.innerHTML = '';
+        [p1, p2].forEach(p => {
+            const col = document.createElement('div');
+            col.className = 'compare-col';
+            col.innerHTML = `
+                <div style="font-weight:800; font-size:1.15rem; margin-bottom:4px;" class="cmp-name"></div>
+                <div style="color:var(--text-muted); font-size:0.82rem; margin-bottom:12px;">UID: ${p.uid || '-'} • ${p.region || '-'}</div>
+                <div style="display:grid; gap:8px; font-size:0.9rem;">
+                    <div>المستوى: <strong>${p.level || '-'}</strong></div>
+                    <div>الإعجابات: <strong>${p.likes || '0'}</strong></div>
+                    <div>باتل رويال: <strong>${p.br_rank_title || '-'} (${p.br_points || 0})</strong></div>
+                    <div>كلاش سكواد: <strong>${p.cs_rank_title || '-'}</strong></div>
+                    <div>عمر الحساب: <strong>${p.account_age || '-'}</strong></div>
+                </div>
+            `;
+            col.querySelector('.cmp-name').textContent = p.nickname || '-';
+            grid.appendChild(col);
+        });
+
+        const vBox = document.getElementById('compare-verdict-box');
+        if (verdict && verdict.verdict_roast) {
+            document.getElementById('compare-winner-title').textContent = `التفوق الإحصائي: ${verdict.winner_name || ''}`;
+            document.getElementById('compare-verdict-text').textContent = verdict.verdict_roast;
+            vBox.classList.add('visible');
+        } else {
+            vBox.classList.remove('visible');
+        }
+        compareCard.classList.add('visible');
+    }
+
+    document.querySelectorAll('#category-tabs .filter-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+            document.querySelectorAll('#category-tabs .filter-tab').forEach(t => t.classList.remove('active'));
+            tab.classList.add('active');
+            activeCategory = tab.getAttribute('data-cat');
+            renderGamesGrid();
+        });
+    });
+
+    document.getElementById('unified-lookup-form').addEventListener('submit', e => {
+        e.preventDefault();
+        executeLookup();
+    });
+
+    document.getElementById('btn-copy-id').addEventListener('click', () => {
+        if (!lastLookupId) return;
+        navigator.clipboard.writeText(lastLookupId);
+        const btn = document.getElementById('btn-copy-id');
+        btn.textContent = 'تم النسخ ✓';
+        setTimeout(() => btn.textContent = 'نسخ المعرّف', 1600);
+    });
+
+    window.onSiteLanguageChange = function () {
+        renderGamesGrid();
+    };
+
+    renderGamesGrid();
+    if (initialId) {
+        primaryInput.value = initialId;
+        executeLookup();
+    }
+</script>
+{% endblock %}

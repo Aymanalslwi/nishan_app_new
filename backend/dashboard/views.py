@@ -2342,23 +2342,58 @@ def promotion_delete(request, promo_id):
 
 
 def landing_page(request):
-    return render(request, 'dashboard/landing.html')
+    from django.shortcuts import redirect
+    from api.services.multi_game_check_service import MultiGameCheckService
+    legacy_section = (request.GET.get('section') or '').strip().lower()
+    if legacy_section == 'privacy':
+        return redirect('privacy_policy')
+    if legacy_section == 'terms':
+        return redirect('terms_page')
+    if legacy_section == 'about':
+        return redirect('about_page')
+    return render(request, 'dashboard/landing.html', {
+        'active_nav': 'home',
+        'games': MultiGameCheckService.SUPPORTED_GAMES,
+    })
+
+
+def about_page(request):
+    return render(request, 'dashboard/public_about.html', {'active_nav': 'about'})
+
+
+def privacy_page(request):
+    return render(request, 'dashboard/public_privacy.html', {'active_nav': 'privacy'})
+
+
+def terms_page(request):
+    return render(request, 'dashboard/public_terms.html', {'active_nav': 'terms'})
 
 
 def free_fire_check_view(request):
-    initial_id = request.GET.get('id', '').strip()
-    return render(request, 'dashboard/free_fire_check.html', {'initial_id': initial_id})
+    from urllib.parse import urlencode
+    from django.shortcuts import redirect
+    params = {'game': 'free_fire'}
+    initial_id = (request.GET.get('id') or request.GET.get('q') or '').strip()
+    region = (request.GET.get('region') or '').strip()
+    if initial_id:
+        params['id'] = initial_id
+    if region:
+        params['region'] = region
+    return redirect(f"/check/?{urlencode(params)}")
 
 
 def game_checker_hub_view(request):
     from api.services.multi_game_check_service import MultiGameCheckService
-    initial_game = request.GET.get('game', 'roblox').strip().lower()
-    initial_id = request.GET.get('id', '').strip()
+    initial_game = (request.GET.get('game') or 'free_fire').strip().lower()
+    initial_id = (request.GET.get('id') or request.GET.get('q') or '').strip()
+    initial_region = (request.GET.get('region') or '').strip().lower()
     return render(request, 'dashboard/game_checker_hub.html', {
+        'active_nav': 'check',
         'games': MultiGameCheckService.SUPPORTED_GAMES,
         'games_json': json.dumps(MultiGameCheckService.SUPPORTED_GAMES, ensure_ascii=False),
         'initial_game': initial_game,
         'initial_id': initial_id,
+        'initial_region': initial_region,
     })
 
 
@@ -2366,7 +2401,8 @@ def game_lookup_api(request):
     from api.services.multi_game_check_service import MultiGameCheckService
     game_key = request.GET.get('game') or request.POST.get('game', '')
     query = request.GET.get('q') or request.GET.get('id') or request.POST.get('q') or request.POST.get('id', '')
-    result = MultiGameCheckService.lookup(game_key, query)
+    region = request.GET.get('region') or request.POST.get('region', '')
+    result = MultiGameCheckService.lookup(game_key, query, region=region)
     return JsonResponse(result)
 
 
