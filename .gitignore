@@ -5,6 +5,7 @@ backend/__pycache__/
 backend/*.pyc
 backend/db.sqlite3
 backend/logs/
+backend/staticfiles/
 backend/.env
 # backend/media/ (tracked so icons and images persist on Render)
 

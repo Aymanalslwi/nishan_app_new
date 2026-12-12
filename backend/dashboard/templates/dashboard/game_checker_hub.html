@@ -2,12 +2,12 @@
 {% load static %}
 
 {% block title %}مركز فحص الحسابات الموحّد — منصة نيشان الرسمية{% endblock %}
-{% block meta_description %}واجهة فحص موحدة للتحقق من معرفات حسابات الألعاب والتطبيقات (فري فاير، روبلوكس، قينشن إمباكت، ماينكرافت، ستيم، إكس بوكس، تيك توك، كلاش أوف كلانس وبراول ستارز) عبر منصة نيشان.{% endblock %}
+{% block meta_description %}واجهة فحص موحدة وشاملة للتحقق من حسابات فري فاير (السكنات، الأمنيات، الإحصائيات)، ببجي، تيك توك، روبلوكس، قينشن إمباكت، ماينكرافت، ستيم، إكس بوكس والمزيد عبر منصة نيشان.{% endblock %}
 
 {% block extra_css %}
 <style>
     .checker-wrap {
-        padding-block: 36px 72px;
+        padding-block: 36px 76px;
     }
 
     .filter-bar {
@@ -29,7 +29,7 @@
         background: var(--bg-surface);
         color: var(--text-secondary);
         border: 1px solid var(--border-subtle);
-        padding: 7px 15px;
+        padding: 7px 16px;
         border-radius: 999px;
         font-family: inherit;
         font-size: 0.85rem;
@@ -46,13 +46,13 @@
     .filter-tab.active {
         background: var(--brand-blue-soft);
         color: #FFFFFF;
-        border-color: rgba(59, 130, 246, 0.45);
+        border-color: rgba(59, 130, 246, 0.48);
     }
 
-    /* Unified Official Selector Grid */
+    /* Unified Selector Grid */
     .apps-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+        grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
         gap: 12px;
         margin-bottom: 24px;
     }
@@ -75,25 +75,26 @@
     .app-card:hover {
         background: var(--bg-elevated);
         border-color: var(--border-strong);
+        transform: translateY(-1px);
     }
 
     .app-card.active {
-        background: linear-gradient(135deg, rgba(29, 78, 216, 0.18), rgba(15, 24, 41, 0.95));
-        border-color: var(--brand-blue-light);
-        box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+        background: linear-gradient(135deg, rgba(29, 78, 216, 0.22), rgba(245, 158, 11, 0.08));
+        border-color: #60A5FA;
+        box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.28);
     }
 
     .app-icon-box {
-        width: 42px;
-        height: 42px;
-        border-radius: 10px;
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
         background: var(--bg-elevated);
-        border: 1px solid var(--border-subtle);
+        border: 1px solid var(--border-strong);
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        font-size: 1.25rem;
+        font-size: 1.3rem;
         overflow: hidden;
     }
 
@@ -112,7 +113,7 @@
     .app-card-name {
         font-family: 'Cairo', sans-serif;
         font-weight: 800;
-        font-size: 0.94rem;
+        font-size: 0.95rem;
         color: var(--text-primary);
         white-space: nowrap;
         overflow: hidden;
@@ -127,10 +128,10 @@
         text-overflow: ellipsis;
     }
 
-    /* Unified Console Box */
+    /* Search Console */
     .console-card {
         background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
+        border: 1px solid var(--border-strong);
         border-radius: var(--radius-lg);
         padding: clamp(20px, 3vw, 30px);
         box-shadow: var(--shadow-card);
@@ -154,7 +155,7 @@
     }
 
     .console-title {
-        font-size: 1.12rem;
+        font-size: 1.14rem;
         font-weight: 800;
         color: var(--text-primary);
     }
@@ -218,7 +219,7 @@
     }
 
     .field-select {
-        flex: 0 1 210px;
+        flex: 0 1 215px;
     }
 
     .field-input:focus, .field-select:focus {
@@ -227,7 +228,7 @@
 
     .btn-submit {
         flex: 0 0 auto;
-        min-width: 155px;
+        min-width: 160px;
         padding: 12px 24px;
     }
 
@@ -273,7 +274,7 @@
     /* Unified Dossier Result Card */
     .dossier-card {
         display: none;
-        margin-top: 24px;
+        margin-top: 26px;
         background: var(--bg-surface);
         border: 1px solid var(--border-strong);
         border-radius: var(--radius-lg);
@@ -287,8 +288,8 @@
 
     .dossier-header {
         position: relative;
-        padding: 26px;
-        background: linear-gradient(135deg, #121E36, #0C1424);
+        padding: 28px;
+        background: linear-gradient(135deg, #13213D, #0B1324);
         border-bottom: 1px solid var(--border-subtle);
         background-size: cover;
         background-position: center;
@@ -298,7 +299,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background: linear-gradient(90deg, rgba(9, 16, 29, 0.92), rgba(9, 16, 29, 0.78));
+        background: linear-gradient(90deg, rgba(9, 16, 29, 0.93), rgba(9, 16, 29, 0.72));
     }
 
     .dossier-profile {
@@ -306,28 +307,47 @@
         z-index: 1;
         display: flex;
         align-items: center;
-        gap: 18px;
+        gap: 20px;
         flex-wrap: wrap;
     }
 
+    .avatar-holder {
+        position: relative;
+        flex-shrink: 0;
+    }
+
     .dossier-avatar {
-        width: 76px;
-        height: 76px;
-        border-radius: 16px;
+        width: 86px;
+        height: 86px;
+        border-radius: 18px;
         background: var(--bg-elevated);
-        border: 2px solid var(--border-strong);
+        border: 2px solid rgba(245, 158, 11, 0.45);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 2rem;
+        font-size: 2.2rem;
         overflow: hidden;
-        flex-shrink: 0;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
     }
 
     .dossier-avatar img {
         width: 100%;
         height: 100%;
         object-fit: cover;
+    }
+
+    .pin-overlay {
+        position: absolute;
+        bottom: -6px;
+        inset-inline-end: -6px;
+        width: 30px;
+        height: 30px;
+        border-radius: 8px;
+        background: var(--bg-canvas);
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        object-fit: contain;
+        padding: 2px;
+        display: none;
     }
 
     .dossier-identity {
@@ -340,14 +360,21 @@
         align-items: center;
         gap: 10px;
         flex-wrap: wrap;
-        margin-bottom: 6px;
+        margin-bottom: 7px;
     }
 
     .dossier-name {
         font-family: 'Cairo', sans-serif;
-        font-size: 1.4rem;
-        font-weight: 800;
+        font-size: 1.5rem;
+        font-weight: 900;
         color: #FFFFFF;
+    }
+
+    .v-partner-badge {
+        width: 26px;
+        height: 26px;
+        object-fit: contain;
+        display: none;
     }
 
     .pill-verified {
@@ -366,34 +393,35 @@
     .dossier-tags {
         display: flex;
         align-items: center;
-        gap: 10px;
+        gap: 8px;
         flex-wrap: wrap;
-        font-size: 0.85rem;
+        font-size: 0.84rem;
         color: var(--text-secondary);
     }
 
     .tag-chip {
-        background: rgba(15, 24, 41, 0.8);
-        border: 1px solid var(--border-subtle);
-        padding: 3px 10px;
+        background: rgba(15, 24, 41, 0.85);
+        border: 1px solid var(--border-strong);
+        padding: 3px 11px;
         border-radius: 8px;
     }
 
     .dossier-bio {
         margin-top: 10px;
-        font-size: 0.88rem;
-        color: var(--text-muted);
-        background: rgba(9, 16, 29, 0.65);
-        border-inline-start: 3px solid var(--brand-blue-light);
-        padding: 6px 12px;
+        font-size: 0.89rem;
+        color: var(--text-secondary);
+        background: rgba(9, 16, 29, 0.72);
+        border-inline-start: 3px solid #F59E0B;
+        padding: 7px 13px;
         border-radius: 6px;
-        max-width: 680px;
+        max-width: 700px;
     }
 
     .dossier-body {
-        padding: 24px 26px;
+        padding: 24px 26px 28px;
     }
 
+    /* Core KPI Stats */
     .stats-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
@@ -415,29 +443,61 @@
 
     .stat-tile-value {
         font-family: 'Cairo', sans-serif;
-        font-size: 1rem;
+        font-size: 0.98rem;
         font-weight: 800;
         color: var(--text-primary);
         word-break: break-word;
     }
 
-    /* Extra Competitive Details (Ranks / Clan / Skills) */
+    /* Rich Sub-sections */
     .rich-section {
-        margin-top: 20px;
-        padding-top: 20px;
+        margin-top: 24px;
+        padding-top: 22px;
         border-top: 1px solid var(--border-subtle);
     }
 
-    .rich-section-title {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: var(--text-secondary);
-        margin-bottom: 12px;
+    .rich-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
     }
 
+    .rich-title {
+        font-family: 'Cairo', sans-serif;
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: var(--text-primary);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .rich-title::before {
+        content: "";
+        width: 4px;
+        height: 18px;
+        border-radius: 4px;
+        background: #F59E0B;
+        display: inline-block;
+    }
+
+    .rich-count-pill {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #FCD34D;
+        background: rgba(245, 158, 11, 0.14);
+        border: 1px solid rgba(245, 158, 11, 0.3);
+        padding: 3px 11px;
+        border-radius: 999px;
+    }
+
+    /* Ranks Grid */
     .ranks-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
         gap: 12px;
     }
 
@@ -448,12 +508,12 @@
         background: var(--bg-canvas);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 14px 16px;
+        padding: 15px 16px;
     }
 
     .rank-box img {
-        width: 52px;
-        height: 52px;
+        width: 58px;
+        height: 58px;
         object-fit: contain;
         flex-shrink: 0;
     }
@@ -466,36 +526,203 @@
     .rank-title {
         font-family: 'Cairo', sans-serif;
         font-weight: 800;
-        font-size: 1rem;
+        font-size: 1.04rem;
         color: var(--text-primary);
     }
 
     .rank-pts {
-        font-size: 0.82rem;
-        color: #93C5FD;
-        font-weight: 600;
+        font-size: 0.83rem;
+        color: #FCD34D;
+        font-weight: 700;
     }
 
-    .skills-row {
+    /* Fighter Character & Equipped Skills */
+    .hero-skills-layout {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 16px;
+        align-items: stretch;
+    }
+
+    .char-portrait-card {
+        background: linear-gradient(180deg, rgba(29, 78, 216, 0.16), var(--bg-canvas));
+        border: 1px solid var(--border-strong);
+        border-radius: var(--radius-md);
+        padding: 14px;
+        text-align: center;
         display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
     }
 
-    .skill-pill {
+    .char-portrait-card img {
+        width: 115px;
+        height: 135px;
+        object-fit: contain;
+        margin-bottom: 8px;
+    }
+
+    .skills-cards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+        gap: 10px;
+    }
+
+    .skill-card {
         background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .skill-card.active-skill {
+        border-color: rgba(245, 158, 11, 0.42);
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.08), var(--bg-canvas));
+    }
+
+    /* Visual Items / Skins / Wishlist / Universal Gallery Grid */
+    .visual-items-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+        gap: 12px;
+    }
+
+    .visual-item-card {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 12px 10px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 7px;
+        transition: border-color 0.18s ease, transform 0.18s ease;
+    }
+
+    .visual-item-card:hover {
+        border-color: var(--border-strong);
+        transform: translateY(-2px);
+    }
+
+    .visual-item-card.equipped {
+        border-color: rgba(59, 130, 246, 0.35);
+    }
+
+    .visual-item-slot {
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: #93C5FD;
+        background: rgba(37, 99, 235, 0.14);
+        padding: 2px 9px;
+        border-radius: 999px;
+    }
+
+    .visual-item-img-box {
+        width: 76px;
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+
+    .visual-item-img-box img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+    }
+
+    .visual-item-title {
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text-primary);
+        line-height: 1.3;
+    }
+
+    .visual-item-sub {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+    }
+
+    /* Passes Strip & Grid */
+    .passes-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+
+    .passes-badges-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+        gap: 9px;
+        max-height: 310px;
+        overflow-y: auto;
+        padding: 4px;
+    }
+
+    .pass-chip {
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 9px 6px;
+        text-align: center;
+        font-size: 0.76rem;
+    }
+
+    .pass-chip.owned {
+        border-color: rgba(245, 158, 11, 0.48);
+        background: linear-gradient(160deg, rgba(245, 158, 11, 0.13), var(--bg-canvas));
+    }
+
+    .pass-chip img, .pass-chip svg {
+        width: 42px;
+        height: 42px;
+        margin: 4px auto;
+        display: block;
+        object-fit: contain;
+    }
+
+    /* Sub-filter pills (for Wishlist & Combat Mode Tabs) */
+    .sub-pills {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+    }
+
+    .sub-pill {
+        background: var(--bg-canvas);
+        color: var(--text-secondary);
         border: 1px solid var(--border-subtle);
         border-radius: 999px;
         padding: 5px 13px;
-        font-size: 0.82rem;
-        color: var(--text-secondary);
+        font-family: inherit;
+        font-size: 0.8rem;
+        font-weight: 700;
+        cursor: pointer;
     }
 
+    .sub-pill.active {
+        background: rgba(245, 158, 11, 0.16);
+        color: #FCD34D;
+        border-color: rgba(245, 158, 11, 0.45);
+    }
+
+    /* AI Box & Actions */
     .ai-box {
         display: none;
-        margin-top: 18px;
-        background: linear-gradient(135deg, rgba(29, 78, 216, 0.12), rgba(15, 24, 41, 0.9));
-        border: 1px solid rgba(59, 130, 246, 0.32);
+        margin-top: 20px;
+        background: linear-gradient(135deg, rgba(29, 78, 216, 0.15), rgba(15, 24, 41, 0.94));
+        border: 1px solid rgba(59, 130, 246, 0.36);
         border-radius: var(--radius-md);
         padding: 18px 20px;
     }
@@ -505,7 +732,7 @@
     }
 
     .ai-box h4 {
-        font-size: 0.96rem;
+        font-size: 0.98rem;
         color: #93C5FD;
         margin-bottom: 8px;
     }
@@ -516,7 +743,7 @@
     }
 
     .dossier-actions {
-        margin-top: 22px;
+        margin-top: 24px;
         padding-top: 18px;
         border-top: 1px solid var(--border-subtle);
         display: flex;
@@ -524,7 +751,6 @@
         flex-wrap: wrap;
     }
 
-    /* 1v1 Compare Card inside Unified Checker */
     .compare-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
@@ -537,16 +763,22 @@
         border-radius: var(--radius-md);
         padding: 18px;
     }
+
+    @media (max-width: 760px) {
+        .hero-skills-layout {
+            grid-template-columns: 1fr;
+        }
+    }
 </style>
 {% endblock %}
 
 {% block content %}
 <section class="page-hero">
     <div class="site-container">
-        <span class="eyebrow-badge" data-ar="واجهة استعلام رسمية موحّدة" data-en="Unified Official Verification Center">واجهة استعلام رسمية موحّدة</span>
-        <h1 data-ar="مركز فحص حسابات الألعاب والتطبيقات" data-en="Games & Apps Account Verification Center">مركز فحص حسابات الألعاب والتطبيقات</h1>
-        <p data-ar="تحقّق من صحة معرّف الحساب، الاسم الظاهر، السيرفر، والمستوى التنافسي لجميع الألعاب والمنصات المدعومة من مكان واحد قبل إتمام عمليات الشحن في تطبيق نيشان." data-en="Verify account IDs, display names, server regions, and competitive levels across all supported games and platforms in one unified interface.">
-            تحقّق من صحة معرّف الحساب، الاسم الظاهر، السيرفر، والمستوى التنافسي لجميع الألعاب والمنصات المدعومة من مكان واحد قبل إتمام عمليات الشحن في تطبيق نيشان.
+        <span class="eyebrow-badge" data-ar="مركز التحقق الرسمي الشامل" data-en="Official Unified Verification Center">مركز التحقق الرسمي الشامل</span>
+        <h1 data-ar="مركز فحص حسابات الألعاب والتطبيقات" data-en="Unified Games & Apps Account Checker">مركز فحص حسابات الألعاب والتطبيقات</h1>
+        <p data-ar="استعلم من واجهة واحدة عن تفاصيل الحسابات، الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان." data-en="Inspect full public account details, avatars, countries, followers, skins, wishlists, and competitive stats in one unified official screen.">
+            استعلم من واجهة واحدة عن تفاصيل الحسابات، الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان.
         </p>
     </div>
 </section>
@@ -555,14 +787,14 @@
     <div class="site-container">
         <div class="filter-bar">
             <div class="filter-tabs" id="category-tabs">
-                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات (9)" data-en="All Services (9)">جميع الخدمات (9)</button>
+                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات (10)" data-en="All Services (10)">جميع الخدمات (10)</button>
                 <button type="button" class="filter-tab" data-cat="games" data-ar="الألعاب" data-en="Games">الألعاب</button>
                 <button type="button" class="filter-tab" data-cat="platforms" data-ar="منصات الألعاب" data-en="Gaming Platforms">منصات الألعاب</button>
                 <button type="button" class="filter-tab" data-cat="social" data-ar="التواصل الاجتماعي" data-en="Social Apps">التواصل الاجتماعي</button>
             </div>
         </div>
 
-        <!-- Unified Apps & Games Grid -->
+        <!-- Unified Apps & Games Selector -->
         <div class="apps-grid" id="apps-grid"></div>
 
         <!-- Unified Search Console -->
@@ -577,7 +809,7 @@
                 </div>
 
                 <div class="mode-switch" id="ff-mode-switch">
-                    <button type="button" class="mode-btn active" id="mode-single-btn" onclick="setCheckerMode('single')" data-ar="فحص حساب" data-en="Single Lookup">فحص حساب</button>
+                    <button type="button" class="mode-btn active" id="mode-single-btn" onclick="setCheckerMode('single')" data-ar="فحص شامل" data-en="Full Profile">فحص شامل</button>
                     <button type="button" class="mode-btn" id="mode-compare-btn" onclick="setCheckerMode('compare')" data-ar="مقارنة حسابين" data-en="Compare 2 IDs">مقارنة حسابين</button>
                 </div>
             </div>
@@ -597,27 +829,32 @@
                     <option value="pk">باكستان (PK)</option>
                 </select>
                 <button type="submit" id="lookup-submit-btn" class="btn-primary btn-submit">
-                    <span data-ar="بدء الفحص" data-en="Verify Account">بدء الفحص</span>
+                    <span data-ar="فحص الحساب الآن" data-en="Verify Account">فحص الحساب الآن</span>
                 </button>
             </form>
 
             <div id="status-banner" class="status-banner"></div>
         </div>
 
-        <!-- Single Account Unified Dossier -->
+        <!-- Unified Rich Dossier Result Card -->
         <div class="dossier-card" id="dossier-card">
             <div class="dossier-header" id="dossier-header">
                 <div class="dossier-profile">
-                    <div class="dossier-avatar" id="res-avatar">🎯</div>
+                    <div class="avatar-holder">
+                        <div class="dossier-avatar" id="res-avatar">🎯</div>
+                        <img src="" alt="Pin" class="pin-overlay" id="res-pin-img" onerror="this.style.display='none'">
+                    </div>
                     <div class="dossier-identity">
                         <div class="dossier-name-row">
                             <span class="dossier-name" id="res-nickname">-</span>
-                            <span class="pill-verified" id="res-verified" style="display:none;">حساب موثّق ✓</span>
+                            <img src="{% static 'dashboard/images/v_badge.png' %}" alt="V-Badge" class="v-partner-badge" id="res-v-badge">
+                            <span class="pill-verified" id="res-verified" style="display:none;">موثّق ✓</span>
                         </div>
                         <div class="dossier-tags">
                             <span class="tag-chip" id="res-game-name">-</span>
                             <span class="tag-chip" id="res-account-id">ID: -</span>
                             <span class="tag-chip" id="res-region" style="display:none;"></span>
+                            <span class="tag-chip" id="res-acct-type" style="display:none; color:#FCD34D;"></span>
                         </div>
                         <div class="dossier-bio" id="res-bio" style="display:none;"></div>
                     </div>
@@ -625,39 +862,123 @@
             </div>
 
             <div class="dossier-body">
+                <!-- 1. Core KPI Stats (All Apps) -->
                 <div class="stats-grid" id="res-stats-grid"></div>
 
-                <!-- Ranks & Clan Sub-section (shown automatically when returned, e.g. Free Fire) -->
+                <!-- 2. Universal Showcase Gallery (Roblox 3D Skin, Minecraft 3D Body, Genshin Heroes, CoC/Brawl) -->
+                <div class="rich-section" id="res-gallery-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title" id="res-gallery-title">معرض الحساب</div>
+                    </div>
+                    <div class="visual-items-grid" id="res-gallery-grid"></div>
+                </div>
+
+                <!-- 3. Competitive Ranks (Free Fire BR & CS) -->
                 <div class="rich-section" id="res-ranks-section" style="display:none;">
-                    <div class="rich-section-title" data-ar="التصنيف التنافسي والكلان" data-en="Competitive Ranks & Clan">التصنيف التنافسي والكلان</div>
+                    <div class="rich-head">
+                        <div class="rich-title">التصنيف والرتب التنافسية</div>
+                    </div>
                     <div class="ranks-grid" id="res-ranks-grid"></div>
                 </div>
 
-                <!-- Skills Sub-section -->
-                <div class="rich-section" id="res-skills-section" style="display:none;">
-                    <div class="rich-section-title" data-ar="المهارات المجهّزة" data-en="Equipped Skills">المهارات المجهّزة</div>
-                    <div class="skills-row" id="res-skills-row"></div>
+                <!-- 4. Fighter Character & Equipped Skills (Free Fire) -->
+                <div class="rich-section" id="res-char-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">الشخصية المقاتلة والمهارات المجهّزة</div>
+                    </div>
+                    <div class="hero-skills-layout">
+                        <div class="char-portrait-card">
+                            <img id="res-char-img" src="" alt="Character" onerror="this.src='https://www.freefiremania.com.br/images/personagem/alok-pequena.png'">
+                            <strong id="res-char-name" style="font-size:0.92rem;">الشخصية الرئيسية</strong>
+                            <span id="res-char-id" style="font-size:0.74rem; color:var(--text-muted);"></span>
+                        </div>
+                        <div class="skills-cards-grid" id="res-skills-grid"></div>
+                    </div>
                 </div>
 
-                <!-- Optional On-Demand AI Assessment -->
+                <!-- 5. Equipped Wardrobe Skins, Weapons & Backpack (Free Fire) -->
+                <div class="rich-section" id="res-wardrobe-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">خزانة السكنات والأسلحة المجهّزة</div>
+                        <span class="rich-count-pill" id="res-wardrobe-count"></span>
+                    </div>
+                    <div class="visual-items-grid" id="res-wardrobe-grid"></div>
+                </div>
+
+                <!-- 6. Wishlist Items with Category Filters (Free Fire) -->
+                <div class="rich-section" id="res-wishlist-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">قائمة الأمنيات (Wishlist)</div>
+                        <span class="rich-count-pill" id="res-wishlist-count">0 عناصر</span>
+                    </div>
+                    <div class="sub-pills" id="wishlist-filter-pills">
+                        <button type="button" class="sub-pill active" onclick="filterWishlist('all', this)">الكل</button>
+                        <button type="button" class="sub-pill" onclick="filterWishlist('weapon', this)">الأسلحة</button>
+                        <button type="button" class="sub-pill" onclick="filterWishlist('clothing', this)">الملابس والسكنات</button>
+                        <button type="button" class="sub-pill" onclick="filterWishlist('emote', this)">الرقصات</button>
+                        <button type="button" class="sub-pill" onclick="filterWishlist('other', this)">أخرى</button>
+                    </div>
+                    <div class="visual-items-grid" id="res-wishlist-grid"></div>
+                </div>
+
+                <!-- 7. Booyah Pass & Elite Pass Seasons History (Free Fire) -->
+                <div class="rich-section" id="res-passes-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">سجل البويا باس والفاير باس (Passes History)</div>
+                        <span class="rich-count-pill" id="res-pass-status"></span>
+                    </div>
+                    <div class="passes-summary" id="res-passes-summary"></div>
+                    <div id="res-booyah-wrap" style="margin-bottom:14px; display:none;">
+                        <div style="font-size:0.84rem; font-weight:700; color:var(--text-secondary); margin-bottom:8px;" id="res-booyah-label">مواسم البويا باس (Booyah Pass)</div>
+                        <div class="passes-badges-grid" id="res-booyah-grid"></div>
+                    </div>
+                    <div id="res-elite-wrap" style="display:none;">
+                        <div style="font-size:0.84rem; font-weight:700; color:var(--text-secondary); margin-bottom:8px;" id="res-elite-label">مواسم الفاير باس الكلاسيكية (Elite Pass)</div>
+                        <div class="passes-badges-grid" id="res-elite-grid"></div>
+                    </div>
+                </div>
+
+                <!-- 8. Full Combat Statistics Tabs (Squad / Duo / Solo / CS) -->
+                <div class="rich-section" id="res-combat-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">الإحصائيات القتالية التفصيلية</div>
+                    </div>
+                    <div class="sub-pills" id="combat-mode-pills">
+                        <button type="button" class="sub-pill active" onclick="switchCombatTab('squad', this)">سكواد (Squad)</button>
+                        <button type="button" class="sub-pill" onclick="switchCombatTab('duo', this)">دو (Duo)</button>
+                        <button type="button" class="sub-pill" onclick="switchCombatTab('solo', this)">سولو (Solo)</button>
+                        <button type="button" class="sub-pill" onclick="switchCombatTab('cs', this)">كلاش سكواد (CS)</button>
+                    </div>
+                    <div class="stats-grid" id="res-combat-grid"></div>
+                </div>
+
+                <!-- 9. Guild / Clan & Pet Info -->
+                <div class="rich-section" id="res-guild-pet-section" style="display:none;">
+                    <div class="rich-head">
+                        <div class="rich-title">الكلان والحيوان الأليف</div>
+                    </div>
+                    <div class="ranks-grid" id="res-guild-pet-grid"></div>
+                </div>
+
+                <!-- 10. Optional On-Demand AI Tactical Assessment -->
                 <div class="ai-box" id="res-ai-box">
-                    <h4 id="res-ai-title">التقييم التحليلي للحساب</h4>
+                    <h4 id="res-ai-title">التقييم التحليلي الذكي للحساب</h4>
                     <p id="res-ai-text"></p>
                 </div>
 
                 <div class="dossier-actions">
                     <button type="button" class="btn-secondary" id="btn-copy-id">نسخ المعرّف</button>
-                    <button type="button" class="btn-secondary" id="btn-ai-report" style="display:none;" onclick="requestAiAnalysis()">التحليل الذكي للحساب</button>
-                    <a href="#" target="_blank" rel="noopener" class="btn-secondary" id="btn-ext-profile" style="display:none;">الملف العام الخارجي ↗</a>
+                    <button type="button" class="btn-secondary" id="btn-ai-report" style="display:none;" onclick="requestAiAnalysis()">التحليل الذكي للحساب (AI)</button>
+                    <a href="#" target="_blank" rel="noopener" class="btn-secondary" id="btn-ext-profile" style="display:none;">فتح الملف العام الخارجي ↗</a>
                     <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-primary">شحن الحساب عبر تطبيق نيشان</a>
                 </div>
             </div>
         </div>
 
-        <!-- 1v1 Comparison Result Card (Unified Design) -->
+        <!-- 1v1 Comparison Result Card -->
         <div class="dossier-card" id="compare-card">
             <div class="dossier-body">
-                <div class="rich-section-title" style="font-size:1.1rem; color:var(--text-primary); margin-bottom:16px;">نتيجة المقارنة التنافسية المباشرة</div>
+                <div class="rich-title" style="margin-bottom:16px;">نتيجة المقارنة التنافسية المباشرة (1 ضد 1)</div>
                 <div class="compare-grid" id="compare-grid"></div>
                 <div class="ai-box" id="compare-verdict-box">
                     <h4 id="compare-winner-title">تحكيم المقارنة</h4>
@@ -678,6 +999,16 @@
     let activeCategory = "all";
     let checkerMode = "single";
     let lastLookupId = "";
+    let loadedWishlist = [];
+    let loadedCombat = { br: {}, cs: {} };
+
+    const STANDARD_SLOTS = [
+        { key: 'head', title: 'الرأس / الشعر', emoji: '🧢' },
+        { key: 'mask', title: 'القناع / الوجه', emoji: '🎭' },
+        { key: 'top', title: 'القميص / السترة', emoji: '👕' },
+        { key: 'bottom', title: 'السروال', emoji: '👖' },
+        { key: 'shoes', title: 'الحذاء', emoji: '👟' }
+    ];
 
     if (!GAMES.some(g => g.key === selectedGame)) {
         selectedGame = GAMES[0].key;
@@ -696,13 +1027,17 @@
     const compareCard = document.getElementById('compare-card');
     const submitBtn = document.getElementById('lookup-submit-btn');
 
-    if (initialRegion) {
-        regionSelect.value = initialRegion;
+    if (initialRegion) regionSelect.value = initialRegion;
+
+    function escHtml(str) {
+        const d = document.createElement('div');
+        d.textContent = str == null ? '' : String(str);
+        return d.innerHTML;
     }
 
     function renderIconHtml(game) {
         if (game.image) {
-            return `<img src="${game.image}" alt="${game.name_en}" onerror="this.parentElement.textContent='${game.icon}'">`;
+            return `<img src="${game.image}" alt="${escHtml(game.name_en)}" onerror="this.parentElement.textContent='${game.icon}'">`;
         }
         return `<span>${game.icon}</span>`;
     }
@@ -717,8 +1052,8 @@
             btn.innerHTML = `
                 <div class="app-icon-box">${renderIconHtml(g)}</div>
                 <div class="app-card-meta">
-                    <span class="app-card-name">${isEn ? g.name_en : g.name_ar}</span>
-                    <span class="app-card-badge">${isEn ? g.name_ar : g.badge}</span>
+                    <span class="app-card-name">${escHtml(isEn ? g.name_en : g.name_ar)}</span>
+                    <span class="app-card-badge">${escHtml(isEn ? g.name_ar : g.badge)}</span>
                 </div>
             `;
             btn.onclick = () => selectGame(g.key);
@@ -769,7 +1104,7 @@
 
     function showLoading(msg) {
         statusBanner.className = 'status-banner loading';
-        statusBanner.innerHTML = `<span class="spinner-dot"></span><span>${msg}</span>`;
+        statusBanner.innerHTML = `<span class="spinner-dot"></span><span>${escHtml(msg)}</span>`;
     }
 
     function showError(msg) {
@@ -810,7 +1145,7 @@
             return;
         }
 
-        showLoading('جاري الاستعلام المباشر والتحقق من بيانات الحساب...');
+        showLoading('جاري جلب كافة تفاصيل الحساب المباشرة...');
         try {
             const regParam = selectedGame === 'free_fire' && regionSelect.value ? `&region=${encodeURIComponent(regionSelect.value)}` : '';
             const resp = await fetch(`/api/game-lookup/?game=${encodeURIComponent(selectedGame)}&q=${encodeURIComponent(q1)}${regParam}`);
@@ -830,20 +1165,34 @@
 
     function renderSingleDossier(data) {
         const g = GAMES.find(x => x.key === data.game) || GAMES[0];
+        const ff = data.ff_full || null;
+
+        // Header & Banner
         const headerEl = document.getElementById('dossier-header');
         headerEl.style.backgroundImage = data.banner_url ? `url('${data.banner_url}')` : 'none';
 
         const avatarEl = document.getElementById('res-avatar');
         if (data.avatar) {
-            avatarEl.innerHTML = `<img src="${data.avatar}" alt="avatar" onerror="this.parentElement.innerHTML='${g.icon}'">`;
+            avatarEl.innerHTML = `<img src="${escHtml(data.avatar)}" alt="avatar" referrerpolicy="no-referrer" onerror="this.parentElement.innerHTML='${g.icon}'">`;
         } else {
             avatarEl.innerHTML = renderIconHtml(g);
         }
 
+        const pinImg = document.getElementById('res-pin-img');
+        if (data.pin_url) {
+            pinImg.src = data.pin_url;
+            pinImg.style.display = 'block';
+        } else {
+            pinImg.style.display = 'none';
+        }
+
         document.getElementById('res-nickname').textContent = data.nickname || '-';
-        document.getElementById('res-verified').style.display = data.verified ? 'inline-flex' : 'none';
+        const hasV = ff && ff.has_v_badge;
+        document.getElementById('res-v-badge').style.display = hasV ? 'inline-block' : 'none';
+        document.getElementById('res-verified').style.display = (!hasV && data.verified) ? 'inline-flex' : 'none';
+
         document.getElementById('res-game-name').textContent = data.game_name || g.name_ar;
-        document.getElementById('res-account-id').textContent = `ID: ${data.account_id || '-'}`;
+        document.getElementById('res-account-id').textContent = `المعرّف: ${data.account_id || '-'}`;
         lastLookupId = data.account_id || '';
 
         const regEl = document.getElementById('res-region');
@@ -854,6 +1203,14 @@
             regEl.style.display = 'none';
         }
 
+        const typeEl = document.getElementById('res-acct-type');
+        if (ff && ff.account_type_label) {
+            typeEl.textContent = ff.account_type_label;
+            typeEl.style.display = 'inline-block';
+        } else {
+            typeEl.style.display = 'none';
+        }
+
         const bioEl = document.getElementById('res-bio');
         if (data.bio && data.bio !== '-') {
             bioEl.textContent = data.bio;
@@ -862,78 +1219,76 @@
             bioEl.style.display = 'none';
         }
 
-        // KPI Stats
+        // 1. KPI Stats
         const statsGrid = document.getElementById('res-stats-grid');
         statsGrid.innerHTML = '';
         (data.stats || []).forEach(item => {
             const tile = document.createElement('div');
             tile.className = 'stat-tile';
-            const lbl = document.createElement('div');
-            lbl.className = 'stat-tile-label';
-            lbl.textContent = item.label;
-            const val = document.createElement('div');
-            val.className = 'stat-tile-value';
-            val.textContent = item.value;
-            tile.appendChild(lbl);
-            tile.appendChild(val);
+            tile.innerHTML = `<div class="stat-tile-label">${escHtml(item.label)}</div><div class="stat-tile-value">${escHtml(item.value)}</div>`;
             statsGrid.appendChild(tile);
         });
 
-        // Competitive Ranks & Guild
+        // 2. Universal Visual Gallery (Roblox / Minecraft / Genshin / CoC / Brawl)
+        const galSec = document.getElementById('res-gallery-section');
+        const galGrid = document.getElementById('res-gallery-grid');
+        galGrid.innerHTML = '';
+        if (Array.isArray(data.gallery) && data.gallery.length > 0) {
+            document.getElementById('res-gallery-title').textContent = data.gallery_title || 'معرض الحساب';
+            data.gallery.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'visual-item-card equipped';
+                const imgBox = item.image
+                    ? `<div class="visual-item-img-box"><img src="${escHtml(item.image)}" alt="${escHtml(item.title)}" loading="lazy" onerror="this.parentElement.textContent='🎮'"></div>`
+                    : `<div class="visual-item-img-box">⭐</div>`;
+                card.innerHTML = `
+                    ${imgBox}
+                    <div class="visual-item-title">${escHtml(item.title)}</div>
+                    <div class="visual-item-sub">${escHtml(item.subtitle || '')}</div>
+                `;
+                galGrid.appendChild(card);
+            });
+            galSec.style.display = 'block';
+        } else {
+            galSec.style.display = 'none';
+        }
+
+        // 3. Competitive Ranks
         const ranksSec = document.getElementById('res-ranks-section');
         const ranksGrid = document.getElementById('res-ranks-grid');
         ranksGrid.innerHTML = '';
-        const hasRanks = Array.isArray(data.ranks) && data.ranks.length > 0;
-        if (hasRanks || data.guild) {
-            (data.ranks || []).forEach(rk => {
+        if (Array.isArray(data.ranks) && data.ranks.length > 0) {
+            data.ranks.forEach(rk => {
                 const box = document.createElement('div');
                 box.className = 'rank-box';
-                const imgHtml = rk.badge_img ? `<img src="${rk.badge_img}" alt="rank" onerror="this.style.display='none'">` : '';
+                const imgHtml = rk.badge_img ? `<img src="${escHtml(rk.badge_img)}" alt="rank" onerror="this.style.display='none'">` : '';
+                const maxTxt = (rk.max_rank && rk.max_rank !== '-') ? `<div style="font-size:0.75rem; color:var(--text-muted);">أعلى رتبة: ${escHtml(rk.max_rank)}</div>` : '';
                 box.innerHTML = `
                     ${imgHtml}
                     <div>
-                        <div class="rank-mode">${rk.mode}</div>
-                        <div class="rank-title">${rk.title}</div>
-                        <div class="rank-pts">${rk.points}</div>
+                        <div class="rank-mode">${escHtml(rk.mode)}</div>
+                        <div class="rank-title">${escHtml(rk.title)}</div>
+                        <div class="rank-pts">${escHtml(rk.points)}</div>
+                        ${maxTxt}
                     </div>
                 `;
                 ranksGrid.appendChild(box);
             });
-            if (data.guild) {
-                const gBox = document.createElement('div');
-                gBox.className = 'rank-box';
-                gBox.innerHTML = `
-                    <div>
-                        <div class="rank-mode">الكلان (Guild)</div>
-                        <div class="rank-title"></div>
-                        <div class="rank-pts">المستوى: ${data.guild.level} • الأعضاء: ${data.guild.members}</div>
-                    </div>
-                `;
-                gBox.querySelector('.rank-title').textContent = data.guild.name;
-                ranksGrid.appendChild(gBox);
-            }
             ranksSec.style.display = 'block';
         } else {
             ranksSec.style.display = 'none';
         }
 
-        // Equipped Skills
-        const skillsSec = document.getElementById('res-skills-section');
-        const skillsRow = document.getElementById('res-skills-row');
-        skillsRow.innerHTML = '';
-        if (Array.isArray(data.skills) && data.skills.length > 0) {
-            data.skills.forEach(sk => {
-                const pill = document.createElement('span');
-                pill.className = 'skill-pill';
-                pill.textContent = `${sk.character}: ${sk.name} (${sk.type})`;
-                skillsRow.appendChild(pill);
-            });
-            skillsSec.style.display = 'block';
+        // 4-9. Full Rich Free Fire Sections
+        if (ff) {
+            renderFreeFireRichSections(ff);
         } else {
-            skillsSec.style.display = 'none';
+            ['res-char-section', 'res-wardrobe-section', 'res-wishlist-section', 'res-passes-section', 'res-combat-section', 'res-guild-pet-section'].forEach(id => {
+                document.getElementById(id).style.display = 'none';
+            });
         }
 
-        // Action buttons
+        // Actions
         const extBtn = document.getElementById('btn-ext-profile');
         if (data.profile_url) {
             extBtn.href = data.profile_url;
@@ -945,9 +1300,302 @@
         const aiBtn = document.getElementById('btn-ai-report');
         aiBtn.style.display = data.supports_ai ? 'inline-flex' : 'none';
         aiBtn.disabled = false;
-        aiBtn.textContent = 'التحليل الذكي للحساب';
+        aiBtn.textContent = 'التحليل الذكي للحساب (AI)';
 
         dossierCard.classList.add('visible');
+        dossierCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function renderFreeFireRichSections(ff) {
+        // A. Main Fighter Character & Skills
+        const charSec = document.getElementById('res-char-section');
+        const skills = Array.isArray(ff.skills) ? ff.skills : [];
+        const charImg = (ff.character && ff.character.char_full_img) || ff.char_full_img || 'https://www.freefiremania.com.br/images/personagem/alok-pequena.png';
+        document.getElementById('res-char-img').src = charImg;
+        const activeSk = skills.find(s => s.is_active || s.type === 'active');
+        document.getElementById('res-char-name').textContent = (activeSk && activeSk.character) ? activeSk.character : 'الشخصية المقاتلة';
+        document.getElementById('res-char-id').textContent = (ff.avatar_id && ff.avatar_id !== '0') ? `#${ff.avatar_id}` : '';
+
+        const skillsGrid = document.getElementById('res-skills-grid');
+        if (skills.length > 0) {
+            skillsGrid.innerHTML = skills.map(sk => {
+                const isAct = sk.is_active || sk.type === 'active';
+                return `
+                    <div class="skill-card ${isAct ? 'active-skill' : ''}">
+                        <span style="font-size:0.73rem; font-weight:700; color:${isAct ? '#FCD34D' : '#93C5FD'};">${isAct ? '⚡ مهارة فعّالة (Active)' : '🛡 مهارة مساندة (Passive)'}</span>
+                        <strong style="font-size:0.92rem;">${escHtml(sk.name || '-')}</strong>
+                        <span style="font-size:0.78rem; color:var(--text-muted);">${escHtml(sk.character || '')}</span>
+                    </div>
+                `;
+            }).join('');
+        } else {
+            skillsGrid.innerHTML = `<div class="skill-card"><span style="color:var(--text-muted); font-size:0.86rem;">لا توجد مهارات معروضة في واجهة الحساب حالياً</span></div>`;
+        }
+        charSec.style.display = 'block';
+
+        // B. Wardrobe Skins + Weapons + Backpack
+        const wardSec = document.getElementById('res-wardrobe-section');
+        const wardGrid = document.getElementById('res-wardrobe-grid');
+        const clothes = Array.isArray(ff.clothes) ? ff.clothes : [];
+        const weapons = Array.isArray(ff.weapons) ? ff.weapons : [];
+        let htmlCards = '';
+        let equippedCnt = 0;
+
+        STANDARD_SLOTS.forEach(slot => {
+            const found = clothes.find(c => c.slot_key === slot.key);
+            if (found) {
+                equippedCnt++;
+                htmlCards += `
+                    <div class="visual-item-card equipped">
+                        <span class="visual-item-slot">${escHtml(slot.title)}</span>
+                        <div class="visual-item-img-box">
+                            <img src="${escHtml(found.image_url)}" alt="${escHtml(slot.title)}" loading="lazy" onerror="this.parentElement.textContent='${slot.emoji}'">
+                        </div>
+                        <div class="visual-item-title">سكن مجهّز</div>
+                        <div class="visual-item-sub">#${escHtml(found.item_id)}</div>
+                    </div>
+                `;
+            } else {
+                htmlCards += `
+                    <div class="visual-item-card">
+                        <span class="visual-item-slot" style="background:rgba(148,163,184,0.12); color:var(--text-muted);">${escHtml(slot.title)}</span>
+                        <div class="visual-item-img-box" style="opacity:0.45;">${slot.emoji}</div>
+                        <div class="visual-item-title" style="color:var(--text-muted);">مظهر افتراضي</div>
+                        <div class="visual-item-sub">-</div>
+                    </div>
+                `;
+            }
+        });
+
+        clothes.filter(c => !STANDARD_SLOTS.some(s => s.key === c.slot_key)).forEach(extra => {
+            equippedCnt++;
+            htmlCards += `
+                <div class="visual-item-card equipped">
+                    <span class="visual-item-slot">${escHtml(extra.slot || 'إكسسوار')}</span>
+                    <div class="visual-item-img-box">
+                        <img src="${escHtml(extra.image_url)}" alt="skin" loading="lazy" onerror="this.parentElement.textContent='✨'">
+                    </div>
+                    <div class="visual-item-title">سكن إضافي</div>
+                    <div class="visual-item-sub">#${escHtml(extra.item_id)}</div>
+                </div>
+            `;
+        });
+
+        if (ff.backpack_img) {
+            htmlCards += `
+                <div class="visual-item-card equipped" style="border-color:rgba(56,189,248,0.4);">
+                    <span class="visual-item-slot" style="color:#7DD3FC;">حقيبة الظهر</span>
+                    <div class="visual-item-img-box">
+                        <img src="${escHtml(ff.backpack_img)}" alt="Backpack" loading="lazy" onerror="this.parentElement.textContent='🎒'">
+                    </div>
+                    <div class="visual-item-title">حقيبة مجهّزة</div>
+                    <div class="visual-item-sub">#${escHtml(ff.backpack_id)}</div>
+                </div>
+            `;
+        }
+
+        weapons.forEach((wp, idx) => {
+            htmlCards += `
+                <div class="visual-item-card equipped" style="border-color:rgba(245,158,11,0.42);">
+                    <span class="visual-item-slot" style="background:rgba(245,158,11,0.15); color:#FCD34D;">سلاح مجهّز ${idx + 1}</span>
+                    <div class="visual-item-img-box">
+                        <img src="${escHtml(wp.image_url)}" alt="Weapon" loading="lazy" onerror="this.parentElement.textContent='🔫'">
+                    </div>
+                    <div class="visual-item-title">سكن سلاح</div>
+                    <div class="visual-item-sub">#${escHtml(wp.id)}</div>
+                </div>
+            `;
+        });
+
+        wardGrid.innerHTML = htmlCards;
+        document.getElementById('res-wardrobe-count').textContent = `${equippedCnt} سكنات ملابس + ${weapons.length} سلاح`;
+        wardSec.style.display = 'block';
+
+        // C. Wishlist
+        loadedWishlist = Array.isArray(ff.wishlist) ? ff.wishlist : [];
+        document.getElementById('res-wishlist-count').textContent = `${loadedWishlist.length} عناصر`;
+        document.getElementById('res-wishlist-section').style.display = 'block';
+        const firstWishBtn = document.querySelector('#wishlist-filter-pills .sub-pill');
+        filterWishlist('all', firstWishBtn);
+
+        // D. Passes (Booyah Pass & Elite Pass)
+        const passes = ff.passes || {};
+        const passesSec = document.getElementById('res-passes-section');
+        const hasBP = Array.isArray(passes.booyah_passes) && passes.booyah_passes.length > 0;
+        const hasEP = Array.isArray(passes.elite_passes) && passes.elite_passes.length > 0;
+        if (hasBP || hasEP || passes.badge_cnt) {
+            document.getElementById('res-pass-status').textContent = passes.has_elite_pass ? 'الباس الحالي مفعّل ✓' : 'تصريح قياسي';
+            document.getElementById('res-passes-summary').innerHTML = `
+                <div class="stat-tile"><div class="stat-tile-label">شارات الموسم الحالي</div><div class="stat-tile-value">${passes.badge_cnt || 0} شارة</div></div>
+                <div class="stat-tile"><div class="stat-tile-label">إجمالي المواسم المفعّلة</div><div class="stat-tile-value" style="color:#FCD34D;">${passes.total_owned || 0} موسم</div></div>
+                <div class="stat-tile"><div class="stat-tile-label">نسبة التفعيل التاريخية</div><div class="stat-tile-value">${passes.activation_rate || 0}%</div></div>
+            `;
+
+            const bpWrap = document.getElementById('res-booyah-wrap');
+            if (hasBP) {
+                document.getElementById('res-booyah-label').textContent = `مواسم البويا باس (المفعّلة: ${passes.booyah_owned || 0})`;
+                document.getElementById('res-booyah-grid').innerHTML = passes.booyah_passes.map(p => {
+                    const ow = p.owned;
+                    return `
+                        <div class="pass-chip ${ow ? 'owned' : ''}">
+                            <div style="font-weight:800; color:${ow ? '#FCD34D' : '#94A3B8'};">BP S${p.season}</div>
+                            <svg viewBox="0 0 100 100">
+                                <polygon points="50,6 92,26 92,74 50,94 8,74 8,26" fill="${ow ? '#B45309' : '#1E293B'}" stroke="${ow ? '#F59E0B' : '#475569'}" stroke-width="4"/>
+                                <text x="50" y="55" font-family="Cairo,sans-serif" font-size="24" font-weight="900" fill="${ow ? '#FDE68A' : '#94A3B8'}" text-anchor="middle">BP</text>
+                                <text x="50" y="76" font-family="Cairo,sans-serif" font-size="16" font-weight="700" fill="#FFFFFF" text-anchor="middle">S${p.season}</text>
+                            </svg>
+                            <div style="color:${ow ? '#FCD34D' : '#64748B'}; font-weight:700;">${ow ? '👑' : '🔒'} ${p.badge_cnt || 0}</div>
+                        </div>
+                    `;
+                }).join('');
+                bpWrap.style.display = 'block';
+            } else {
+                bpWrap.style.display = 'none';
+            }
+
+            const epWrap = document.getElementById('res-elite-wrap');
+            if (hasEP) {
+                document.getElementById('res-elite-label').textContent = `مواسم الفاير باس الكلاسيكية (المفعّلة: ${passes.elite_owned || 0})`;
+                document.getElementById('res-elite-grid').innerHTML = passes.elite_passes.map(p => {
+                    const ow = p.owned;
+                    const badgeUrl = (p.badge_id && String(p.badge_id).length >= 6) ? `https://ff-itmes-api.vercel.app/?item_id=${p.badge_id}` : '';
+                    const svgFallback = `data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><polygon points='50,6 92,26 92,74 50,94 8,74 8,26' fill='${ow ? '%2392400e' : '%231e293b'}' stroke='${ow ? '%23f59e0b' : '%23475569'}' stroke-width='4'/><text x='50' y='56' font-family='Arial' font-size='23' font-weight='bold' fill='white' text-anchor='middle'>EP</text><text x='50' y='76' font-family='Arial' font-size='15' fill='white' text-anchor='middle'>S${p.season}</text></svg>`;
+                    return `
+                        <div class="pass-chip ${ow ? 'owned' : ''}">
+                            <div style="font-weight:800; color:${ow ? '#FCD34D' : '#94A3B8'};">EP S${p.season}</div>
+                            <img src="${badgeUrl || svgFallback}" alt="EP S${p.season}" loading="lazy" onerror="this.src='${svgFallback}'">
+                            <div style="color:${ow ? '#FCD34D' : '#64748B'}; font-weight:700;">${ow ? '👑' : '🔒'} ${p.badge_cnt || 0}</div>
+                        </div>
+                    `;
+                }).join('');
+                epWrap.style.display = 'block';
+            } else {
+                epWrap.style.display = 'none';
+            }
+            passesSec.style.display = 'block';
+        } else {
+            passesSec.style.display = 'none';
+        }
+
+        // E. Combat Stats
+        loadedCombat = { br: ff.combat_br || {}, cs: ff.combat_cs || {} };
+        document.getElementById('res-combat-section').style.display = 'block';
+        const firstCombatBtn = document.querySelector('#combat-mode-pills .sub-pill');
+        switchCombatTab('squad', firstCombatBtn);
+
+        // F. Guild & Pet
+        const gpSec = document.getElementById('res-guild-pet-section');
+        const gpGrid = document.getElementById('res-guild-pet-grid');
+        const guild = ff.guild || {};
+        const pet = ff.pet || {};
+        let gpHtml = '';
+        if (guild.name) {
+            gpHtml += `
+                <div class="rank-box">
+                    <div style="font-size:2rem;">🏰</div>
+                    <div>
+                        <div class="rank-mode">الكلان (Guild)</div>
+                        <div class="rank-title">${escHtml(guild.name)}</div>
+                        <div class="rank-pts">المستوى: ${escHtml(guild.level || '-')} • الأعضاء: ${escHtml(guild.members || '-')}</div>
+                        ${guild.id && guild.id !== '-' ? `<div style="font-size:0.75rem; color:var(--text-muted);">ID: ${escHtml(guild.id)}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        }
+        if (pet.name) {
+            const petImgHtml = (pet.has_pet && pet.image_url) ? `<img src="${escHtml(pet.image_url)}" alt="Pet" onerror="this.style.display='none'">` : `<div style="font-size:2rem;">🐾</div>`;
+            gpHtml += `
+                <div class="rank-box">
+                    ${petImgHtml}
+                    <div>
+                        <div class="rank-mode">الحيوان الأليف (Pet)</div>
+                        <div class="rank-title">${escHtml(pet.has_pet ? pet.name : 'بدون مرافق')}</div>
+                        <div class="rank-pts">${pet.has_pet ? `المستوى: ${escHtml(pet.level || '-')} • EXP: ${escHtml(pet.exp || '-')}` : '-'}</div>
+                    </div>
+                </div>
+            `;
+        }
+        gpGrid.innerHTML = gpHtml;
+        gpSec.style.display = gpHtml ? 'block' : 'none';
+    }
+
+    function categorizeWish(cat) {
+        const c = (cat || '').toLowerCase();
+        if (c.includes('سلاح')) return 'weapon';
+        if (c.includes('قميص') || c.includes('سترة') || c.includes('بنطال') || c.includes('سروال') || c.includes('رأس') || c.includes('شعر') || c.includes('ملابس') || c.includes('حذاء') || c.includes('قناع')) return 'clothing';
+        if (c.includes('رقصة') || c.includes('حركة')) return 'emote';
+        return 'other';
+    }
+
+    function filterWishlist(type, btnEl) {
+        if (btnEl) {
+            document.querySelectorAll('#wishlist-filter-pills .sub-pill').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+        }
+        const grid = document.getElementById('res-wishlist-grid');
+        const list = type === 'all' ? loadedWishlist : loadedWishlist.filter(w => categorizeWish(w.category) === type);
+        if (!list.length) {
+            grid.innerHTML = `<div style="grid-column:1/-1; color:var(--text-muted); font-size:0.88rem; padding:10px 0;">لا توجد عناصر مسجّلة في قائمة أمنيات اللاعب ضمن هذا التصنيف.</div>`;
+            return;
+        }
+        grid.innerHTML = list.map(w => `
+            <div class="visual-item-card equipped">
+                <span class="visual-item-slot">${escHtml(w.category || 'عنصر')}</span>
+                <div class="visual-item-img-box">
+                    <img src="${escHtml(w.image_url)}" alt="${escHtml(w.category)}" loading="lazy" onerror="this.parentElement.textContent='🎁'">
+                </div>
+                <div class="visual-item-title">${escHtml(w.release_date || 'أمنية مفضّلة')}</div>
+                <div class="visual-item-sub">${w.item_id ? '#' + escHtml(w.item_id) : ''}</div>
+            </div>
+        `).join('');
+    }
+
+    function switchCombatTab(mode, btnEl) {
+        if (btnEl) {
+            document.querySelectorAll('#combat-mode-pills .sub-pill').forEach(b => b.classList.remove('active'));
+            btnEl.classList.add('active');
+        }
+        const grid = document.getElementById('res-combat-grid');
+        if (mode === 'cs') {
+            const cs = loadedCombat.cs || {};
+            if (!cs.has_stats) {
+                grid.innerHTML = `<div style="grid-column:1/-1; color:var(--text-muted); font-size:0.88rem;">إحصائيات كلاش سكواد التفصيلية غير متوفرة لهذا الحساب حالياً.</div>`;
+                return;
+            }
+            const rows = [
+                ['معدل القتل K/D', cs.kd || '0.0'],
+                ['نسبة الفوز', `${cs.win_rate || 0}%`],
+                ['أفضل لاعب (MVP)', `👑 ${cs.mvp || 0}`],
+                ['المباريات', Number(cs.games || 0).toLocaleString()],
+                ['الانتصارات', Number(cs.wins || 0).toLocaleString()],
+                ['إجمالي القتلات', Number(cs.kills || 0).toLocaleString()],
+                ['قتلات رباعية (Quadra)', Number(cs.quadra_kills || 0).toLocaleString()],
+                ['قتلات ثلاثية (Triple)', Number(cs.triple_kills || 0).toLocaleString()],
+                ['إسقاط الأعداء (Knocks)', Number(cs.knock_downs || 0).toLocaleString()],
+                ['أطول سلسلة فوز', cs.streak || 0],
+            ];
+            grid.innerHTML = rows.map(r => `<div class="stat-tile"><div class="stat-tile-label">${r[0]}</div><div class="stat-tile-value">${escHtml(r[1])}</div></div>`).join('');
+            return;
+        }
+
+        const m = (loadedCombat.br || {})[mode];
+        if (!m || (!m.games && !m.kills && !m.wins)) {
+            grid.innerHTML = `<div style="grid-column:1/-1; color:var(--text-muted); font-size:0.88rem;">لا توجد مباريات مسجّلة في هذا النمط حالياً.</div>`;
+            return;
+        }
+        const rows = [
+            ['معدل القتل K/D', m.kd || '0.0'],
+            ['نسبة الفوز', `${m.win_rate || 0}%`],
+            ['نسبة الهيدشوت', `${m.headshot_rate || 0}%`],
+            ['إجمالي المباريات', Number(m.games || 0).toLocaleString()],
+            ['الانتصارات (Booyah)', Number(m.wins || 0).toLocaleString()],
+            ['إجمالي القتلات', Number(m.kills || 0).toLocaleString()],
+            ['ضربات الرأس (Headshots)', Number(m.headshots || 0).toLocaleString()],
+            ['أعلى قتلات في مباراة', m.most_kills || 0],
+            ['إجمالي الضرر', Number(m.damage || 0).toLocaleString()],
+            ['المسافة المقطوعة', `${m.distance_km || 0} كم`],
+        ];
+        grid.innerHTML = rows.map(r => `<div class="stat-tile"><div class="stat-tile-label">${r[0]}</div><div class="stat-tile-value">${escHtml(r[1])}</div></div>`).join('');
     }
 
     async function requestAiAnalysis() {
@@ -963,7 +1611,7 @@
             const intel = fullData.ai_intel;
             aiBox.classList.add('visible');
             if (intel && (intel.executive_summary || intel.playstyle_analysis || intel.account_verdict)) {
-                document.getElementById('res-ai-title').textContent = intel.player_archetype || 'التقييم التحليلي للحساب';
+                document.getElementById('res-ai-title').textContent = intel.player_archetype || 'التقييم التحليلي الذكي للحساب';
                 document.getElementById('res-ai-text').textContent = intel.executive_summary || intel.playstyle_analysis || intel.account_verdict;
             } else {
                 document.getElementById('res-ai-title').textContent = 'ملخص الحساب التنافسي';
@@ -972,7 +1620,7 @@
             aiBtn.style.display = 'none';
         } catch (e) {
             aiBtn.disabled = false;
-            aiBtn.textContent = 'التحليل الذكي للحساب';
+            aiBtn.textContent = 'التحليل الذكي للحساب (AI)';
         }
     }
 
@@ -983,17 +1631,16 @@
             const col = document.createElement('div');
             col.className = 'compare-col';
             col.innerHTML = `
-                <div style="font-weight:800; font-size:1.15rem; margin-bottom:4px;" class="cmp-name"></div>
-                <div style="color:var(--text-muted); font-size:0.82rem; margin-bottom:12px;">UID: ${p.uid || '-'} • ${p.region || '-'}</div>
+                <div style="font-weight:800; font-size:1.15rem; margin-bottom:4px;">${escHtml(p.nickname || '-')}</div>
+                <div style="color:var(--text-muted); font-size:0.82rem; margin-bottom:12px;">UID: ${escHtml(p.uid || '-')} • ${escHtml(p.region || '-')}</div>
                 <div style="display:grid; gap:8px; font-size:0.9rem;">
-                    <div>المستوى: <strong>${p.level || '-'}</strong></div>
-                    <div>الإعجابات: <strong>${p.likes || '0'}</strong></div>
-                    <div>باتل رويال: <strong>${p.br_rank_title || '-'} (${p.br_points || 0})</strong></div>
-                    <div>كلاش سكواد: <strong>${p.cs_rank_title || '-'}</strong></div>
-                    <div>عمر الحساب: <strong>${p.account_age || '-'}</strong></div>
+                    <div>المستوى: <strong>${escHtml(p.level || '-')}</strong></div>
+                    <div>الإعجابات: <strong>${escHtml(p.likes || '0')}</strong></div>
+                    <div>باتل رويال: <strong>${escHtml(p.br_rank_title || '-')} (${escHtml(p.br_points || 0)})</strong></div>
+                    <div>كلاش سكواد: <strong>${escHtml(p.cs_rank_title || '-')}</strong></div>
+                    <div>عمر الحساب: <strong>${escHtml(p.account_age || '-')}</strong></div>
                 </div>
             `;
-            col.querySelector('.cmp-name').textContent = p.nickname || '-';
             grid.appendChild(col);
         });
 

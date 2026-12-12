@@ -1,55 +1,144 @@
 {% extends 'dashboard/public_base.html' %}
 {% load static %}
 
-{% block title %}منصة نيشان الرسمية (Nishan) — المكافآت اليومية والبطاقات الرقمية{% endblock %}
-{% block meta_description %}تطبيق نيشان (Nishan) المنصة العربية الرسمية لجمع النقاط عبر المهام اليومية واستبدالها ببطاقات شحن رقمية، مع مركز موحّد لفحص معرفات الحسابات قبل الشحن.{% endblock %}
+{% block title %}تطبيق نيشان الرسمي (Nishan) — المكافآت اليومية وشحن الألعاب والبطاقات الرقمية{% endblock %}
+{% block meta_description %}نيشان (Nishan) المنصة العربية الرسمية لجمع النقاط عبر المهام والألعاب المصغّرة اليومية واستبدالها ببطاقات شحن رقمية للألعاب والمنصات العالمية بتسليم فوري آلي.{% endblock %}
 
 {% block extra_css %}
 <style>
-    /* Hero Section */
+    /* Rich Official Nishan Hero */
     .hero-section {
-        padding: clamp(44px, 7vw, 84px) 0 56px;
+        padding: clamp(40px, 6vw, 76px) 0 60px;
         border-bottom: 1px solid var(--border-subtle);
+        position: relative;
+        overflow: hidden;
+    }
+
+    .hero-section::before {
+        content: "";
+        position: absolute;
+        width: 520px;
+        height: 520px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.13), transparent 68%);
+        top: -140px;
+        inset-inline-start: -120px;
+        pointer-events: none;
     }
 
     .hero-grid {
         display: grid;
-        grid-template-columns: 1.2fr 0.8fr;
+        grid-template-columns: 1.08fr 0.92fr;
         gap: 44px;
         align-items: center;
+        position: relative;
+        z-index: 1;
+    }
+
+    .gold-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 15px;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(29, 78, 216, 0.16));
+        color: #FCD34D;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        margin-bottom: 16px;
     }
 
     .hero-title {
-        font-size: clamp(2rem, 4.1vw, 3.1rem);
+        font-size: clamp(2.05rem, 4vw, 3.15rem);
         font-weight: 900;
         color: var(--text-primary);
         margin-bottom: 18px;
         line-height: 1.28;
     }
 
-    .hero-title .accent {
-        color: #93C5FD;
+    .hero-title .gold-highlight {
+        background: linear-gradient(135deg, #FCD34D 0%, #F59E0B 55%, #60A5FA 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
     }
 
     .hero-lead {
         color: var(--text-secondary);
-        font-size: 1.06rem;
+        font-size: 1.05rem;
         margin-bottom: 28px;
-        max-width: 600px;
+        max-width: 580px;
     }
 
     .hero-ctas {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         flex-wrap: wrap;
         margin-bottom: 32px;
     }
 
-    .btn-lg {
-        padding: 13px 24px;
-        font-size: 0.98rem;
-        border-radius: var(--radius-md);
+    .btn-gplay {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        background: linear-gradient(135deg, #1D4ED8, #2563EB);
+        border: 1px solid rgba(147, 197, 253, 0.4);
+        color: #FFFFFF;
+        padding: 12px 24px;
+        border-radius: 14px;
+        box-shadow: 0 10px 26px rgba(29, 78, 216, 0.35);
+        transition: all 0.2s ease;
+    }
+
+    .btn-gplay:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 14px 30px rgba(37, 99, 235, 0.45);
+    }
+
+    .btn-gplay img {
+        width: 26px;
+        height: 26px;
+    }
+
+    .btn-gplay-text {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.2;
+        text-align: start;
+    }
+
+    .btn-gplay-sub {
+        font-size: 0.72rem;
+        color: #BFDBFE;
+        font-weight: 600;
+    }
+
+    .btn-gplay-main {
+        font-family: 'Cairo', sans-serif;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+
+    .btn-outline-gold {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: rgba(15, 24, 41, 0.85);
+        border: 1px solid rgba(245, 158, 11, 0.38);
+        color: #FDE68A;
+        padding: 14px 22px;
+        border-radius: 14px;
+        font-family: 'Cairo', sans-serif;
+        font-weight: 700;
+        font-size: 0.95rem;
+        transition: all 0.2s ease;
+    }
+
+    .btn-outline-gold:hover {
+        background: rgba(245, 158, 11, 0.14);
+        border-color: #F59E0B;
     }
 
     .trust-strip {
@@ -60,307 +149,359 @@
         border-top: 1px solid var(--border-subtle);
     }
 
-    .trust-item strong {
+    .trust-box {
+        background: rgba(15, 24, 41, 0.6);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 10px 13px;
+    }
+
+    .trust-box strong {
         display: block;
         font-family: 'Cairo', sans-serif;
-        font-size: 0.96rem;
-        color: var(--text-primary);
-    }
-
-    .trust-item span {
-        font-size: 0.8rem;
-        color: var(--text-muted);
-    }
-
-    /* Official App Showcase Panel */
-    .showcase-card {
-        background: linear-gradient(160deg, var(--bg-surface), #0B1323);
-        border: 1px solid var(--border-strong);
-        border-radius: 24px;
-        padding: 26px;
-        box-shadow: var(--shadow-card);
-    }
-
-    .showcase-top {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding-bottom: 18px;
-        margin-bottom: 18px;
-        border-bottom: 1px solid var(--border-subtle);
-    }
-
-    .showcase-brand {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-    }
-
-    .showcase-brand img {
-        width: 48px;
-        height: 48px;
-        border-radius: 13px;
-        border: 1px solid var(--border-strong);
-    }
-
-    .status-live {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        font-size: 0.76rem;
-        font-weight: 700;
-        color: #34D399;
-        background: var(--status-ok-soft);
-        border: 1px solid rgba(16, 185, 129, 0.3);
-        padding: 4px 10px;
-        border-radius: 999px;
-    }
-
-    .showcase-list {
-        display: grid;
-        gap: 11px;
-    }
-
-    .showcase-row {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        background: var(--bg-canvas);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        padding: 13px 15px;
-    }
-
-    .showcase-row-title {
-        font-weight: 700;
         font-size: 0.92rem;
         color: var(--text-primary);
     }
 
-    .showcase-row-sub {
-        font-size: 0.78rem;
+    .trust-box span {
+        font-size: 0.77rem;
         color: var(--text-muted);
     }
 
-    .showcase-tag {
-        font-size: 0.76rem;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 8px;
-        background: var(--brand-blue-soft);
-        color: #93C5FD;
-        white-space: nowrap;
+    /* Hero Artwork Visual Showcase */
+    .hero-visual-frame {
+        position: relative;
+        background: linear-gradient(160deg, rgba(21, 33, 56, 0.95), rgba(9, 16, 29, 0.98));
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        border-radius: 26px;
+        padding: 18px;
+        box-shadow: 0 24px 60px rgba(2, 6, 23, 0.65);
     }
 
-    /* Quick Unified Checker Strip */
+    .hero-visual-img {
+        width: 100%;
+        height: auto;
+        max-height: 410px;
+        object-fit: cover;
+        border-radius: 18px;
+        display: block;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .visual-floating-bar {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+
+    .visual-stat-pill {
+        background: rgba(9, 16, 29, 0.85);
+        border: 1px solid var(--border-subtle);
+        border-radius: 12px;
+        padding: 10px 12px;
+        text-align: center;
+    }
+
+    .visual-stat-pill strong {
+        display: block;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.95rem;
+        color: #FCD34D;
+    }
+
+    .visual-stat-pill span {
+        font-size: 0.74rem;
+        color: var(--text-secondary);
+    }
+
+    /* Sections */
     .section-block {
-        padding: 64px 0;
+        padding: 68px 0;
         border-bottom: 1px solid var(--border-subtle);
     }
 
-    .section-header {
+    .section-head {
+        text-align: center;
         max-width: 680px;
-        margin-bottom: 34px;
+        margin: 0 auto 40px;
     }
 
-    .section-header h2 {
-        font-size: clamp(1.5rem, 2.8vw, 2.05rem);
+    .section-head h2 {
+        font-size: clamp(1.6rem, 3vw, 2.2rem);
         font-weight: 800;
         margin-bottom: 10px;
     }
 
-    .section-header p {
+    .section-head p {
         color: var(--text-muted);
         font-size: 0.98rem;
     }
 
-    .quick-checker-box {
+    /* 4 Visual Illustrated Category Cards */
+    .categories-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
+        gap: 20px;
+    }
+
+    .category-card {
         background: var(--bg-surface);
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-lg);
-        padding: clamp(22px, 3.5vw, 32px);
-        box-shadow: var(--shadow-card);
-    }
-
-    .quick-checker-form {
+        border: 1px solid var(--border-subtle);
+        border-radius: 20px;
+        overflow: hidden;
         display: flex;
+        flex-direction: column;
+        box-shadow: var(--shadow-card);
+        transition: transform 0.22s ease, border-color 0.22s ease;
+    }
+
+    .category-card:hover {
+        transform: translateY(-4px);
+        border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .category-art-wrap {
+        position: relative;
+        height: 175px;
+        overflow: hidden;
+        background: var(--bg-elevated);
+    }
+
+    .category-art-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        transition: transform 0.35s ease;
+    }
+
+    .category-card:hover .category-art-wrap img {
+        transform: scale(1.04);
+    }
+
+    .category-art-wrap::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 35%, rgba(15, 24, 41, 0.96) 100%);
+    }
+
+    .category-tag {
+        position: absolute;
+        top: 12px;
+        inset-inline-start: 12px;
+        z-index: 2;
+        background: rgba(9, 16, 29, 0.82);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(245, 158, 11, 0.38);
+        color: #FDE68A;
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+    }
+
+    .category-body {
+        padding: 18px 20px 22px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
         gap: 10px;
-        flex-wrap: wrap;
-        margin-top: 18px;
     }
 
-    .quick-select, .quick-input {
-        background: var(--bg-canvas);
+    .category-body h3 {
+        font-size: 1.15rem;
+        font-weight: 800;
         color: var(--text-primary);
-        border: 1px solid var(--border-strong);
-        border-radius: var(--radius-sm);
-        padding: 12px 15px;
-        font-family: inherit;
-        font-size: 0.95rem;
-        outline: none;
     }
 
-    .quick-select {
-        flex: 0 1 230px;
+    .category-body p {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        flex: 1;
     }
 
-    .quick-input {
-        flex: 1 1 260px;
-    }
-
-    .quick-select:focus, .quick-input:focus {
-        border-color: var(--brand-blue-light);
-    }
-
-    .supported-pills {
+    .mini-icons-row {
         display: flex;
         align-items: center;
         gap: 8px;
-        flex-wrap: wrap;
-        margin-top: 16px;
+        padding-top: 10px;
+        border-top: 1px solid var(--border-subtle);
     }
 
-    .supported-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        background: var(--bg-canvas);
-        border: 1px solid var(--border-subtle);
-        border-radius: 999px;
-        padding: 5px 12px;
-        font-size: 0.8rem;
-        color: var(--text-secondary);
-        transition: border-color 0.15s ease;
-    }
-
-    .supported-pill:hover {
-        border-color: var(--brand-blue-light);
-        color: var(--text-primary);
-    }
-
-    .supported-pill img {
-        width: 18px;
-        height: 18px;
-        border-radius: 4px;
-        object-fit: cover;
-    }
-
-    /* Services & Features Bento Grid */
-    .cards-grid-4 {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 18px;
-    }
-
-    .feature-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-lg);
-        padding: 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 12px;
-        transition: border-color 0.18s ease, transform 0.18s ease;
-    }
-
-    .feature-card:hover {
-        border-color: var(--border-strong);
-        transform: translateY(-2px);
-    }
-
-    .feature-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: 12px;
-        background: var(--brand-blue-soft);
-        border: 1px solid rgba(59, 130, 246, 0.28);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.25rem;
-        color: #93C5FD;
-    }
-
-    .feature-icon img {
-        width: 26px;
-        height: 26px;
-        object-fit: contain;
-    }
-
-    .feature-card h3 {
-        font-size: 1.08rem;
-        font-weight: 800;
-        color: var(--text-primary);
-    }
-
-    .feature-card p {
-        font-size: 0.91rem;
-        color: var(--text-muted);
-    }
-
-    .step-number {
-        font-family: 'Cairo', sans-serif;
-        font-size: 0.78rem;
-        font-weight: 800;
-        color: #93C5FD;
-        background: var(--brand-blue-soft);
-        border: 1px solid rgba(59, 130, 246, 0.25);
-        padding: 3px 10px;
-        border-radius: 999px;
-        align-self: flex-start;
-    }
-
-    /* Supported Platforms Strip */
-    .logos-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
-        gap: 12px;
-    }
-
-    .logo-tile {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        padding: 12px 14px;
-        font-size: 0.88rem;
-        font-weight: 700;
-        color: var(--text-secondary);
-    }
-
-    .logo-tile img {
+    .mini-icons-row img {
         width: 28px;
         height: 28px;
         border-radius: 7px;
         object-fit: cover;
+        border: 1px solid var(--border-strong);
+    }
+
+    /* Supported Brands Visual Showcase Grid */
+    .brands-showcase {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+        gap: 14px;
+        margin-top: 30px;
+    }
+
+    .brand-tile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        padding: 13px 15px;
+        transition: all 0.18s ease;
+    }
+
+    .brand-tile:hover {
+        background: var(--bg-elevated);
+        border-color: var(--border-strong);
+        transform: translateY(-2px);
+    }
+
+    .brand-tile img {
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        object-fit: cover;
+        border: 1px solid var(--border-strong);
         flex-shrink: 0;
     }
 
-    /* Final Official CTA */
-    .cta-banner {
-        margin-block: 56px;
-        background: linear-gradient(135deg, #102040, #0C162B);
-        border: 1px solid rgba(59, 130, 246, 0.32);
-        border-radius: 22px;
-        padding: clamp(28px, 4.5vw, 46px);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 24px;
-        flex-wrap: wrap;
+    .brand-tile-info strong {
+        display: block;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.93rem;
+        color: var(--text-primary);
     }
 
-    .cta-banner h2 {
-        font-size: clamp(1.4rem, 2.6vw, 1.95rem);
+    .brand-tile-info span {
+        font-size: 0.74rem;
+        color: var(--text-muted);
+    }
+
+    /* Interactive Mini-Games Visual Cards */
+    .rewards-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+        gap: 18px;
+    }
+
+    .reward-card {
+        background: linear-gradient(160deg, var(--bg-surface), #0B1222);
+        border: 1px solid var(--border-subtle);
+        border-radius: 18px;
+        padding: 24px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .reward-card:hover {
+        border-color: rgba(59, 130, 246, 0.45);
+        transform: translateY(-3px);
+    }
+
+    .reward-svg-box {
+        width: 60px;
+        height: 60px;
+        border-radius: 16px;
+        background: linear-gradient(135deg, rgba(29, 78, 216, 0.2), rgba(245, 158, 11, 0.14));
+        border: 1px solid rgba(148, 163, 184, 0.22);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .reward-svg-box img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+    }
+
+    .reward-card h3 {
+        font-size: 1.1rem;
+        font-weight: 800;
+    }
+
+    .reward-card p {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    /* 4 Steps */
+    .steps-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+        gap: 18px;
+    }
+
+    .step-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-subtle);
+        border-radius: 18px;
+        padding: 24px;
+        position: relative;
+    }
+
+    .step-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px 12px;
+        border-radius: 999px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 0.78rem;
+        font-weight: 800;
+        background: rgba(245, 158, 11, 0.15);
+        color: #FCD34D;
+        border: 1px solid rgba(245, 158, 11, 0.32);
+        margin-bottom: 14px;
+    }
+
+    .step-card h3 {
+        font-size: 1.08rem;
+        font-weight: 800;
         margin-bottom: 8px;
     }
 
-    .cta-banner p {
-        color: var(--text-secondary);
-        max-width: 580px;
+    .step-card p {
+        font-size: 0.9rem;
+        color: var(--text-muted);
+    }
+
+    /* Final Official Download Banner */
+    .download-banner {
+        margin-block: 60px;
+        background: linear-gradient(135deg, #101F3F 0%, #0B1326 65%, #1A1726 100%);
+        border: 1px solid rgba(245, 158, 11, 0.32);
+        border-radius: 24px;
+        padding: clamp(28px, 4.5vw, 48px);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 28px;
+        flex-wrap: wrap;
+        box-shadow: var(--shadow-card);
+    }
+
+    .download-banner-brand {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        max-width: 640px;
+    }
+
+    .download-banner-brand img.app-crest {
+        width: 74px;
+        height: 74px;
+        border-radius: 18px;
+        border: 2px solid rgba(245, 158, 11, 0.45);
+        flex-shrink: 0;
     }
 
     @media (max-width: 920px) {
@@ -370,253 +511,288 @@
         .trust-strip {
             grid-template-columns: 1fr;
         }
+        .download-banner-brand {
+            flex-direction: column;
+            align-items: flex-start;
+        }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- 1. Official Hero -->
+<!-- 1. Official Nishan Hero with Visual Artwork -->
 <section class="hero-section">
     <div class="site-container hero-grid">
         <div>
-            <span class="eyebrow-badge" data-ar="المنصة الرسمية لتطبيق نيشان • الإصدار المعتمد" data-en="Official Nishan Platform • Verified Release">المنصة الرسمية لتطبيق نيشان • الإصدار المعتمد</span>
+            <span class="gold-eyebrow" data-ar="★ المنصة الرسمية لتطبيق نيشان (Nishan)" data-en="★ Official Nishan Rewards Platform">★ المنصة الرسمية لتطبيق نيشان (Nishan)</span>
             <h1 class="hero-title">
-                <span data-ar="بوابتك الرسمية للمكافآت اليومية" data-en="Your Official Gateway to Daily Rewards">بوابتك الرسمية للمكافآت اليومية</span>
-                <span class="accent" data-ar="والبطاقات الرقمية الموثوقة" data-en="& Trusted Digital Cards">والبطاقات الرقمية الموثوقة</span>
+                <span data-ar="اجمع نقاطك يومياً واستبدلها" data-en="Earn Daily Points & Redeem">اجمع نقاطك يومياً واستبدلها</span>
+                <span class="gold-highlight" data-ar="بأقوى البطاقات وشحن الألعاب" data-en="Digital Cards & Game Top-Ups">بأقوى البطاقات وشحن الألعاب</span>
             </h1>
-            <p class="hero-lead" data-ar="اجمع النقاط مجاناً عبر المهام والألعاب التفاعلية اليومية داخل تطبيق نيشان، واستبدلها بباقات وبطاقات شحن رقمية بتسليم آلي فوري، مع أداة فحص موحّدة للتحقق من معرفات الحسابات قبل الشحن." data-en="Collect points through daily tasks and interactive mini-games in Nishan App, redeem digital gift cards with automated delivery, and verify player IDs across platforms in one unified center.">
-                اجمع النقاط مجاناً عبر المهام والألعاب التفاعلية اليومية داخل تطبيق نيشان، واستبدلها بباقات وبطاقات شحن رقمية بتسليم آلي فوري، مع أداة فحص موحّدة للتحقق من معرفات الحسابات قبل الشحن.
+            <p class="hero-lead" data-ar="تطبيق نيشان يمنحك تجربة عربية رسمية ومتكاملة لكسب النقاط عبر المهام والألعاب المصغّرة اليومية، واستبدالها ببطاقات الألعاب والمتاجر العالمية بتسليم آلي فوري وأمان تام." data-en="Nishan delivers an official, secure Arabic platform to collect points through daily activities and mini-games and redeem them for global digital gift cards with instant automated delivery.">
+                تطبيق نيشان يمنحك تجربة عربية رسمية ومتكاملة لكسب النقاط عبر المهام والألعاب المصغّرة اليومية، واستبدالها ببطاقات الألعاب والمتاجر العالمية بتسليم آلي فوري وأمان تام.
             </p>
 
             <div class="hero-ctas">
-                <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-primary btn-lg">
-                    <span data-ar="تحميل التطبيق من Google Play" data-en="Download on Google Play">تحميل التطبيق من Google Play</span>
+                <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-gplay">
+                    <img src="{% static 'dashboard/images/google.svg' %}" alt="Google Play">
+                    <span class="btn-gplay-text">
+                        <span class="btn-gplay-sub" data-ar="متوفر رسمياً على" data-en="GET IT ON">متوفر رسمياً على</span>
+                        <span class="btn-gplay-main">Google Play</span>
+                    </span>
                 </a>
-                <a href="/check/" class="btn-secondary btn-lg">
-                    <span data-ar="مركز فحص الحسابات الموحّد" data-en="Unified Account Checker">مركز فحص الحسابات الموحّد</span>
+                <a href="/about/" class="btn-outline-gold">
+                    <span data-ar="تعرّف على تطبيق نيشان" data-en="About Nishan App">تعرّف على تطبيق نيشان</span>
                 </a>
             </div>
 
             <div class="trust-strip">
-                <div class="trust-item">
-                    <strong data-ar="أمان وخصوصية تامة" data-en="Strict Privacy & Security">أمان وخصوصية تامة</strong>
-                    <span data-ar="لا نطلب كلمات المرور لأي حساب مطلقاً" data-en="Passwords are never requested">لا نطلب كلمات المرور لأي حساب مطلقاً</span>
+                <div class="trust-box">
+                    <strong data-ar="تسليم آلي فوري" data-en="Instant Delivery">تسليم آلي فوري</strong>
+                    <span data-ar="معالجة الطلبات على مدار الساعة" data-en="24/7 automated order fulfillment">معالجة الطلبات على مدار الساعة</span>
                 </div>
-                <div class="trust-item">
-                    <strong data-ar="تنفيذ آلي وموثّق" data-en="Automated Fulfillment">تنفيذ آلي وموثّق</strong>
-                    <span data-ar="معالجة الطلبات وتتبع حالتها لحظياً" data-en="Real-time order status tracking">معالجة الطلبات وتتبع حالتها لحظياً</span>
+                <div class="trust-box">
+                    <strong data-ar="أمان وخصوصية 100%" data-en="100% Account Safety">أمان وخصوصية 100%</strong>
+                    <span data-ar="لا نطلب كلمات المرور لأي حساب" data-en="Never asks for game passwords">لا نطلب كلمات المرور لأي حساب</span>
                 </div>
-                <div class="trust-item">
-                    <strong data-ar="واجهة فحص موحّدة" data-en="Unified ID Verification">واجهة فحص موحّدة</strong>
-                    <span data-ar="تحقق من بيانات الحساب قبل الشحن" data-en="Check account profiles before top-up">تحقق من بيانات الحساب قبل الشحن</span>
+                <div class="trust-box">
+                    <strong data-ar="مكافآت يومية مجانية" data-en="Free Daily Rewards">مكافآت يومية مجانية</strong>
+                    <span data-ar="ألعاب تفاعلية ومهام متجددة" data-en="Mini-games & daily check-ins">ألعاب تفاعلية ومهام متجددة</span>
                 </div>
             </div>
         </div>
 
-        <div class="showcase-card">
-            <div class="showcase-top">
-                <div class="showcase-brand">
-                    <img src="{% static 'dashboard/images/nishan_logo.png' %}" alt="Nishan App">
-                    <div>
-                        <div style="font-family:'Cairo',sans-serif; font-weight:800; font-size:1.05rem;" data-ar="تطبيق نيشان (Nishan)" data-en="Nishan Mobile App">تطبيق نيشان (Nishan)</div>
-                        <div style="font-size:0.78rem; color:var(--text-muted);">Android • Google Play</div>
-                    </div>
+        <div class="hero-visual-frame">
+            <img src="{% static 'dashboard/images/hero_illustration.png' %}" alt="منصة تطبيق نيشان" class="hero-visual-img">
+            <div class="visual-floating-bar">
+                <div class="visual-stat-pill">
+                    <strong data-ar="+160 خدمة" data-en="160+ Services">+160 خدمة</strong>
+                    <span data-ar="ألعاب وبطاقات رقمية" data-en="Games & gift cards">ألعاب وبطاقات رقمية</span>
                 </div>
-                <span class="status-live" data-ar="● الخدمة نشطة" data-en="● Service Online">● الخدمة نشطة</span>
-            </div>
-
-            <div class="showcase-list">
-                <div class="showcase-row">
-                    <div>
-                        <div class="showcase-row-title" data-ar="مهام ومكافآت يومية" data-en="Daily Tasks & Mini-Games">مهام ومكافآت يومية</div>
-                        <div class="showcase-row-sub" data-ar="عجلة الحظ، بطاقات الخدش، وتحديات يومية" data-en="Lucky wheel, scratch cards & daily check-in">عجلة الحظ، بطاقات الخدش، وتحديات يومية</div>
-                    </div>
-                    <span class="showcase-tag" data-ar="مجاني" data-en="Free">مجاني</span>
+                <div class="visual-stat-pill">
+                    <strong>24/7</strong>
+                    <span data-ar="تنفيذ آلي وحماية نقاط" data-en="Automated fulfillment">تنفيذ آلي وحماية نقاط</span>
                 </div>
-                <div class="showcase-row">
-                    <div>
-                        <div class="showcase-row-title" data-ar="متجر البطاقات والباقات الرقمية" data-en="Digital Cards & Top-Up Store">متجر البطاقات والباقات الرقمية</div>
-                        <div class="showcase-row-sub" data-ar="تغطية واسعة للألعاب والمنصات العالمية" data-en="Wide catalog of gaming & store cards">تغطية واسعة للألعاب والمنصات العالمية</div>
-                    </div>
-                    <span class="showcase-tag" data-ar="تسليم آلي" data-en="Automated">تسليم آلي</span>
-                </div>
-                <div class="showcase-row">
-                    <div>
-                        <div class="showcase-row-title" data-ar="مركز فحص المعرفات الموحّد" data-en="Unified Account ID Checker">مركز فحص المعرفات الموحّد</div>
-                        <div class="showcase-row-sub" data-ar="9 ألعاب ومنصات في شاشة رسمية واحدة" data-en="9 games & platforms in one official screen">9 ألعاب ومنصات في شاشة رسمية واحدة</div>
-                    </div>
-                    <a href="/check/" class="showcase-tag" data-ar="افحص الآن ←" data-en="Check Now →">افحص الآن ←</a>
-                </div>
-                <div class="showcase-row">
-                    <div>
-                        <div class="showcase-row-title" data-ar="تشفير وحماية الحسابات" data-en="Encrypted Account Security">تشفير وحماية الحسابات</div>
-                        <div class="showcase-row-sub" data-ar="تحقق بالبريد الإلكتروني واتصال HTTPS مشفّر" data-en="Email OTP verification & HTTPS TLS">تحقق بالبريد الإلكتروني واتصال HTTPS مشفّر</div>
-                    </div>
-                    <span class="showcase-tag">HTTPS</span>
+                <div class="visual-stat-pill">
+                    <strong>HTTPS</strong>
+                    <span data-ar="تشفير وحماية رسمية" data-en="Encrypted security">تشفير وحماية رسمية</span>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- 2. Integrated Quick Entry to the ONE Unified Checker -->
+<!-- 2. Illustrated Store Categories -->
 <section class="section-block">
     <div class="site-container">
-        <div class="quick-checker-box">
-            <div style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
-                <div>
-                    <h2 style="font-size:1.35rem; font-weight:800; margin-bottom:4px;" data-ar="فحص سريع لمعرّف الحساب (واجهة موحّدة)" data-en="Quick Unified Account Verification">فحص سريع لمعرّف الحساب (واجهة موحّدة)</h2>
-                    <p style="color:var(--text-muted); font-size:0.92rem;" data-ar="اختر اللعبة أو المنصة وأدخل المعرّف للانتقال مباشرة إلى تقرير الحساب في مركز الفحص الموحّد." data-en="Select a game or platform and enter the ID to view the live profile report in our unified verification center.">
-                        اختر اللعبة أو المنصة وأدخل المعرّف للانتقال مباشرة إلى تقرير الحساب في مركز الفحص الموحّد.
+        <div class="section-head">
+            <span class="eyebrow-badge" data-ar="أقسام متجر نيشان" data-en="Nishan Store Categories">أقسام متجر نيشان</span>
+            <h2 data-ar="كل ما تحتاجه من البطاقات والألعاب في تطبيق واحد" data-en="All Your Favorite Games & Digital Cards in One App">كل ما تحتاجه من البطاقات والألعاب في تطبيق واحد</h2>
+            <p data-ar="يضم متجر نيشان باقات شحن مباشرة وبطاقات هدايا رقمية لأشهر الألعاب والمنصات العالمية." data-en="Explore direct top-up packages and digital gift vouchers across top global entertainment categories.">
+                يضم متجر نيشان باقات شحن مباشرة وبطاقات هدايا رقمية لأشهر الألعاب والمنصات العالمية.
+            </p>
+        </div>
+
+        <div class="categories-grid">
+            <article class="category-card">
+                <div class="category-art-wrap">
+                    <span class="category-tag" data-ar="شحن مباشر" data-en="Direct Top-Up">شحن مباشر</span>
+                    <img src="{% static 'dashboard/images/cat_games.png' %}" alt="شحن الألعاب">
+                </div>
+                <div class="category-body">
+                    <h3 data-ar="شحن الألعاب العالمية" data-en="Global Mobile & PC Games">شحن الألعاب العالمية</h3>
+                    <p data-ar="باقات متنوعة لأشهر الألعاب التنافسية عبر معرّف اللاعب فقط وبسرعة تنفيذ فورية." data-en="Fast ID-based packages for leading competitive mobile and PC titles.">
+                        باقات متنوعة لأشهر الألعاب التنافسية عبر معرّف اللاعب فقط وبسرعة تنفيذ فورية.
                     </p>
+                    <div class="mini-icons-row">
+                        <img src="{% static 'dashboard/images/games/freefire.png' %}" alt="Free Fire">
+                        <img src="{% static 'dashboard/images/games/pubg.png' %}" alt="PUBG">
+                        <img src="{% static 'dashboard/images/games/roblox.png' %}" alt="Roblox">
+                        <img src="{% static 'dashboard/images/games/valorant.png' %}" alt="Valorant">
+                        <img src="{% static 'dashboard/images/games/minecraft.png' %}" alt="Minecraft">
+                    </div>
                 </div>
-                <a href="/check/" class="btn-secondary" data-ar="فتح مركز الفحص الكامل" data-en="Open Full Checker">فتح مركز الفحص الكامل</a>
-            </div>
+            </article>
 
-            <form action="/check/" method="get" class="quick-checker-form">
-                <select name="game" class="quick-select" aria-label="اختر الخدمة">
-                    {% for g in games %}
-                    <option value="{{ g.key }}">{{ g.name_ar }} ({{ g.name_en }})</option>
-                    {% endfor %}
-                </select>
-                <input type="text" name="id" class="quick-input" placeholder="أدخل معرّف اللاعب (UID) أو اسم المستخدم..." data-placeholder-ar="أدخل معرّف اللاعب (UID) أو اسم المستخدم..." data-placeholder-en="Enter Player UID or Username..." required>
-                <button type="submit" class="btn-primary" style="padding-inline:26px;">
-                    <span data-ar="استعلام الآن" data-en="Verify ID">استعلام الآن</span>
-                </button>
-            </form>
+            <article class="category-card">
+                <div class="category-art-wrap">
+                    <span class="category-tag" data-ar="أكواد رسمية" data-en="Official PINs">أكواد رسمية</span>
+                    <img src="{% static 'dashboard/images/cat_cards.png' %}" alt="بطاقات المتاجر">
+                </div>
+                <div class="category-body">
+                    <h3 data-ar="بطاقات المتاجر والمنصات" data-en="Store & Console Gift Cards">بطاقات المتاجر والمنصات</h3>
+                    <p data-ar="بطاقات رقمية رسمية لمتاجر التطبيقات ومنصات الألعاب المنزلية والحاسوب الشخصي." data-en="Instant digital gift codes for app stores, PC gaming platforms, and consoles.">
+                        بطاقات رقمية رسمية لمتاجر التطبيقات ومنصات الألعاب المنزلية والحاسوب الشخصي.
+                    </p>
+                    <div class="mini-icons-row">
+                        <img src="{% static 'dashboard/images/games/gplay.png' %}" alt="Google Play">
+                        <img src="{% static 'dashboard/images/games/itunes.png' %}" alt="App Store">
+                        <img src="{% static 'dashboard/images/games/steam.png' %}" alt="Steam">
+                        <img src="{% static 'dashboard/images/games/xbox.png' %}" alt="Xbox">
+                    </div>
+                </div>
+            </article>
 
-            <div class="supported-pills">
-                {% for g in games %}
-                <a href="/check/?game={{ g.key }}" class="supported-pill">
-                    {% if g.image %}<img src="{{ g.image }}" alt="{{ g.name_en }}">{% else %}<span>{{ g.icon }}</span>{% endif %}
-                    <span>{{ g.name_ar }}</span>
-                </a>
-                {% endfor %}
-            </div>
+            <article class="category-card">
+                <div class="category-art-wrap">
+                    <span class="category-tag" data-ar="ترفيه ومشاهدة" data-en="Entertainment">ترفيه ومشاهدة</span>
+                    <img src="{% static 'dashboard/images/cat_streaming.png' %}" alt="البث والترفيه">
+                </div>
+                <div class="category-body">
+                    <h3 data-ar="اشتراكات البث والترفيه" data-en="Streaming & Subscriptions">اشتراكات البث والترفيه</h3>
+                    <p data-ar="بطاقات واشتراكات منصات المشاهدة والأفلام والمسلسلات العالمية والعربية." data-en="Digital vouchers and subscriptions for leading regional and global streaming services.">
+                        بطاقات واشتراكات منصات المشاهدة والأفلام والمسلسلات العالمية والعربية.
+                    </p>
+                    <div class="mini-icons-row">
+                        <img src="{% static 'dashboard/images/games/netflix.png' %}" alt="Netflix">
+                        <img src="{% static 'dashboard/images/games/shahid.png' %}" alt="Shahid">
+                    </div>
+                </div>
+            </article>
+
+            <article class="category-card">
+                <div class="category-art-wrap">
+                    <span class="category-tag" data-ar="تواصل وبث" data-en="Social Apps">تواصل وبث</span>
+                    <img src="{% static 'dashboard/images/cat_social.png' %}" alt="تطبيقات التواصل">
+                </div>
+                <div class="category-body">
+                    <h3 data-ar="تطبيقات التواصل الاجتماعي" data-en="Social & Live Platforms">تطبيقات التواصل الاجتماعي</h3>
+                    <p data-ar="دعم باقات وعملات منصات التواصل والبث المباشر الأكثر شعبية." data-en="Packages and digital coins for popular social and live creator platforms.">
+                        دعم باقات وعملات منصات التواصل والبث المباشر الأكثر شعبية.
+                    </p>
+                    <div class="mini-icons-row">
+                        <img src="{% static 'dashboard/images/games/tiktok.png' %}" alt="TikTok">
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- Visual Wall of Popular Supported Platforms -->
+        <div class="brands-showcase">
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/freefire.png' %}" alt="Free Fire"><div class="brand-tile-info"><strong>فري فاير</strong><span>Free Fire</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/pubg.png' %}" alt="PUBG Mobile"><div class="brand-tile-info"><strong>ببجي موبايل</strong><span>PUBG Mobile</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/roblox.png' %}" alt="Roblox"><div class="brand-tile-info"><strong>روبلوكس</strong><span>Roblox</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/gplay.png' %}" alt="Google Play"><div class="brand-tile-info"><strong>جوجل بلاي</strong><span>Google Play</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/itunes.png' %}" alt="App Store"><div class="brand-tile-info"><strong>آب ستور</strong><span>App Store</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/steam.png' %}" alt="Steam"><div class="brand-tile-info"><strong>ستيم</strong><span>Steam</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/xbox.png' %}" alt="Xbox"><div class="brand-tile-info"><strong>إكس بوكس</strong><span>Xbox Live</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/minecraft.png' %}" alt="Minecraft"><div class="brand-tile-info"><strong>ماينكرافت</strong><span>Minecraft</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/valorant.png' %}" alt="Valorant"><div class="brand-tile-info"><strong>فالورانت</strong><span>Valorant</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/netflix.png' %}" alt="Netflix"><div class="brand-tile-info"><strong>نتفليكس</strong><span>Netflix</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/shahid.png' %}" alt="Shahid"><div class="brand-tile-info"><strong>شاهد VIP</strong><span>Shahid VIP</span></div></div>
+            <div class="brand-tile"><img src="{% static 'dashboard/images/games/tiktok.png' %}" alt="TikTok"><div class="brand-tile-info"><strong>تيك توك</strong><span>TikTok</span></div></div>
         </div>
     </div>
 </section>
 
-<!-- 3. How Nishan Works -->
+<!-- 3. Interactive Daily Mini-Games & Rewards -->
 <section class="section-block">
     <div class="site-container">
-        <div class="section-header">
-            <span class="eyebrow-badge" data-ar="آلية العمل" data-en="How It Works">آلية العمل</span>
-            <h2 data-ar="خطوات واضحة وتجربة استخدام رسمية" data-en="Simple, Transparent 4-Step Experience">خطوات واضحة وتجربة استخدام رسمية</h2>
-            <p data-ar="صُمم تطبيق نيشان ليوفر تجربة سلسة وآمنة بالكامل من لحظة التسجيل وحتى استلام البطاقة الرقمية." data-en="Nishan is engineered for a seamless, secure experience from registration to digital card redemption.">
-                صُمم تطبيق نيشان ليوفر تجربة سلسة وآمنة بالكامل من لحظة التسجيل وحتى استلام البطاقة الرقمية.
+        <div class="section-head">
+            <span class="eyebrow-badge" data-ar="نظام المكافآت التفاعلي" data-en="Interactive Rewards System">نظام المكافآت التفاعلي</span>
+            <h2 data-ar="اجمع نقاطك يومياً بطريقة ممتعة داخل التطبيق" data-en="Earn Points Daily Through Built-In Mini-Games">اجمع نقاطك يومياً بطريقة ممتعة داخل التطبيق</h2>
+            <p data-ar="صممنا أنشطة وتحديات خفيفة ومسلية داخل تطبيق نيشان تمنحك فرصاً متجددة يومياً لزيادة رصيد نقاطك." data-en="Enjoy engaging daily activities inside Nishan App that reward your participation with virtual points.">
+                صممنا أنشطة وتحديات خفيفة ومسلية داخل تطبيق نيشان تمنحك فرصاً متجددة يومياً لزيادة رصيد نقاطك.
             </p>
         </div>
 
-        <div class="cards-grid-4">
-            <div class="feature-card">
-                <span class="step-number" data-ar="الخطوة 01" data-en="Step 01">الخطوة 01</span>
-                <h3 data-ar="إنشاء الحساب الرسمي" data-en="Create Your Account">إنشاء الحساب الرسمي</h3>
-                <p data-ar="حمّل التطبيق من متجر Google Play وأنشئ حسابك مجاناً باستخدام البريد الإلكتروني أو تسجيل الدخول السريع عبر Google." data-en="Download Nishan from Google Play and sign up securely via email OTP or Google Sign-In.">
-                    حمّل التطبيق من متجر Google Play وأنشئ حسابك مجاناً باستخدام البريد الإلكتروني أو تسجيل الدخول السريع عبر Google.
+        <div class="rewards-grid">
+            <div class="reward-card">
+                <div class="reward-svg-box"><img src="{% static 'dashboard/images/lucky_wheel.svg' %}" alt="عجلة الحظ"></div>
+                <h3 data-ar="عجلة الحظ اليومية" data-en="Daily Lucky Wheel">عجلة الحظ اليومية</h3>
+                <p data-ar="أدر عجلة الحظ يومياً واكسب جوائز فورية من النقاط تضاف مباشرة إلى رصيد محفظتك في التطبيق." data-en="Spin the daily wheel for instant point bonuses credited directly to your in-app balance.">
+                    أدر عجلة الحظ يومياً واكسب جوائز فورية من النقاط تضاف مباشرة إلى رصيد محفظتك في التطبيق.
                 </p>
             </div>
-            <div class="feature-card">
-                <span class="step-number" data-ar="الخطوة 02" data-en="Step 02">الخطوة 02</span>
-                <h3 data-ar="جمع النقاط اليومية" data-en="Collect Daily Points">جمع النقاط اليومية</h3>
-                <p data-ar="شارك في تسجيل الدخول اليومي، الألعاب التفاعلية المصغّرة، والمهام الإعلانية الاختيارية لتنمية رصيد نقاطك." data-en="Complete daily check-ins, interactive mini-games, and optional rewarded activities to earn points.">
-                    شارك في تسجيل الدخول اليومي، الألعاب التفاعلية المصغّرة، والمهام الإعلانية الاختيارية لتنمية رصيد نقاطك.
+            <div class="reward-card">
+                <div class="reward-svg-box"><img src="{% static 'dashboard/images/scratch_card.svg' %}" alt="بطاقات الخدش"></div>
+                <h3 data-ar="بطاقات الخدش الذهبية" data-en="Golden Scratch Cards">بطاقات الخدش الذهبية</h3>
+                <p data-ar="امسح البطاقة الرقمية واكتشف مكافأتك المخفية يومياً بتجربة لمس سلسة وممتعة." data-en="Scratch digital cards daily to reveal surprise point rewards.">
+                    امسح البطاقة الرقمية واكتشف مكافأتك المخفية يومياً بتجربة لمس سلسة وممتعة.
                 </p>
             </div>
-            <div class="feature-card">
-                <span class="step-number" data-ar="الخطوة 03" data-en="Step 03">الخطوة 03</span>
-                <h3 data-ar="التحقق من المعرّف" data-en="Verify Recipient ID">التحقق من المعرّف</h3>
-                <p data-ar="استخدم مركز الفحص الموحّد للتأكد من تطابق معرّف اللاعب أو الحساب قبل تأكيد الطلب لضمان الدقة التامة." data-en="Use the unified account checker to confirm your player ID or username before placing an order.">
-                    استخدم مركز الفحص الموحّد للتأكد من تطابق معرّف اللاعب أو الحساب قبل تأكيد الطلب لضمان الدقة التامة.
+            <div class="reward-card">
+                <div class="reward-svg-box"><img src="{% static 'dashboard/images/tic_tac_toe.svg' %}" alt="تحدي إكس أو"></div>
+                <h3 data-ar="تحدي الذكاء (إكس أو)" data-en="Tic-Tac-Toe Challenge">تحدي الذكاء (إكس أو)</h3>
+                <p data-ar="نافس الذكاء الاصطناعي في جولات سريعة واكسب نقاطاً إضافية عند تحقيق الفوز." data-en="Outsmart the AI in quick rounds of Tic-Tac-Toe to earn extra points.">
+                    نافس الذكاء الاصطناعي في جولات سريعة واكسب نقاطاً إضافية عند تحقيق الفوز.
                 </p>
             </div>
-            <div class="feature-card">
-                <span class="step-number" data-ar="الخطوة 04" data-en="Step 04">الخطوة 04</span>
-                <h3 data-ar="استبدال النقاط والاستلام" data-en="Redeem & Track Live">استبدال النقاط والاستلام</h3>
-                <p data-ar="اختر الباقة المناسبة من المتجر وتابع حالة الطلب مباشرة من سجل المعاملات مع استرداد تلقائي للنقاط في حال تعذر التنفيذ." data-en="Select your digital package and track fulfillment live in your transaction history with automatic point protection.">
-                    اختر الباقة المناسبة من المتجر وتابع حالة الطلب مباشرة من سجل المعاملات مع استرداد تلقائي للنقاط في حال تعذر التنفيذ.
+            <div class="reward-card">
+                <div class="reward-svg-box"><img src="{% static 'dashboard/images/head_soccer.svg' %}" alt="تحدي كرة القدم"></div>
+                <h3 data-ar="تحدي كرة القدم والمهام" data-en="Head Soccer & Daily Tasks">تحدي كرة القدم والمهام</h3>
+                <p data-ar="سجّل الأهداف وأكمل مهام تسجيل الدخول اليومي المتتالية لمضاعفة مكافآتك." data-en="Score goals and maintain your daily login streak to maximize your point rewards.">
+                    سجّل الأهداف وأكمل مهام تسجيل الدخول اليومي المتتالية لمضاعفة مكافآتك.
                 </p>
             </div>
         </div>
     </div>
 </section>
 
-<!-- 4. Core Advantages & Supported Catalog -->
+<!-- 4. How Nishan Works -->
 <section class="section-block">
     <div class="site-container">
-        <div class="section-header">
-            <span class="eyebrow-badge" data-ar="مميزات المنصة" data-en="Platform Capabilities">مميزات المنصة</span>
-            <h2 data-ar="تغطية متكاملة للألعاب والبطاقات الرقمية" data-en="Comprehensive Digital Catalog & Rewards">تغطية متكاملة للألعاب والبطاقات الرقمية</h2>
-            <p data-ar="يدعم متجر نيشان مجموعة واسعة من أشهر المنصات العالمية وبطاقات المتاجر الرقمية والترفيه." data-en="Nishan supports leading global gaming platforms, store gift cards, and entertainment subscriptions.">
-                يدعم متجر نيشان مجموعة واسعة من أشهر المنصات العالمية وبطاقات المتاجر الرقمية والترفيه.
+        <div class="section-head">
+            <span class="eyebrow-badge" data-ar="خطوات الاستخدام" data-en="How It Works">خطوات الاستخدام</span>
+            <h2 data-ar="كيف تبدأ مع نيشان في 4 خطوات؟" data-en="Get Started with Nishan in 4 Easy Steps">كيف تبدأ مع نيشان في 4 خطوات؟</h2>
+            <p data-ar="إجراءات واضحة ومؤمّنة بالكامل من لحظة التسجيل وحتى استلام البطاقة الرقمية." data-en="A transparent, protected workflow from sign-up to instant digital delivery.">
+                إجراءات واضحة ومؤمّنة بالكامل من لحظة التسجيل وحتى استلام البطاقة الرقمية.
             </p>
         </div>
 
-        <div class="cards-grid-4" style="margin-bottom: 28px;">
-            <div class="feature-card">
-                <div class="feature-icon"><img src="{% static 'dashboard/images/lucky_wheel.svg' %}" alt="Rewards"></div>
-                <h3 data-ar="أنشطة ومكافآت تفاعلية" data-en="Interactive Daily Rewards">أنشطة ومكافآت تفاعلية</h3>
-                <p data-ar="عجلة الحظ اليومية، بطاقات الخدش، لعبة إكس أو، وتحدي كرة القدم بواجهة سلسة وعادلة." data-en="Daily lucky wheel, scratch cards, Tic-Tac-Toe, and Head Soccer mini-games built right into the app.">
-                    عجلة الحظ اليومية، بطاقات الخدش، لعبة إكس أو، وتحدي كرة القدم بواجهة سلسة وعادلة.
+        <div class="steps-grid">
+            <div class="step-card">
+                <span class="step-badge" data-ar="01 • التسجيل" data-en="01 • Sign Up">01 • التسجيل</span>
+                <h3 data-ar="حمّل التطبيق وأنشئ حسابك" data-en="Download & Register">حمّل التطبيق وأنشئ حسابك</h3>
+                <p data-ar="ثبّت تطبيق نيشان الرسمي من Google Play وسجّل دخولك خلال ثوانٍ عبر Google أو البريد الإلكتروني." data-en="Install Nishan from Google Play and sign in securely with Google or email verification.">
+                    ثبّت تطبيق نيشان الرسمي من Google Play وسجّل دخولك خلال ثوانٍ عبر Google أو البريد الإلكتروني.
                 </p>
             </div>
-            <div class="feature-card">
-                <div class="feature-icon">🛡</div>
-                <h3 data-ar="حماية الرصيد والمعاملات" data-en="Protected Transactions">حماية الرصيد والمعاملات</h3>
-                <p data-ar="سجل مالي شفاف يوثّق كل عملية إضافة أو استبدال للنقاط، مع نظام حماية يعيد النقاط تلقائياً إذا رُفض الطلب." data-en="Transparent ledger logging every point transaction, with automated point refunds if a provider order fails.">
-                    سجل مالي شفاف يوثّق كل عملية إضافة أو استبدال للنقاط، مع نظام حماية يعيد النقاط تلقائياً إذا رُفض الطلب.
+            <div class="step-card">
+                <span class="step-badge" data-ar="02 • جمع النقاط" data-en="02 • Earn Points">02 • جمع النقاط</span>
+                <h3 data-ar="أكمل الأنشطة اليومية" data-en="Complete Daily Activities">أكمل الأنشطة اليومية</h3>
+                <p data-ar="استمتع بالألعاب المصغّرة، تسجيل الدخول اليومي، والمهام الاختيارية لتنمية رصيد نقاطك." data-en="Play daily mini-games, claim check-in bonuses, and complete optional tasks.">
+                    استمتع بالألعاب المصغّرة، تسجيل الدخول اليومي، والمهام الاختيارية لتنمية رصيد نقاطك.
                 </p>
             </div>
-            <div class="feature-card">
-                <div class="feature-icon">⚡</div>
-                <h3 data-ar="ربط مباشر وتنفيذ سريع" data-en="Direct API Fulfillment">ربط مباشر وتنفيذ سريع</h3>
-                <p data-ar="معالجة آلية على مدار الساعة للبطاقات الرقمية وباقات الألعاب دون انتظار يدوي طويل." data-en="24/7 automated processing for supported digital cards and packages with instant receipt codes.">
-                    معالجة آلية على مدار الساعة للبطاقات الرقمية وباقات الألعاب دون انتظار يدوي طويل.
+            <div class="step-card">
+                <span class="step-badge" data-ar="03 • اختيار الباقة" data-en="03 • Choose Package">03 • اختيار الباقة</span>
+                <h3 data-ar="اختر بطاقتك من المتجر" data-en="Pick Your Digital Card">اختر بطاقتك من المتجر</h3>
+                <p data-ar="تصفح مئات الباقات والبطاقات المتاحة، ويمكنك التحقق من معرّف حسابك عبر صفحة فحص الحسابات في الموقع." data-en="Browse available packages and optionally verify your recipient ID via our dedicated Account Checker tab.">
+                    تصفح مئات الباقات والبطاقات المتاحة، ويمكنك التحقق من معرّف حسابك عبر صفحة فحص الحسابات في الموقع.
                 </p>
             </div>
-            <div class="feature-card">
-                <div class="feature-icon">💬</div>
-                <h3 data-ar="دعم فني متكامل" data-en="Dedicated Support">دعم فني متكامل</h3>
-                <p data-ar="نظام تذاكر دعم فني مباشر داخل التطبيق وعبر البريد الرسمي لمتابعة استفسارات المستخدمين." data-en="Built-in support ticketing system inside the app and official email assistance for all users.">
-                    نظام تذاكر دعم فني مباشر داخل التطبيق وعبر البريد الرسمي لمتابعة استفسارات المستخدمين.
+            <div class="step-card">
+                <span class="step-badge" data-ar="04 • الاستلام الفوري" data-en="04 • Instant Receipt">04 • الاستلام الفوري</span>
+                <h3 data-ar="استلم طلبك وتابعه لحظياً" data-en="Receive & Track Live">استلم طلبك وتابعه لحظياً</h3>
+                <p data-ar="يُنفذ الطلب آلياً ويصلك إيصال العملية داخل التطبيق مع نظام حماية يعيد النقاط تلقائياً إذا تعذر التنفيذ." data-en="Orders process automatically with in-app receipts and automatic point refund protection.">
+                    يُنفذ الطلب آلياً ويصلك إيصال العملية داخل التطبيق مع نظام حماية يعيد النقاط تلقائياً إذا تعذر التنفيذ.
                 </p>
             </div>
-        </div>
-
-        <div class="logos-grid">
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/freefire.png' %}" alt="Free Fire"><span>Free Fire</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/pubg.png' %}" alt="PUBG"><span>PUBG Mobile</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/roblox.png' %}" alt="Roblox"><span>Roblox</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/gplay.png' %}" alt="Google Play"><span>Google Play</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/itunes.png' %}" alt="App Store"><span>App Store</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/steam.png' %}" alt="Steam"><span>Steam</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/xbox.png' %}" alt="Xbox"><span>Xbox Live</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/minecraft.png' %}" alt="Minecraft"><span>Minecraft</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/valorant.png' %}" alt="Valorant"><span>Valorant</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/netflix.png' %}" alt="Netflix"><span>Netflix</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/shahid.png' %}" alt="Shahid"><span>Shahid VIP</span></div>
-            <div class="logo-tile"><img src="{% static 'dashboard/images/games/tiktok.png' %}" alt="TikTok"><span>TikTok</span></div>
         </div>
     </div>
 </section>
 
-<!-- 5. Final Official CTA -->
+<!-- 5. Final Official Download Banner -->
 <div class="site-container">
-    <section class="cta-banner">
-        <div>
-            <h2 data-ar="ابدأ استخدام تطبيق نيشان اليوم" data-en="Start Using Nishan App Today">ابدأ استخدام تطبيق نيشان اليوم</h2>
-            <p data-ar="حمّل النسخة الرسمية المعتمدة من متجر Google Play، أو تصفّح سياسة الخصوصية والشروط والأحكام لمعرفة المزيد عن معايير الأمان لدينا." data-en="Download the official release on Google Play, or review our Privacy Policy and Terms of Service to learn more about our security standards.">
-                حمّل النسخة الرسمية المعتمدة من متجر Google Play، أو تصفّح سياسة الخصوصية والشروط والأحكام لمعرفة المزيد عن معايير الأمان لدينا.
-            </p>
+    <section class="download-banner">
+        <div class="download-banner-brand">
+            <img src="{% static 'dashboard/images/nishan_logo.png' %}" alt="شعار نيشان" class="app-crest">
+            <div>
+                <h2 style="font-size:clamp(1.35rem, 2.5vw, 1.85rem); margin-bottom:6px;" data-ar="حمّل النسخة الرسمية لتطبيق نيشان الآن" data-en="Download the Official Nishan App Today">حمّل النسخة الرسمية لتطبيق نيشان الآن</h2>
+                <p style="color:var(--text-secondary); font-size:0.95rem;" data-ar="انضم إلى مستخدمي نيشان وابدأ بجمع نقاطك اليومية واستبدالها ببطاقاتك الرقمية المفضلة بكل سهولة وأمان." data-en="Join Nishan users today and start earning daily points toward your favorite digital cards securely.">
+                    انضم إلى مستخدمي نيشان وابدأ بجمع نقاطك اليومية واستبدالها ببطاقاتك الرقمية المفضلة بكل سهولة وأمان.
+                </p>
+            </div>
         </div>
-        <div style="display:flex; gap:12px; flex-wrap:wrap;">
-            <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-primary btn-lg">
-                <span data-ar="التحميل من Google Play" data-en="Get it on Google Play">التحميل من Google Play</span>
-            </a>
-            <a href="/about/" class="btn-secondary btn-lg">
-                <span data-ar="تعرّف على التطبيق" data-en="Learn More">تعرّف على التطبيق</span>
-            </a>
-        </div>
+
+        <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-gplay">
+            <img src="{% static 'dashboard/images/google.svg' %}" alt="Google Play">
+            <span class="btn-gplay-text">
+                <span class="btn-gplay-sub" data-ar="احصل عليه من" data-en="AVAILABLE ON">احصل عليه من</span>
+                <span class="btn-gplay-main">Google Play</span>
+            </span>
+        </a>
     </section>
 </div>
 {% endblock %}

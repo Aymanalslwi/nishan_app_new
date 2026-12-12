@@ -79,7 +79,7 @@ class FreeFireCheckService:
     }
 
     @classmethod
-    def lookup_player(cls, player_id: str, region: str = None, include_ai: bool = True) -> dict:
+    def lookup_player(cls, player_id: str, region: str = None, include_ai: bool = True, include_full: bool = True) -> dict:
         clean_id = re.sub(r'\D', '', str(player_id or ''))
         if not clean_id or len(clean_id) < 5 or len(clean_id) > 15:
             return {
@@ -91,7 +91,7 @@ class FreeFireCheckService:
         if reg_clean == "AUTO":
             reg_clean = ""
 
-        cache_key = f"ff_profile_v4_{clean_id}_{reg_clean or 'auto'}_{'ai' if include_ai else 'fast'}"
+        cache_key = f"ff_profile_v5_{clean_id}_{reg_clean or 'auto'}_{'full' if include_full else 'fast'}_{'ai' if include_ai else 'noai'}"
         try:
             cached = cache.get(cache_key)
             if cached:
@@ -134,8 +134,8 @@ class FreeFireCheckService:
         if results_by_cluster:
             winning_gw, best = cls._select_best_result(results_by_cluster, reg_clean, preferred_cluster)
             if best:
-                # Optionally enrich full combat stats & wishlist from /get_all on ONLY the winning cluster
-                if include_ai and winning_gw:
+                # Enrich full combat stats & wishlist from /get_all on ONLY the winning cluster
+                if include_full and winning_gw:
                     enriched = cls._fetch_gateway_full(clean_id, winning_gw)
                     if enriched and enriched.get("status") == "success":
                         best = enriched
@@ -222,7 +222,7 @@ class FreeFireCheckService:
         try:
             url = f"https://wzapi.vercel.app/get_all?uid={clean_id}&region={gw}"
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=9.0) as response:
+            with urllib.request.urlopen(req, timeout=22.0) as response:
                 if response.status == 200:
                     raw = json.loads(response.read().decode('utf-8', errors='ignore'))
                     data = raw.get('data') or raw
