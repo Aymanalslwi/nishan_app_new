@@ -225,7 +225,7 @@ class MultiGameCheckService:
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرّف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v3_{game_key}_{query.lower()}_{reg_clean}"
+        cache_key = f"multi_lookup_v5_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
@@ -513,7 +513,199 @@ class MultiGameCheckService:
             "stats": stats,
         }
 
-    # 3. TikTok — Maximum Public Profile Details (HD Avatar, Country, Subscribers/Followers, Likes, Following, Videos, Created Date, Bio)
+    # 3. TikTok — Blazing-Fast Parallel Extractor (Country via Video locationCreated + Full Profile + HD Avatar)
+    _UA_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
+
+    @classmethod
+    def _tiktok_fetch_profile_ios(cls, username: str) -> dict:
+        try:
+            hdr = {
+                "User-Agent": cls._UA_IOS,
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Accept-Language": "en-US,en;q=0.9",
+            }
+            r = requests.get(f"https://www.tiktok.com/@{username}", headers=hdr, timeout=(3.5, 6.5))
+            if r.status_code != 200 or "__UNIVERSAL_DATA_FOR_REHYDRATION__" not in r.text:
+                return {}
+            m = re.search(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', r.text)
+            if not m:
+                return {}
+            d = json.loads(m.group(1))
+            ui = (d.get("__DEFAULT_SCOPE__", {}).get("webapp.user-detail") or {}).get("userInfo") or {}
+            u = ui.get("user") or {}
+            st = ui.get("stats") or {}
+            if not (u.get("uniqueId") or u.get("nickname")):
+                return {}
+            # Guard against 32-bit signed int overflow in heartCount for >2.14B likes
+            hc = st.get("heartCount")
+            h_alt = st.get("heart")
+            likes = h_alt if (isinstance(h_alt, int) and h_alt >= 0 and (not isinstance(hc, int) or hc < 0)) else hc
+            if isinstance(likes, int) and likes < 0:
+                likes = likes & 0xFFFFFFFF
+            return {
+                "found": True,
+                "nickname": u.get("nickname") or "",
+                "username": u.get("uniqueId") or "",
+                "id": str(u.get("id") or ""),
+                "avatar": u.get("avatarLarger") or u.get("avatarMedium") or u.get("avatarThumb") or "",
+                "language": u.get("language") or "",
+                "verified": bool(u.get("verified")),
+                "bio": (u.get("signature") or "").strip(),
+                "bio_link": (u.get("bioLink") or {}).get("link") or "",
+                "create_time": u.get("createTime"),
+                "followers": st.get("followerCount"),
+                "following": st.get("followingCount"),
+                "likes": likes,
+                "videos": st.get("videoCount"),
+                "friends": st.get("friendCount"),
+            }
+        except Exception:
+            return {}
+
+    @classmethod
+    def _tiktok_fetch_embed_and_country(cls, username: str) -> dict:
+        sess = requests.Session()
+        out = {}
+        try:
+            r_emb = sess.get(
+                f"https://www.tiktok.com/embed/@{username}",
+                headers={"User-Agent": cls._UA_IOS, "Referer": "https://www.tiktok.com/"},
+                timeout=(3.5, 5.5),
+            )
+            m = re.search(r'<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([^<]+)</script>', r_emb.text) if r_emb.status_code == 200 else None
+            if not m:
+                return out
+            data = json.loads(m.group(1))
+            page = (data.get("source") or {}).get("data", {}).get(f"/embed/@{username}") or {}
+            ui = page.get("userInfo") or {}
+            if ui.get("uniqueId") or ui.get("nickname"):
+                hc = ui.get("heartCount")
+                if isinstance(hc, int) and hc < 0:
+                    hc = None  # Avoid 32-bit signed overflow when better source exists
+                out.update({
+                    "found": True,
+                    "nickname": ui.get("nickname") or "",
+                    "username": ui.get("uniqueId") or "",
+                    "id": str(ui.get("id") or ""),
+                    "avatar_thumb": ui.get("avatarThumbUrl") or "",
+                    "verified": bool(ui.get("verified")),
+                    "bio": (ui.get("signature") or "").strip(),
+                    "followers": ui.get("followerCount"),
+                    "following": ui.get("followingCount"),
+                    "likes": hc,
+                    "private": bool(ui.get("privateAccount")),
+                })
+
+            # Check up to 2 recent videos in parallel (Trisulfide locationCreated) with short timeout
+            vid_ids = [v.get("id") for v in (page.get("videoList") or [])[:2] if v.get("id")]
+            if vid_ids:
+                vid_hdr = {
+                    "User-Agent": cls._UA_IOS,
+                    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                    "Accept-Language": "en-US,en;q=0.9",
+                }
+                def _get_vid_loc(vid: str) -> str:
+                    try:
+                        rv = requests.get(
+                            f"https://www.tiktok.com/@{username}/video/{vid}",
+                            headers=vid_hdr,
+                            timeout=(3.5, 5.5),
+                        )
+                        if rv.status_code == 200:
+                            cm = re.search(r'"locationCreated"\s*:\s*"([A-Z]{2})"', rv.text)
+                            if cm:
+                                return cm.group(1)
+                    except Exception:
+                        pass
+                    return ""
+
+                vx = concurrent.futures.ThreadPoolExecutor(max_workers=len(vid_ids))
+                try:
+                    vfuts = [vx.submit(_get_vid_loc, vid) for vid in vid_ids]
+                    concurrent.futures.wait(vfuts, timeout=6.0)
+                    for vf in vfuts:
+                        if vf.done():
+                            try:
+                                code = vf.result()
+                                if code:
+                                    out["country_code"] = code
+                                    break
+                            except Exception:
+                                pass
+                finally:
+                    vx.shutdown(wait=False, cancel_futures=True)
+        except Exception:
+            pass
+        return out
+
+    @classmethod
+    def _tiktok_fetch_countik(cls, username: str) -> dict:
+        try:
+            r = requests.get(
+                f"https://countik.com/api/exist/{quote(username)}",
+                headers={"User-Agent": cls._UA_IOS, "Origin": "https://countik.com", "Referer": "https://countik.com/"},
+                timeout=(3.5, 5.5),
+            )
+            if r.status_code != 200:
+                return {}
+            d = r.json()
+            if d.get("status") != "success":
+                return {}
+            return {
+                "found": True,
+                "nickname": d.get("nickname") or "",
+                "username": d.get("uniqueId") or "",
+                "id": str(d.get("id") or ""),
+                "language": d.get("language") or "",
+                "verified": bool(d.get("verified")),
+                "bio": (d.get("signature") or "").strip(),
+                "followers": d.get("followerCount"),
+                "following": d.get("followingCount"),
+                "likes": d.get("heartCount"),
+                "videos": d.get("videoCount"),
+                "avatar_thumb": d.get("avatarThumb") or "",
+            }
+        except Exception:
+            return {}
+
+    @classmethod
+    def _tiktok_fetch_bot_card(cls, username: str) -> dict:
+        out = {}
+        try:
+            r = requests.get(f"https://www.tiktok.com/@{username}", headers={"User-Agent": "TelegramBot (like TwitterBot)"}, timeout=(3.5, 6.0))
+            if r.status_code != 200 or len(r.text) < 500:
+                return out
+            txt = r.text
+            img_m = re.search(r'property="og:image"\s+content="([^"]+)"', txt)
+            title_m = re.search(r'property="og:title"\s+content="([^"]+)"', txt)
+            desc_m = re.search(r'property="og:description"\s+content="([^"]+)"', txt)
+            uid_m = re.search(r'user/profile/(\d+)', txt)
+            if img_m and "tiktok-logo" not in img_m.group(1):
+                out["found"] = True
+                out["avatar"] = html.unescape(img_m.group(1))
+            if title_m:
+                raw_t = html.unescape(title_m.group(1)).replace(" on TikTok", "").strip()
+                if raw_t and raw_t.lower() != "tiktok":
+                    out["found"] = True
+                    out["nickname"] = raw_t
+            if uid_m:
+                out["id"] = uid_m.group(1)
+            if desc_m:
+                desc = html.unescape(desc_m.group(1))
+                st_m = re.search(r'([\d.,]+[kKmMbB]?)\s+Followers,\s*([\d.,]+[kKmMbB]?)\s+Following,\s*([\d.,]+[kKmMbB]?)\s+Likes', desc, re.I)
+                if st_m:
+                    out["found"] = True
+                    out["followers_compact"] = st_m.group(1)
+                    out["following_compact"] = st_m.group(2)
+                    out["likes_compact"] = st_m.group(3)
+                if " - " in desc:
+                    tail = desc.split(" - ", 1)[1].strip()
+                    if not tail.startswith("Watch awesome short videos"):
+                        out["bio"] = tail
+        except Exception:
+            pass
+        return out
+
     @classmethod
     def _lookup_tiktok(cls, query: str) -> dict:
         username = query.strip().lstrip("@").split("?")[0].strip("/")
@@ -523,157 +715,88 @@ class MultiGameCheckService:
             return {"status": "error", "message": "اسم مستخدم تيك توك غير صالح (أحرف إنجليزية وأرقام ونقطة أو _ فقط)."}
 
         profile_url = f"https://www.tiktok.com/@{username}"
-        avatar = ""
-        nickname = username
-        numeric_id = ""
-        country_code = ""
-        language_code = ""
-        verified = False
-        bio = ""
-        bio_link = ""
-        followers_str = ""
-        following_str = ""
-        likes_str = ""
-        videos_str = ""
-        friends_str = ""
-        created_date = ""
-        account_age = ""
-        cdn_region_hint = ""
 
-        # Step 1: Try full SSR hydration JSON (succeeds fast on cloud servers like Render Frankfurt)
+        # Launch 3 focused concurrent workers with strict non-blocking 9.5s deadline
+        p_ios, p_emb, p_cnt, p_bot = {}, {}, {}, {}
+        ex = concurrent.futures.ThreadPoolExecutor(max_workers=3)
         try:
-            ssr_hdr = {
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-                "Accept-Language": "en-US,en;q=0.9",
-            }
-            rs = requests.get(profile_url, headers=ssr_hdr, timeout=6.5)
-            if rs.status_code == 200 and "__UNIVERSAL_DATA_FOR_REHYDRATION__" in rs.text:
-                m = re.search(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', rs.text)
-                if m:
-                    d = json.loads(m.group(1))
-                    ui = (d.get("__DEFAULT_SCOPE__", {}).get("webapp.user-detail") or {}).get("userInfo") or {}
-                    u = ui.get("user") or {}
-                    st = ui.get("stats") or {}
-                    if u.get("uniqueId") or u.get("nickname"):
-                        nickname = u.get("nickname") or nickname
-                        username = u.get("uniqueId") or username
-                        numeric_id = str(u.get("id") or "")
-                        avatar = u.get("avatarLarger") or u.get("avatarMedium") or u.get("avatarThumb") or ""
-                        country_code = u.get("region") or ""
-                        language_code = u.get("language") or ""
-                        verified = bool(u.get("verified"))
-                        bio = (u.get("signature") or "").strip()
-                        bio_link = (u.get("bioLink") or {}).get("link") or ""
-                        if st.get("followerCount") is not None:
-                            followers_str = cls._format_compact_num(st.get("followerCount"))
-                        if st.get("followingCount") is not None:
-                            following_str = cls._format_compact_num(st.get("followingCount"))
-                        if st.get("heartCount") is not None or st.get("heart") is not None:
-                            likes_str = cls._format_compact_num(st.get("heartCount") if st.get("heartCount") is not None else st.get("heart"))
-                        if st.get("videoCount") is not None:
-                            videos_str = cls._format_compact_num(st.get("videoCount"))
-                        if st.get("friendCount") is not None:
-                            friends_str = cls._format_compact_num(st.get("friendCount"))
-                        if u.get("createTime"):
-                            created_date, account_age = cls._format_age_from_ts(u["createTime"])
-        except Exception:
-            pass
-
-        # Step 2: Enrich / Fallback via fast TelegramBot OpenGraph Card + Official oEmbed (works everywhere in <2s!)
-        if not followers_str or not avatar:
-            def _fetch_bot_card():
-                try:
-                    return requests.get(profile_url, headers={"User-Agent": "TelegramBot (like TwitterBot)"}, timeout=8)
-                except Exception:
-                    return None
-
-            def _fetch_oembed():
-                try:
-                    return requests.get("https://www.tiktok.com/oembed", params={"url": profile_url}, headers=cls._HEADERS, timeout=8)
-                except Exception:
-                    return None
-
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as ex:
-                f_bot = ex.submit(_fetch_bot_card)
-                f_oem = ex.submit(_fetch_oembed)
-                r_bot = f_bot.result()
-                r_oem = f_oem.result()
-
-            found_any = False
-            if r_oem and r_oem.status_code == 200:
-                found_any = True
-                oem = r_oem.json()
-                if oem.get("author_name") and nickname == username:
-                    nickname = oem["author_name"]
-                if not bio and oem.get("title"):
-                    bio = oem["title"].strip()
-
-            if r_bot and r_bot.status_code == 200 and len(r_bot.text) > 500:
-                txt = r_bot.text
-                img_m = re.search(r'property="og:image"\s+content="([^"]+)"', txt)
-                title_m = re.search(r'property="og:title"\s+content="([^"]+)"', txt)
-                desc_m = re.search(r'property="og:description"\s+content="([^"]+)"', txt)
-                uid_m = re.search(r'user/profile/(\d+)', txt)
-
-                if img_m and "tiktok-logo" not in img_m.group(1):
-                    found_any = True
-                    if not avatar:
-                        avatar = html.unescape(img_m.group(1))
-                    idc_m = re.search(r'[?&]idc=([a-z0-9_-]+)', avatar, re.I)
-                    if idc_m:
-                        idc = idc_m.group(1).lower()
-                        if any(k in idc for k in ("maliva", "eu", "no1a")):
-                            cdn_region_hint = "أوروبا والشرق الأوسط (EMEA)"
-                        elif any(k in idc for k in ("alisg", "my", "sg")):
-                            cdn_region_hint = "الشرق الأوسط وآسيا (MENA / APAC)"
-                        elif "useast" in idc or "us" in idc:
-                            cdn_region_hint = "أمريكا الشمالية (US)"
-
-                if title_m:
-                    raw_t = html.unescape(title_m.group(1)).replace(" on TikTok", "").strip()
-                    if raw_t and raw_t.lower() != "tiktok":
-                        found_any = True
-                        if nickname == username:
-                            nickname = raw_t
-
-                if uid_m and not numeric_id:
-                    numeric_id = uid_m.group(1)
-                    # Decode creation timestamp from 64-bit TikTok Snowflake IDs
+            f_ios = ex.submit(cls._tiktok_fetch_profile_ios, username)
+            f_emb = ex.submit(cls._tiktok_fetch_embed_and_country, username)
+            f_cnt = ex.submit(cls._tiktok_fetch_countik, username)
+            concurrent.futures.wait([f_ios, f_emb, f_cnt], timeout=9.5)
+            for fut, target_name in ((f_ios, "ios"), (f_emb, "emb"), (f_cnt, "cnt")):
+                if fut.done():
                     try:
-                        uid_int = int(numeric_id)
-                        if uid_int > 6_400_000_000_000_000_000:
-                            ts_est = uid_int >> 32
-                            if 1451606400 <= ts_est <= 1900000000 and not created_date:
-                                created_date, account_age = cls._format_age_from_ts(ts_est)
+                        val = fut.result() or {}
+                        if target_name == "ios":
+                            p_ios = val
+                        elif target_name == "emb":
+                            p_emb = val
+                        else:
+                            p_cnt = val
                     except Exception:
                         pass
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
 
-                if desc_m:
-                    desc = html.unescape(desc_m.group(1))
-                    # Format: "@user 163.0m Followers, 82 Following, 2706.1m Likes - Watch awesome short videos..."
-                    st_m = re.search(r'([\d.,]+[kKmMbB]?)\s+Followers,\s*([\d.,]+[kKmMbB]?)\s+Following,\s*([\d.,]+[kKmMbB]?)\s+Likes', desc, re.I)
-                    if st_m:
-                        found_any = True
-                        if not followers_str:
-                            followers_str = cls._format_compact_num(st_m.group(1))
-                        if not following_str:
-                            following_str = cls._format_compact_num(st_m.group(2))
-                        if not likes_str:
-                            likes_str = cls._format_compact_num(st_m.group(3))
-                    if " - " in desc and not bio:
-                        tail_bio = desc.split(" - ", 1)[1].strip()
-                        if not tail_bio.startswith("Watch awesome short videos"):
-                            bio = tail_bio
+        # Lightweight bot card fallback only when HD avatar or profile data is missing
+        if not any(src.get("found") for src in (p_ios, p_emb, p_cnt)) or not p_ios.get("avatar"):
+            p_bot = cls._tiktok_fetch_bot_card(username)
 
-            if not found_any and not followers_str and nickname == username:
-                return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك عام باسم '@{username}'."}
+        if not any(src.get("found") for src in (p_ios, p_emb, p_cnt, p_bot)):
+            return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك عام باسم '@{username}'."}
 
-        country_display = cls._format_country(country_code) if country_code else (cdn_region_hint or "عالمي (Global)")
+        # Merge best non-empty values across sources (exact ints > compact bot counts, HD avatar > thumb)
+        username_canon = p_ios.get("username") or p_cnt.get("username") or p_emb.get("username") or username
+        nickname = p_ios.get("nickname") or p_emb.get("nickname") or p_cnt.get("nickname") or p_bot.get("nickname") or username_canon
+        numeric_id = p_ios.get("id") or p_cnt.get("id") or p_emb.get("id") or p_bot.get("id") or ""
+        avatar = p_ios.get("avatar") or p_bot.get("avatar") or p_emb.get("avatar_thumb") or p_cnt.get("avatar_thumb") or ""
+        verified = bool(p_ios.get("verified") or p_emb.get("verified") or p_cnt.get("verified"))
+        language_code = p_ios.get("language") or p_cnt.get("language") or ""
+        bio = p_ios.get("bio") or p_emb.get("bio") or p_cnt.get("bio") or p_bot.get("bio") or ""
+        bio_link = p_ios.get("bio_link") or ""
+        country_code = p_emb.get("country_code") or ""
+
+        def _pick_metric(key: str, bot_key: str = ""):
+            for src in (p_cnt, p_ios, p_emb):
+                val = src.get(key)
+                if isinstance(val, int) and val >= 0:
+                    return cls._format_compact_num(val)
+            if bot_key and p_bot.get(bot_key):
+                return cls._format_compact_num(p_bot[bot_key])
+            return ""
+
+        followers_str = _pick_metric("followers", "followers_compact")
+        likes_str = _pick_metric("likes", "likes_compact")
+        following_str = _pick_metric("following", "following_compact")
+        videos_str = _pick_metric("videos")
+        friends_str = _pick_metric("friends")
+
+        created_date, account_age = ("", "")
+        if p_ios.get("create_time"):
+            created_date, account_age = cls._format_age_from_ts(p_ios["create_time"])
+        elif numeric_id:
+            try:
+                uid_int = int(numeric_id)
+                if uid_int > 6_400_000_000_000_000_000:
+                    ts_est = uid_int >> 32
+                    if 1451606400 <= ts_est <= 1900000000:
+                        created_date, account_age = cls._format_age_from_ts(ts_est)
+            except Exception:
+                pass
+
+        # Never display fake "Global / عالمي": show exact verified country or state explicitly why unavailable
+        if country_code:
+            country_display = cls._format_country(country_code)
+        elif p_emb.get("private"):
+            country_display = "غير متاحة (الحساب خاص)"
+        else:
+            country_display = "غير متاحة (لا توجد فيديوهات عامة متاحة)"
 
         stats = [
-            {"label": "اسم المستخدم", "value": f"@{username}"},
+            {"label": "اسم المستخدم", "value": f"@{username_canon}"},
             {"label": "الاسم المعروض", "value": nickname},
+            {"label": "الدولة (حسب آخر نشاط نشر)", "value": country_display},
         ]
         if followers_str:
             stats.append({"label": "المشتركون / المتابعون", "value": followers_str})
@@ -685,7 +808,6 @@ class MultiGameCheckService:
             stats.append({"label": "عدد الفيديوهات", "value": videos_str})
         if friends_str:
             stats.append({"label": "الأصدقاء", "value": friends_str})
-        stats.append({"label": "الدولة / النطاق الإقليمي", "value": country_display})
         if language_code:
             stats.append({"label": "لغة الحساب", "value": language_code.upper()})
         if numeric_id:
@@ -701,9 +823,9 @@ class MultiGameCheckService:
             "game": "tiktok",
             "game_name": "تيك توك (TikTok)",
             "nickname": nickname,
-            "account_id": f"@{username}",
+            "account_id": f"@{username_canon}",
             "avatar": avatar or "/static/dashboard/images/games/tiktok.png",
-            "region": country_display,
+            "region": cls._format_country(country_code) if country_code else "",
             "bio": bio,
             "verified": verified,
             "profile_url": profile_url,
