@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block title %}مركز فحص الحسابات الموحّد — منصة نيشان الرسمية{% endblock %}
-{% block meta_description %}واجهة فحص موحدة وشاملة للتحقق من حسابات فري فاير (السكنات، الأمنيات، الإحصائيات)، ببجي، تيك توك، روبلوكس، قينشن إمباكت، ماينكرافت، ستيم، إكس بوكس والمزيد عبر منصة نيشان.{% endblock %}
+{% block meta_description %}واجهة فحص موحدة وشاملة لاستعراض الملفات الشخصية الكاملة لحسابات فري فاير، تيك توك، روبلوكس، كلاش أوف كلانس، قينشن إمباكت، ماينكرافت، وستيم عبر منصة نيشان.{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -787,7 +787,7 @@
     <div class="site-container">
         <div class="filter-bar">
             <div class="filter-tabs" id="category-tabs">
-                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات (10)" data-en="All Services (10)">جميع الخدمات (10)</button>
+                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات ({{ games|length }})" data-en="All Services ({{ games|length }})">جميع الخدمات ({{ games|length }})</button>
                 <button type="button" class="filter-tab" data-cat="games" data-ar="الألعاب" data-en="Games">الألعاب</button>
                 <button type="button" class="filter-tab" data-cat="platforms" data-ar="منصات الألعاب" data-en="Gaming Platforms">منصات الألعاب</button>
                 <button type="button" class="filter-tab" data-cat="social" data-ar="التواصل الاجتماعي" data-en="Social Apps">التواصل الاجتماعي</button>

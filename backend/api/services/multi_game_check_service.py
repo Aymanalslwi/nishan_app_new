@@ -49,23 +49,12 @@ class MultiGameCheckService:
             "has_region": True,
         },
         {
-            "key": "pubg",
-            "name_ar": "ببجي",
-            "name_en": "PUBG",
-            "category": "games",
-            "input_label": "آيدي ببجي موبايل (UID) أو اسم حساب PUBG (PC/Console)",
-            "placeholder": "مثال: 5130737717 أو shroud",
-            "badge": "الاسم + الرتبة + الإحصائيات",
-            "icon": "🪖",
-            "image": "/static/dashboard/images/games/pubg.png",
-        },
-        {
             "key": "tiktok",
             "name_ar": "تيك توك",
             "name_en": "TikTok",
             "category": "social",
             "input_label": "اسم المستخدم (@username)",
-            "placeholder": "مثال: khaby.lame",
+            "placeholder": "مثال: banderitax",
             "badge": "الصورة + المشتركين + الدولة",
             "icon": "🎵",
             "image": "/static/dashboard/images/games/tiktok.png",
@@ -80,6 +69,17 @@ class MultiGameCheckService:
             "badge": "السكن 3D + المتابعين + المجموعات",
             "icon": "🧱",
             "image": "/static/dashboard/images/games/roblox.png",
+        },
+        {
+            "key": "clash_of_clans",
+            "name_ar": "كلاش أوف كلانس",
+            "name_en": "Clash of Clans",
+            "category": "games",
+            "input_label": "وسم القرية (Player Tag مثل #2PP)",
+            "placeholder": "مثال: #2PP",
+            "badge": "التاون هول + الملوك + القبيلة",
+            "icon": "🛡️",
+            "image": "",
         },
         {
             "key": "genshin",
@@ -114,39 +114,6 @@ class MultiGameCheckService:
             "icon": "🎮",
             "image": "/static/dashboard/images/games/steam.png",
         },
-        {
-            "key": "xbox",
-            "name_ar": "إكس بوكس",
-            "name_en": "Xbox Live",
-            "category": "platforms",
-            "input_label": "اسم اللاعب (Gamertag)",
-            "placeholder": "مثال: Major Nelson",
-            "badge": "الصورة + النقاط + الفئة",
-            "icon": "🟢",
-            "image": "/static/dashboard/images/games/xbox.png",
-        },
-        {
-            "key": "clash_of_clans",
-            "name_ar": "كلاش أوف كلانس",
-            "name_en": "Clash of Clans",
-            "category": "games",
-            "input_label": "وسم اللاعب (Player Tag يبدأ بـ #)",
-            "placeholder": "مثال: #2PP",
-            "badge": "القرية + الملوك + الكلان",
-            "icon": "🛡️",
-            "image": "",
-        },
-        {
-            "key": "brawl_stars",
-            "name_ar": "براول ستارز",
-            "name_en": "Brawl Stars",
-            "category": "games",
-            "input_label": "وسم اللاعب (Player Tag يبدأ بـ #)",
-            "placeholder": "مثال: #2PP",
-            "badge": "الكؤوس + الانتصارات + الأبطال",
-            "icon": "⭐",
-            "image": "",
-        },
     ]
 
     _HEADERS = {
@@ -174,8 +141,11 @@ class MultiGameCheckService:
             days = max(0, (datetime.now(timezone.utc) - dt).days)
             yrs, rem = divmod(days, 365)
             mos = rem // 30
+            if mos >= 12:
+                yrs += 1
+                mos = 0
             if yrs > 0:
-                age_str = f"{yrs} سنة و {mos} شهر"
+                age_str = f"{yrs} سنة" + (f" و {mos} شهر" if mos > 0 else "")
             elif mos > 0:
                 age_str = f"{mos} شهر"
             else:
@@ -225,22 +195,19 @@ class MultiGameCheckService:
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرّف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v6_{game_key}_{query.lower()}_{reg_clean}"
+        cache_key = f"multi_lookup_v7_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
 
         handlers = {
             "free_fire": lambda q: cls._lookup_free_fire(q, region=reg_clean),
-            "pubg": cls._lookup_pubg,
             "tiktok": cls._lookup_tiktok,
             "roblox": cls._lookup_roblox,
+            "clash_of_clans": cls._lookup_clash_of_clans,
             "genshin": cls._lookup_genshin,
             "minecraft": cls._lookup_minecraft,
             "steam": cls._lookup_steam,
-            "xbox": cls._lookup_xbox,
-            "clash_of_clans": cls._lookup_clash_of_clans,
-            "brawl_stars": cls._lookup_brawl_stars,
         }
 
         handler = handlers.get(game_key)
@@ -364,267 +331,7 @@ class MultiGameCheckService:
             },
         }
 
-    # 2. PUBG — Mobile (via Midasbuy/UID checker env config) + PC/Console (Free Krafton API / OP.GG full combat stats & clan)
-    @classmethod
-    def _lookup_pubg_mobile(cls, uid: str) -> dict:
-        if not (8 <= len(uid) <= 11 and uid[0] in ("5", "6")):
-            return {
-                "status": "error",
-                "message": "معرّف ببجي موبايل غير صالح. يبدأ آيدي ببجي موبايل عادةً بالرقم 5 أو 6 ويتكون من 9 إلى 11 رقماً."
-            }
-
-        checker_url = cls._get_token("PUBGM_CHECKER_URL") or cls._get_token("MIDASBUY_API_URL")
-        checker_key = cls._get_token("PUBGM_CHECKER_KEY") or cls._get_token("MIDASBUY_API_KEY")
-
-        if not checker_url:
-            return {
-                "status": "error",
-                "message": (
-                    "شركة Tencent تغلق بيانات وإحصائيات ببجي موبايل (PUBG Mobile) برمجياً ولا توفر API مجانياً مفتوحاً مثل فري فاير؛ "
-                    "ولجلب اسم اللاعب الحقيقي من Midasbuy يجب إضافة متغيّري البيئة PUBGM_CHECKER_URL و PUBGM_CHECKER_KEY في إعدادات السيرفر. "
-                    "أما لحسابات PUBG للكمبيوتر والمنصات، أدخل اسم اللاعب بالإنجليزية (مع مفتاح PUBG_API_KEY المجاني من developer.pubg.com)."
-                ),
-            }
-
-        req_headers = {**cls._HEADERS}
-        if checker_key:
-            req_headers["x-key"] = checker_key
-            req_headers["Authorization"] = f"Bearer {checker_key}"
-
-        data = {}
-        try:
-            url_resolved = checker_url.replace("{uid}", uid).replace("{id}", uid)
-            if "{uid}" in checker_url or "{id}" in checker_url:
-                resp = requests.get(url_resolved, headers=req_headers, timeout=(3.5, 6.0))
-            else:
-                resp = requests.post(url_resolved, json={"player_id": uid, "uid": uid}, headers=req_headers, timeout=(3.5, 6.0))
-            if resp.status_code == 200:
-                data = resp.json() or {}
-        except Exception as e:
-            logger.warning(f"PUBGM checker gateway failed for {uid}: {e}")
-            return {"status": "error", "message": "تعذر الاتصال ببوابة فحص أسماء ببجي موبايل حالياً."}
-
-        payload = data.get("data") if isinstance(data.get("data"), dict) else data
-        nickname = (
-            payload.get("nickname")
-            or payload.get("nickName")
-            or payload.get("charac_name")
-            or payload.get("name")
-            or ""
-        )
-        nickname = str(nickname).strip()
-        if not nickname:
-            return {"status": "error", "message": f"لم يتم العثور على لاعب ببجي موبايل مسجّل بالآيدي {uid}."}
-
-        country_code = str(payload.get("country") or payload.get("region") or "").strip().upper()
-        country_display = cls._format_country(country_code) if country_code else "غير معلن"
-        open_id = str(payload.get("openid") or payload.get("openId") or uid)
-
-        stats = [
-            {"label": "اسم اللاعب في اللعبة", "value": nickname},
-            {"label": "معرّف الشخصية (UID)", "value": uid},
-            {"label": "الدولة / الخادم", "value": country_display},
-            {"label": "حالة الحساب", "value": "متوافق وصالح لشحن الشدات ✅"},
-        ]
-        if open_id != uid:
-            stats.append({"label": "OpenID", "value": open_id})
-
-        return {
-            "status": "success",
-            "game": "pubg",
-            "game_name": "ببجي موبايل (PUBG Mobile)",
-            "nickname": nickname,
-            "account_id": uid,
-            "avatar": "/static/dashboard/images/games/pubg.png",
-            "region": country_display if country_code else "",
-            "bio": "",
-            "verified": True,
-            "stats": stats,
-        }
-
-    @classmethod
-    def _parse_krafton_mode(cls, gm: dict) -> dict:
-        if not isinstance(gm, dict):
-            return {"has_stats": False, "games": 0}
-        rounds = int(gm.get("roundsPlayed") or 0)
-        wins = int(gm.get("wins") or 0)
-        kills = int(gm.get("kills") or 0)
-        losses = max(1, rounds - wins)
-        kd = round(kills / losses, 2) if rounds else 0.0
-        win_rate = round((wins / rounds) * 100, 1) if rounds else 0.0
-        headshots = int(gm.get("headshotKills") or 0)
-        hs_rate = round((headshots / kills) * 100, 1) if kills else 0.0
-        dist_km = round((float(gm.get("walkDistance") or 0) + float(gm.get("rideDistance") or 0)) / 1000, 1)
-        return {
-            "has_stats": rounds > 0,
-            "games": rounds,
-            "wins": wins,
-            "kills": kills,
-            "headshots": headshots,
-            "kd": kd,
-            "win_rate": win_rate,
-            "headshot_rate": hs_rate,
-            "most_kills": int(gm.get("roundMostKills") or 0),
-            "damage": int(float(gm.get("damageDealt") or 0)),
-            "distance_km": dist_km,
-            "top10s": int(gm.get("top10s") or 0),
-        }
-
-    @classmethod
-    def _lookup_pubg(cls, query: str) -> dict:
-        clean = query.strip()
-        digits_only = re.sub(r"\D", "", clean)
-
-        # Case A: Numeric PUBG Mobile Character ID (UID)
-        if clean.isdigit() and 7 <= len(digits_only) <= 13:
-            return cls._lookup_pubg_mobile(digits_only)
-
-        # Case B: PUBG: Battlegrounds Username (Steam / Console via Official Krafton API or OP.GG)
-        username = re.sub(r"[^A-Za-z0-9_-]", "", clean)
-        if len(username) < 3:
-            return {"status": "error", "message": "يرجى إدخال آيدي ببجي موبايل (9-11 رقماً) أو اسم لاعب PUBG صحيح."}
-
-        pubg_key = cls._get_token("PUBG_API_KEY")
-        if pubg_key:
-            hdr = {**cls._HEADERS, "Authorization": f"Bearer {pubg_key}", "Accept": "application/vnd.api+json"}
-            pdata = None
-            shard_used = "steam"
-            for shard in ("steam", "kakao", "xbox", "psn"):
-                try:
-                    rp = requests.get(f"https://api.pubg.com/shards/{shard}/players?filter[playerNames]={quote(username)}", headers=hdr, timeout=(3.5, 6.0))
-                    if rp.status_code == 200:
-                        arr = rp.json().get("data") or []
-                        if arr:
-                            pdata = arr[0]
-                            shard_used = shard
-                            break
-                except Exception:
-                    continue
-
-            if pdata:
-                pid = pdata.get("id") or username
-                attrs = pdata.get("attributes") or {}
-                clan_id = attrs.get("clanId") or ""
-                real_name = attrs.get("name") or username
-
-                def _kget(path):
-                    try:
-                        r = requests.get(f"https://api.pubg.com/shards/{shard_used}{path}", headers=hdr, timeout=(3.5, 6.0))
-                        return r.json() if r.status_code == 200 else {}
-                    except Exception:
-                        return {}
-
-                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-                    f_life = ex.submit(_kget, f"/players/{pid}/seasons/lifetime")
-                    f_mast = ex.submit(_kget, f"/players/{pid}/survival_mastery")
-                    f_clan = ex.submit(_kget, f"/clans/{clan_id}") if clan_id else None
-                    life_j = f_life.result()
-                    mast_j = f_mast.result()
-                    clan_j = f_clan.result() if f_clan else {}
-
-                gm_stats = (((life_j.get("data") or {}).get("attributes") or {}).get("gameModeStats") or {})
-                squad_raw = gm_stats.get("squad-fpp") or gm_stats.get("squad") or {}
-                duo_raw = gm_stats.get("duo-fpp") or gm_stats.get("duo") or {}
-                solo_raw = gm_stats.get("solo-fpp") or gm_stats.get("solo") or {}
-                combat_br = {
-                    "has_stats": bool(squad_raw.get("roundsPlayed") or duo_raw.get("roundsPlayed") or solo_raw.get("roundsPlayed")),
-                    "squad": cls._parse_krafton_mode(squad_raw),
-                    "duo": cls._parse_krafton_mode(duo_raw),
-                    "solo": cls._parse_krafton_mode(solo_raw),
-                }
-
-                mast_attrs = ((mast_j.get("data") or {}).get("attributes") or {})
-                lvl = mast_attrs.get("level")
-                xp = mast_attrs.get("xp")
-                ban_type = attrs.get("banType") or "Innocent"
-
-                stats = [
-                    {"label": "اسم اللاعب الرسمي", "value": real_name},
-                    {"label": "المنصة (Shard)", "value": shard_used.upper()},
-                ]
-                if lvl:
-                    stats.append({"label": "مستوى النجاة (Level)", "value": f"Lv. {lvl}" + (f" (XP: {int(xp):,})" if xp else "")})
-                stats.append({"label": "حالة الحساب", "value": "نظيف وموثّق ✅" if ban_type == "Innocent" else str(ban_type)})
-                if mast_attrs.get("totalMatchesPlayed"):
-                    stats.append({"label": "إجمالي المباريات", "value": f"{int(mast_attrs['totalMatchesPlayed']):,}"})
-                stats.append({"label": "معرّف Krafton", "value": str(pid)})
-
-                clan_attrs = ((clan_j.get("data") or {}).get("attributes") or {})
-                guild = None
-                if clan_attrs.get("clanName"):
-                    tag = f"[{clan_attrs['clanTag']}] " if clan_attrs.get("clanTag") else ""
-                    guild = {
-                        "name": f"{tag}{clan_attrs['clanName']}",
-                        "level": str(clan_attrs.get("clanLevel", "-")),
-                        "members": str(clan_attrs.get("clanMemberCount", "-")),
-                        "id": clan_id,
-                    }
-
-                return {
-                    "status": "success",
-                    "game": "pubg",
-                    "game_name": "ببجي (PUBG Battlegrounds)",
-                    "nickname": real_name,
-                    "account_id": pid,
-                    "avatar": "/static/dashboard/images/games/pubg.png",
-                    "region": shard_used.upper(),
-                    "bio": "",
-                    "verified": True,
-                    "profile_url": f"https://pubg.op.gg/user/{quote(real_name)}",
-                    "stats": stats,
-                    "combat_br": combat_br if combat_br.get("has_stats") else None,
-                    "guild": guild,
-                }
-
-        # Public OP.GG live lookup (no API key required)
-        try:
-            ro = requests.get(f"https://pubg.op.gg/user/{quote(username)}", headers=cls._HEADERS, timeout=(3.5, 6.5))
-        except Exception:
-            return {
-                "status": "error",
-                "message": "تعذر الاتصال ببوابة PUBG OP.GG حالياً. ولحصول دائم على الإحصائيات الكاملة أضف مفتاح PUBG_API_KEY المجاني من developer.pubg.com."
-            }
-
-        uid_m = re.search(r'data-user_id="([^"]+)"', ro.text) if ro.status_code == 200 else None
-        if not uid_m:
-            return {"status": "error", "message": f"لم يتم العثور على لاعب PUBG باسم '{username}'. (لشحن ببجي موبايل أضف PUBGM_CHECKER_URL في إعدادات السيرفر)."}
-
-        opgg_id = uid_m.group(1)
-        nick = username
-        avatar = "/static/dashboard/images/games/pubg.png"
-        seasons_cnt = 0
-        try:
-            ru = requests.get(f"https://pubg.op.gg/api/users/{opgg_id}", headers=cls._HEADERS, timeout=(3.5, 5.5))
-            if ru.status_code == 200:
-                uj = ru.json()
-                nick = uj.get("nickname") or username
-                avatar = uj.get("avatar_url") or avatar
-                seasons_cnt = len(uj.get("seasons") or [])
-        except Exception:
-            pass
-
-        stats = [
-            {"label": "اسم اللاعب", "value": nick},
-            {"label": "معرّف الحساب", "value": opgg_id},
-            {"label": "المنصة", "value": "PUBG Steam / PC"},
-        ]
-        if seasons_cnt:
-            stats.append({"label": "المواسم المسجّلة", "value": f"{seasons_cnt} موسم"})
-        stats.append({"label": "حالة الحساب", "value": "حساب فعّال ✅"})
-
-        return {
-            "status": "success",
-            "game": "pubg",
-            "game_name": "ببجي (PUBG)",
-            "nickname": nick,
-            "account_id": opgg_id,
-            "avatar": avatar,
-            "region": "Steam / PC",
-            "bio": "",
-            "verified": True,
-            "profile_url": f"https://pubg.op.gg/user/{quote(nick)}",
-            "stats": stats,
-        }
+    # 2. Clash of Clans — Live Village, Clan & Badge, Heroes & War Stats (Zero-Key via ClashOfStats + Official Fallback)
 
     # 3. TikTok — Blazing-Fast Parallel Extractor (Country via Video locationCreated + Full Profile + HD Avatar)
     _UA_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
@@ -1239,157 +946,103 @@ class MultiGameCheckService:
             "stats": stats,
         }
 
-    # 8. Xbox Live — Gamerpic HD, Gamerscore, Tier, Reputation, Tenure, Bio & Location
-    @classmethod
-    def _lookup_xbox(cls, query: str) -> dict:
-        gamertag = query.strip()
-        r = requests.get(f"https://playerdb.co/api/player/xbox/{quote(gamertag)}", headers=cls._HEADERS, timeout=10)
-        if r.status_code == 429:
-            return {"status": "error", "message": "ضغط مؤقت على بوابة Xbox، يرجى المحاولة بعد دقيقة."}
-        data = r.json() if r.content else {}
-        if r.status_code != 200 or not data.get("success"):
-            return {"status": "error", "message": f"لم يتم العثور على حساب Xbox باسم '{gamertag}'."}
-
-        player = (data.get("data") or {}).get("player") or {}
-        meta = player.get("meta") or {}
-        xuid = str(player.get("id") or gamertag)
-
-        stats = [
-            {"label": "اسم اللاعب (Gamertag)", "value": player.get("username") or gamertag},
-            {"label": "معرّف XUID", "value": xuid},
-        ]
-        if meta.get("gamerscore") is not None:
-            stats.append({"label": "نقاط الإنجاز (Gamerscore)", "value": f"{int(meta['gamerscore']):,} G"})
-        if meta.get("accountTier"):
-            stats.append({"label": "فئة العضوية", "value": str(meta["accountTier"])})
-        if meta.get("xboxOneRep"):
-            rep_ar = "سمعة ممتازة (Good Player) ✅" if "Good" in str(meta["xboxOneRep"]) else str(meta["xboxOneRep"])
-            stats.append({"label": "سمعة الحساب", "value": rep_ar})
-        if meta.get("tenureLevel"):
-            stats.append({"label": "سنوات الأقدمية (Tenure)", "value": f"{meta['tenureLevel']} سنوات"})
-        if meta.get("location"):
-            stats.append({"label": "الموقع / الدولة", "value": str(meta["location"])})
-        if meta.get("realName"):
-            stats.append({"label": "الاسم", "value": str(meta["realName"])})
-
-        return {
-            "status": "success",
-            "game": "xbox",
-            "game_name": "إكس بوكس (Xbox Live)",
-            "nickname": player.get("username") or gamertag,
-            "account_id": xuid,
-            "avatar": player.get("avatar") or "/static/dashboard/images/games/xbox.png",
-            "region": meta.get("location") or "Xbox Network",
-            "bio": (meta.get("bio") or "").strip(),
-            "verified": True,
-            "stats": stats,
-        }
-
-    # 9. Clash of Clans — Full Village, Heroes, War Stars, Clan & League
+    # 7. Clash of Clans — Live Village, Heroes, War Stars, Clan & Badge (Zero-Key via ClashOfStats + Official Fallback)
     @classmethod
     def _lookup_clash_of_clans(cls, query: str) -> dict:
-        token = cls._get_token("COC_API_TOKEN")
-        if not token:
-            return {
-                "status": "error",
-                "message": "فحص كلاش أوف كلانس يتطلب إضافة مفتاح Supercell الرسمي (COC_API_TOKEN) في إعدادات الخادم."
+        raw_tag = query.strip().upper().lstrip("#")
+        clean_tag = re.sub(r"[^A-Z0-9]", "", raw_tag)
+        if len(clean_tag) < 3:
+            return {"status": "error", "message": "يرجى إدخال وسم قرية صحيح (مثال: #2PP)."}
+        full_tag = f"#{clean_tag}"
+
+        d = None
+        # Primary: Free public ClashOfStats live village endpoint (works on Render dynamic IPs without key)
+        try:
+            cos_hdr = {
+                **cls._HEADERS,
+                "Origin": "https://www.clashofstats.com",
+                "Referer": "https://www.clashofstats.com/",
             }
-        tag = query.strip().upper()
-        if not tag.startswith("#"):
-            tag = "#" + tag
-        headers = {**cls._HEADERS, "Authorization": f"Bearer {token}"}
-        r = requests.get(f"https://api.clashofclans.com/v1/players/{quote(tag)}", headers=headers, timeout=10)
-        if r.status_code == 404:
-            return {"status": "error", "message": f"لم يتم العثور على قرية Clash of Clans بالوسم {tag}."}
-        if r.status_code != 200:
-            return {"status": "error", "message": "تعذر التحقق من Clash of Clans حالياً."}
+            r = requests.get(f"https://api.clashofstats.com/players/{clean_tag}", headers=cos_hdr, timeout=(3.5, 7.0))
+            if r.status_code == 404:
+                return {"status": "error", "message": f"لم يتم العثور على قرية Clash of Clans بالوسم {full_tag}."}
+            if r.status_code == 200 and r.text.strip():
+                d = r.json()
+        except Exception:
+            d = None
 
-        d = r.json()
+        # Secondary: Official Supercell API fallback if COC_API_TOKEN is configured
+        if not d:
+            token = cls._get_token("COC_API_TOKEN")
+            if token:
+                r = requests.get(
+                    f"https://api.clashofclans.com/v1/players/{quote(full_tag)}",
+                    headers={**cls._HEADERS, "Authorization": f"Bearer {token}"},
+                    timeout=(3.5, 7.0),
+                )
+                if r.status_code == 404:
+                    return {"status": "error", "message": f"لم يتم العثور على قرية Clash of Clans بالوسم {full_tag}."}
+                if r.status_code == 200:
+                    d = r.json()
+
+        if not d or not d.get("name"):
+            return {"status": "error", "message": "تعذر جلب بيانات القرية حالياً. يرجى التأكد من صحة الوسم أو المحاولة لاحقاً."}
+
         clan = d.get("clan") or {}
-        stats = [
-            {"label": "مستوى التاون هول (TH)", "value": str(d.get("townHallLevel", "-"))},
-            {"label": "مستوى الخبرة (XP)", "value": str(d.get("expLevel", "-"))},
-            {"label": "الكؤوس الحالية", "value": f"{int(d.get('trophies', 0)):,}"},
-            {"label": "أعلى كؤوس تاريخياً", "value": f"{int(d.get('bestTrophies', 0)):,}"},
-            {"label": "نجوم الحروب", "value": f"{int(d.get('warStars', 0)):,} ⭐"},
-            {"label": "انتصارات الهجوم", "value": f"{int(d.get('attackWins', 0)):,}"},
-            {"label": "الدعم المرسل", "value": f"{int(d.get('donations', 0)):,}"},
-        ]
-        if clan.get("name"):
-            stats.append({"label": "القبيلة (Clan)", "value": f"{clan['name']} (Lv.{clan.get('clanLevel', '-')})"})
-        if d.get("role"):
-            stats.append({"label": "الرتبة في القبيلة", "value": str(d["role"])})
+        league = d.get("league") or {}
+        clan_badge = (clan.get("badgeUrls") or {}).get("medium") or clan.get("badge") or ""
+        league_icon = (league.get("iconUrls") or {}).get("medium") or ""
 
+        stats = [
+            {"label": "مستوى التاون هول (TH)", "value": f"TH {d.get('townHallLevel', '-')}"},
+            {"label": "مستوى الخبرة (XP)", "value": f"Lv. {d.get('expLevel', '-')}"},
+            {"label": "الكؤوس الحالية", "value": f"{int(d.get('trophies') or 0):,} 🏆"},
+            {"label": "أعلى كؤوس تاريخياً", "value": f"{int(d.get('bestTrophies') or 0):,}"},
+            {"label": "نجوم الحروب", "value": f"{int(d.get('warStars') or 0):,} ⭐"},
+            {"label": "انتصارات الهجوم", "value": f"{int(d.get('attackWins') or 0):,}"},
+            {"label": "الدعم المرسل", "value": f"{int(d.get('donations') or 0):,}"},
+        ]
+        if d.get("builderHallLevel"):
+            stats.append({"label": "قاعة البنّاء (BH)", "value": f"BH {d['builderHallLevel']}"})
+        if d.get("warPreference"):
+            pref_ar = "مشارك بالحروب ⚔️" if d["warPreference"] == "in" else "خارج الحروب"
+            stats.append({"label": "حالة الحرب", "value": pref_ar})
+
+        guild = None
+        if clan.get("name"):
+            role_map = {"leader": "القائد", "coLeader": "قائد مساعد", "admin": "عضو مميز", "member": "عضو"}
+            role_raw = clan.get("role") or d.get("role") or ""
+            stats.append({"label": "القبيلة (Clan)", "value": f"{clan['name']} ({clan.get('tag', '')})"})
+            guild = {
+                "name": clan["name"],
+                "level": str(clan.get("clanLevel") or clan.get("rank") or "-"),
+                "members": role_map.get(role_raw, role_raw or "عضو"),
+                "id": clan.get("tag") or "-",
+            }
+
+        heroes_home = [h for h in (d.get("heroes") or []) if h.get("village", "home") == "home"] or (d.get("heroes") or [])
         gallery = [
-            {"title": h.get("name", "Hero"), "subtitle": f"Lv. {h.get('level', '-')}/{h.get('maxLevel', '-')}", "image": ""}
-            for h in (d.get("heroes") or [])[:8]
+            {
+                "title": h.get("name", "Hero"),
+                "subtitle": f"المستوى {h.get('level', '-')}/{h.get('maxLevel', '-')}",
+                "image": "",
+            }
+            for h in heroes_home[:8]
         ]
 
         return {
             "status": "success",
             "game": "clash_of_clans",
             "game_name": "كلاش أوف كلانس (Clash of Clans)",
-            "nickname": d.get("name", tag),
-            "account_id": d.get("tag", tag),
-            "avatar": (d.get("league") or {}).get("iconUrls", {}).get("medium") or (clan.get("badgeUrls") or {}).get("medium", ""),
-            "region": (d.get("league") or {}).get("name", ""),
+            "nickname": d.get("name", full_tag),
+            "account_id": d.get("tag", full_tag),
+            "avatar": clan_badge or league_icon,
+            "region": league.get("name") or (f"قبيلة {clan['name']}" if clan.get("name") else "القرية الرئيسية"),
             "bio": "",
             "verified": True,
+            "profile_url": f"https://www.clashofstats.com/players/{clean_tag}/summary",
             "stats": stats,
+            "guild": guild,
             "gallery_title": "ملوك وأبطال القرية",
-            "gallery": gallery,
-        }
-
-    # 10. Brawl Stars — Trophies, Solo/Duo/3v3 Victories, Club & Top Brawlers
-    @classmethod
-    def _lookup_brawl_stars(cls, query: str) -> dict:
-        token = cls._get_token("BRAWL_API_TOKEN")
-        if not token:
-            return {
-                "status": "error",
-                "message": "فحص براول ستارز يتطلب إضافة مفتاح Supercell الرسمي (BRAWL_API_TOKEN) في إعدادات الخادم."
-            }
-        tag = query.strip().upper()
-        if not tag.startswith("#"):
-            tag = "#" + tag
-        headers = {**cls._HEADERS, "Authorization": f"Bearer {token}"}
-        r = requests.get(f"https://api.brawlstars.com/v1/players/{quote(tag)}", headers=headers, timeout=10)
-        if r.status_code == 404:
-            return {"status": "error", "message": f"لم يتم العثور على لاعب Brawl Stars بالوسم {tag}."}
-        if r.status_code != 200:
-            return {"status": "error", "message": "تعذر التحقق من Brawl Stars حالياً."}
-
-        d = r.json()
-        brawlers = d.get("brawlers") or []
-        stats = [
-            {"label": "مستوى الحساب (XP)", "value": str(d.get("expLevel", "-"))},
-            {"label": "الكؤوس الحالية", "value": f"{int(d.get('trophies', 0)):,}"},
-            {"label": "أعلى كؤوس", "value": f"{int(d.get('highestTrophies', 0)):,}"},
-            {"label": "انتصارات 3 ضد 3", "value": f"{int(d.get('3vs3Victories', 0)):,}"},
-            {"label": "انتصارات فردي (Solo)", "value": f"{int(d.get('soloVictories', 0)):,}"},
-            {"label": "انتصارات زوجي (Duo)", "value": f"{int(d.get('duoVictories', 0)):,}"},
-            {"label": "الأبطال المفتوحون", "value": f"{len(brawlers)} بطل"},
-        ]
-        if d.get("club") and d["club"].get("name"):
-            stats.append({"label": "النادي (Club)", "value": d["club"]["name"]})
-
-        top_brawlers = sorted(brawlers, key=lambda b: b.get("trophies", 0), reverse=True)[:8]
-        gallery = [
-            {"title": b.get("name", "Brawler"), "subtitle": f"Power {b.get('power', '-')} • {b.get('trophies', 0)} 🏆", "image": ""}
-            for b in top_brawlers
-        ]
-
-        return {
-            "status": "success",
-            "game": "brawl_stars",
-            "game_name": "براول ستارز (Brawl Stars)",
-            "nickname": d.get("name", tag),
-            "account_id": d.get("tag", tag),
-            "avatar": "",
-            "region": (d.get("club") or {}).get("name") or "",
-            "bio": "",
-            "verified": True,
-            "stats": stats,
-            "gallery_title": "أعلى الأبطال كؤوساً",
             "gallery": gallery,
         }
