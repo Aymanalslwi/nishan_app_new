@@ -53,9 +53,9 @@ class MultiGameCheckService:
             "name_ar": "ببجي",
             "name_en": "PUBG",
             "category": "games",
-            "input_label": "أدخل آيدي ببجي موبايل الرقمي (UID) أو اسم حساب PUBG",
+            "input_label": "آيدي ببجي موبايل (UID) أو اسم حساب PUBG (PC/Console)",
             "placeholder": "مثال: 5130737717 أو shroud",
-            "badge": "فحص المعرّف + الحساب",
+            "badge": "الاسم + الرتبة + الإحصائيات",
             "icon": "🪖",
             "image": "/static/dashboard/images/games/pubg.png",
         },
@@ -225,7 +225,7 @@ class MultiGameCheckService:
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرّف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v5_{game_key}_{query.lower()}_{reg_clean}"
+        cache_key = f"multi_lookup_v6_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
@@ -364,7 +364,112 @@ class MultiGameCheckService:
             },
         }
 
-    # 2. PUBG (Supports BOTH PUBG Mobile Numeric Character UID & PUBG Battlegrounds Player Name)
+    # 2. PUBG — Mobile (via Midasbuy/UID checker env config) + PC/Console (Free Krafton API / OP.GG full combat stats & clan)
+    @classmethod
+    def _lookup_pubg_mobile(cls, uid: str) -> dict:
+        if not (8 <= len(uid) <= 11 and uid[0] in ("5", "6")):
+            return {
+                "status": "error",
+                "message": "معرّف ببجي موبايل غير صالح. يبدأ آيدي ببجي موبايل عادةً بالرقم 5 أو 6 ويتكون من 9 إلى 11 رقماً."
+            }
+
+        checker_url = cls._get_token("PUBGM_CHECKER_URL") or cls._get_token("MIDASBUY_API_URL")
+        checker_key = cls._get_token("PUBGM_CHECKER_KEY") or cls._get_token("MIDASBUY_API_KEY")
+
+        if not checker_url:
+            return {
+                "status": "error",
+                "message": (
+                    "شركة Tencent تغلق بيانات وإحصائيات ببجي موبايل (PUBG Mobile) برمجياً ولا توفر API مجانياً مفتوحاً مثل فري فاير؛ "
+                    "ولجلب اسم اللاعب الحقيقي من Midasbuy يجب إضافة متغيّري البيئة PUBGM_CHECKER_URL و PUBGM_CHECKER_KEY في إعدادات السيرفر. "
+                    "أما لحسابات PUBG للكمبيوتر والمنصات، أدخل اسم اللاعب بالإنجليزية (مع مفتاح PUBG_API_KEY المجاني من developer.pubg.com)."
+                ),
+            }
+
+        req_headers = {**cls._HEADERS}
+        if checker_key:
+            req_headers["x-key"] = checker_key
+            req_headers["Authorization"] = f"Bearer {checker_key}"
+
+        data = {}
+        try:
+            url_resolved = checker_url.replace("{uid}", uid).replace("{id}", uid)
+            if "{uid}" in checker_url or "{id}" in checker_url:
+                resp = requests.get(url_resolved, headers=req_headers, timeout=(3.5, 6.0))
+            else:
+                resp = requests.post(url_resolved, json={"player_id": uid, "uid": uid}, headers=req_headers, timeout=(3.5, 6.0))
+            if resp.status_code == 200:
+                data = resp.json() or {}
+        except Exception as e:
+            logger.warning(f"PUBGM checker gateway failed for {uid}: {e}")
+            return {"status": "error", "message": "تعذر الاتصال ببوابة فحص أسماء ببجي موبايل حالياً."}
+
+        payload = data.get("data") if isinstance(data.get("data"), dict) else data
+        nickname = (
+            payload.get("nickname")
+            or payload.get("nickName")
+            or payload.get("charac_name")
+            or payload.get("name")
+            or ""
+        )
+        nickname = str(nickname).strip()
+        if not nickname:
+            return {"status": "error", "message": f"لم يتم العثور على لاعب ببجي موبايل مسجّل بالآيدي {uid}."}
+
+        country_code = str(payload.get("country") or payload.get("region") or "").strip().upper()
+        country_display = cls._format_country(country_code) if country_code else "غير معلن"
+        open_id = str(payload.get("openid") or payload.get("openId") or uid)
+
+        stats = [
+            {"label": "اسم اللاعب في اللعبة", "value": nickname},
+            {"label": "معرّف الشخصية (UID)", "value": uid},
+            {"label": "الدولة / الخادم", "value": country_display},
+            {"label": "حالة الحساب", "value": "متوافق وصالح لشحن الشدات ✅"},
+        ]
+        if open_id != uid:
+            stats.append({"label": "OpenID", "value": open_id})
+
+        return {
+            "status": "success",
+            "game": "pubg",
+            "game_name": "ببجي موبايل (PUBG Mobile)",
+            "nickname": nickname,
+            "account_id": uid,
+            "avatar": "/static/dashboard/images/games/pubg.png",
+            "region": country_display if country_code else "",
+            "bio": "",
+            "verified": True,
+            "stats": stats,
+        }
+
+    @classmethod
+    def _parse_krafton_mode(cls, gm: dict) -> dict:
+        if not isinstance(gm, dict):
+            return {"has_stats": False, "games": 0}
+        rounds = int(gm.get("roundsPlayed") or 0)
+        wins = int(gm.get("wins") or 0)
+        kills = int(gm.get("kills") or 0)
+        losses = max(1, rounds - wins)
+        kd = round(kills / losses, 2) if rounds else 0.0
+        win_rate = round((wins / rounds) * 100, 1) if rounds else 0.0
+        headshots = int(gm.get("headshotKills") or 0)
+        hs_rate = round((headshots / kills) * 100, 1) if kills else 0.0
+        dist_km = round((float(gm.get("walkDistance") or 0) + float(gm.get("rideDistance") or 0)) / 1000, 1)
+        return {
+            "has_stats": rounds > 0,
+            "games": rounds,
+            "wins": wins,
+            "kills": kills,
+            "headshots": headshots,
+            "kd": kd,
+            "win_rate": win_rate,
+            "headshot_rate": hs_rate,
+            "most_kills": int(gm.get("roundMostKills") or 0),
+            "damage": int(float(gm.get("damageDealt") or 0)),
+            "distance_km": dist_km,
+            "top10s": int(gm.get("top10s") or 0),
+        }
+
     @classmethod
     def _lookup_pubg(cls, query: str) -> dict:
         clean = query.strip()
@@ -372,116 +477,124 @@ class MultiGameCheckService:
 
         # Case A: Numeric PUBG Mobile Character ID (UID)
         if clean.isdigit() and 7 <= len(digits_only) <= 13:
-            uid = digits_only
-            live_nickname = None
+            return cls._lookup_pubg_mobile(digits_only)
 
-            # Attempt live PUBG Mobile nickname gateways if reachable
-            for url in [
-                f"https://api.isan.eu.org/nickname/pubgm?id={uid}",
-                f"https://cekid.vercel.app/api/game/pubg-mobile?id={uid}",
-            ]:
-                try:
-                    r = requests.get(url, headers=cls._HEADERS, timeout=4.5)
-                    if r.status_code == 200:
-                        jd = r.json()
-                        cand = jd.get("name") or jd.get("nickname") or (jd.get("data") or {}).get("username") or (jd.get("data") or {}).get("name")
-                        if cand and str(cand).strip():
-                            live_nickname = str(cand).strip()
-                            break
-                except Exception:
-                    pass
-
-            # Validate official Tencent PUBG Mobile Character UID allocation rules
-            if not (8 <= len(uid) <= 11 and uid[0] in ("5", "6")):
-                return {
-                    "status": "error",
-                    "message": "معرّف ببجي موبايل غير صالح. يبدأ آيدي ببجي موبايل عادةً بالرقم 5 أو 6 ويتكون من 9 إلى 11 رقماً."
-                }
-
-            prefix2 = uid[:2]
-            if uid.startswith("51"):
-                era = "حساب قديم مخضرم (المواسم الأولى S1–S6)"
-                edition = "النسخة العالمية والشرق الأوسط (Global / MENA)"
-            elif prefix2 in ("52", "53", "54"):
-                era = "حساب كلاسيكي (المواسم المتوسطة)"
-                edition = "النسخة العالمية والشرق الأوسط (Global / MENA)"
-            elif uid.startswith("5"):
-                era = "حساب نشط حديث"
-                edition = "النسخة العالمية والشرق الأوسط (Global / MENA)"
-            else:
-                era = "الجيل الجديد من الحسابات"
-                edition = "النسخة العالمية / الإقليمية (Global)"
-
-            stats = [
-                {"label": "معرّف الشخصية (Character ID)", "value": uid},
-                {"label": "نسخة اللعبة", "value": edition},
-                {"label": "فئة التسجيل", "value": era},
-                {"label": "صلاحية شحن الشدات (UC)", "value": "متوافق وصالح للشحن المباشر ✅"},
-                {"label": "نوع الشحن المدعوم", "value": "شحن شدات مباشر بالآيدي + قسائم Midasbuy"},
-            ]
-            if live_nickname:
-                stats.insert(0, {"label": "اسم اللاعب في اللعبة", "value": live_nickname})
-
-            return {
-                "status": "success",
-                "game": "pubg",
-                "game_name": "ببجي موبايل (PUBG Mobile)",
-                "nickname": live_nickname or f"حساب ببجي موبايل #{uid}",
-                "account_id": uid,
-                "avatar": "/static/dashboard/images/games/pubg.png",
-                "region": "Global / MENA",
-                "bio": "تم التحقق من بنية وصلاحية معرّف ببجي موبايل للشحن عبر نيشان.",
-                "verified": True,
-                "stats": stats,
-            }
-
-        # Case B: PUBG Battlegrounds Username (Steam / Console via Official Krafton API or OP.GG)
+        # Case B: PUBG: Battlegrounds Username (Steam / Console via Official Krafton API or OP.GG)
         username = re.sub(r"[^A-Za-z0-9_-]", "", clean)
         if len(username) < 3:
             return {"status": "error", "message": "يرجى إدخال آيدي ببجي موبايل (9-11 رقماً) أو اسم لاعب PUBG صحيح."}
 
         pubg_key = cls._get_token("PUBG_API_KEY")
         if pubg_key:
-            try:
-                hdr = {**cls._HEADERS, "Authorization": f"Bearer {pubg_key}", "Accept": "application/vnd.api+json"}
-                rp = requests.get(f"https://api.pubg.com/shards/steam/players?filter[playerNames]={quote(username)}", headers=hdr, timeout=8)
-                if rp.status_code == 200:
-                    pdata = (rp.json().get("data") or [None])[0]
-                    if pdata:
-                        attrs = pdata.get("attributes") or {}
-                        return {
-                            "status": "success",
-                            "game": "pubg",
-                            "game_name": "ببجي (PUBG Battlegrounds)",
-                            "nickname": attrs.get("name") or username,
-                            "account_id": pdata.get("id") or username,
-                            "avatar": "/static/dashboard/images/games/pubg.png",
-                            "region": "Steam Global",
-                            "bio": "",
-                            "verified": True,
-                            "profile_url": f"https://pubg.op.gg/user/{quote(attrs.get('name') or username)}",
-                            "stats": [
-                                {"label": "اسم اللاعب", "value": attrs.get("name") or username},
-                                {"label": "المنصة", "value": attrs.get("shardId", "steam").upper()},
-                                {"label": "معرّف Krafton", "value": str(pdata.get("id", "-"))[:22]},
-                                {"label": "الحالة", "value": "حساب رسمي موثّق ✅"},
-                            ],
-                        }
-            except Exception:
-                pass
+            hdr = {**cls._HEADERS, "Authorization": f"Bearer {pubg_key}", "Accept": "application/vnd.api+json"}
+            pdata = None
+            shard_used = "steam"
+            for shard in ("steam", "kakao", "xbox", "psn"):
+                try:
+                    rp = requests.get(f"https://api.pubg.com/shards/{shard}/players?filter[playerNames]={quote(username)}", headers=hdr, timeout=(3.5, 6.0))
+                    if rp.status_code == 200:
+                        arr = rp.json().get("data") or []
+                        if arr:
+                            pdata = arr[0]
+                            shard_used = shard
+                            break
+                except Exception:
+                    continue
 
-        # Public OP.GG live lookup (no API key required!)
-        ro = requests.get(f"https://pubg.op.gg/user/{quote(username)}", headers=cls._HEADERS, timeout=10)
+            if pdata:
+                pid = pdata.get("id") or username
+                attrs = pdata.get("attributes") or {}
+                clan_id = attrs.get("clanId") or ""
+                real_name = attrs.get("name") or username
+
+                def _kget(path):
+                    try:
+                        r = requests.get(f"https://api.pubg.com/shards/{shard_used}{path}", headers=hdr, timeout=(3.5, 6.0))
+                        return r.json() if r.status_code == 200 else {}
+                    except Exception:
+                        return {}
+
+                with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+                    f_life = ex.submit(_kget, f"/players/{pid}/seasons/lifetime")
+                    f_mast = ex.submit(_kget, f"/players/{pid}/survival_mastery")
+                    f_clan = ex.submit(_kget, f"/clans/{clan_id}") if clan_id else None
+                    life_j = f_life.result()
+                    mast_j = f_mast.result()
+                    clan_j = f_clan.result() if f_clan else {}
+
+                gm_stats = (((life_j.get("data") or {}).get("attributes") or {}).get("gameModeStats") or {})
+                squad_raw = gm_stats.get("squad-fpp") or gm_stats.get("squad") or {}
+                duo_raw = gm_stats.get("duo-fpp") or gm_stats.get("duo") or {}
+                solo_raw = gm_stats.get("solo-fpp") or gm_stats.get("solo") or {}
+                combat_br = {
+                    "has_stats": bool(squad_raw.get("roundsPlayed") or duo_raw.get("roundsPlayed") or solo_raw.get("roundsPlayed")),
+                    "squad": cls._parse_krafton_mode(squad_raw),
+                    "duo": cls._parse_krafton_mode(duo_raw),
+                    "solo": cls._parse_krafton_mode(solo_raw),
+                }
+
+                mast_attrs = ((mast_j.get("data") or {}).get("attributes") or {})
+                lvl = mast_attrs.get("level")
+                xp = mast_attrs.get("xp")
+                ban_type = attrs.get("banType") or "Innocent"
+
+                stats = [
+                    {"label": "اسم اللاعب الرسمي", "value": real_name},
+                    {"label": "المنصة (Shard)", "value": shard_used.upper()},
+                ]
+                if lvl:
+                    stats.append({"label": "مستوى النجاة (Level)", "value": f"Lv. {lvl}" + (f" (XP: {int(xp):,})" if xp else "")})
+                stats.append({"label": "حالة الحساب", "value": "نظيف وموثّق ✅" if ban_type == "Innocent" else str(ban_type)})
+                if mast_attrs.get("totalMatchesPlayed"):
+                    stats.append({"label": "إجمالي المباريات", "value": f"{int(mast_attrs['totalMatchesPlayed']):,}"})
+                stats.append({"label": "معرّف Krafton", "value": str(pid)})
+
+                clan_attrs = ((clan_j.get("data") or {}).get("attributes") or {})
+                guild = None
+                if clan_attrs.get("clanName"):
+                    tag = f"[{clan_attrs['clanTag']}] " if clan_attrs.get("clanTag") else ""
+                    guild = {
+                        "name": f"{tag}{clan_attrs['clanName']}",
+                        "level": str(clan_attrs.get("clanLevel", "-")),
+                        "members": str(clan_attrs.get("clanMemberCount", "-")),
+                        "id": clan_id,
+                    }
+
+                return {
+                    "status": "success",
+                    "game": "pubg",
+                    "game_name": "ببجي (PUBG Battlegrounds)",
+                    "nickname": real_name,
+                    "account_id": pid,
+                    "avatar": "/static/dashboard/images/games/pubg.png",
+                    "region": shard_used.upper(),
+                    "bio": "",
+                    "verified": True,
+                    "profile_url": f"https://pubg.op.gg/user/{quote(real_name)}",
+                    "stats": stats,
+                    "combat_br": combat_br if combat_br.get("has_stats") else None,
+                    "guild": guild,
+                }
+
+        # Public OP.GG live lookup (no API key required)
+        try:
+            ro = requests.get(f"https://pubg.op.gg/user/{quote(username)}", headers=cls._HEADERS, timeout=(3.5, 6.5))
+        except Exception:
+            return {
+                "status": "error",
+                "message": "تعذر الاتصال ببوابة PUBG OP.GG حالياً. ولحصول دائم على الإحصائيات الكاملة أضف مفتاح PUBG_API_KEY المجاني من developer.pubg.com."
+            }
+
         uid_m = re.search(r'data-user_id="([^"]+)"', ro.text) if ro.status_code == 200 else None
         if not uid_m:
-            return {"status": "error", "message": f"لم يتم العثور على لاعب PUBG باسم '{username}'. لشحن ببجي موبايل أدخل الآيدي الرقمي (مثال: 5130737717)."}
+            return {"status": "error", "message": f"لم يتم العثور على لاعب PUBG باسم '{username}'. (لشحن ببجي موبايل أضف PUBGM_CHECKER_URL في إعدادات السيرفر)."}
 
         opgg_id = uid_m.group(1)
         nick = username
         avatar = "/static/dashboard/images/games/pubg.png"
         seasons_cnt = 0
         try:
-            ru = requests.get(f"https://pubg.op.gg/api/users/{opgg_id}", headers=cls._HEADERS, timeout=8)
+            ru = requests.get(f"https://pubg.op.gg/api/users/{opgg_id}", headers=cls._HEADERS, timeout=(3.5, 5.5))
             if ru.status_code == 200:
                 uj = ru.json()
                 nick = uj.get("nickname") or username
@@ -506,7 +619,7 @@ class MultiGameCheckService:
             "nickname": nick,
             "account_id": opgg_id,
             "avatar": avatar,
-            "region": "Global",
+            "region": "Steam / PC",
             "bio": "",
             "verified": True,
             "profile_url": f"https://pubg.op.gg/user/{quote(nick)}",

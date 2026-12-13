@@ -1279,13 +1279,37 @@
             ranksSec.style.display = 'none';
         }
 
-        // 4-9. Full Rich Free Fire Sections
+        // 4-9. Full Rich Free Fire Sections (or Generic Combat Stats / Guild like PUBG)
         if (ff) {
             renderFreeFireRichSections(ff);
         } else {
-            ['res-char-section', 'res-wardrobe-section', 'res-wishlist-section', 'res-passes-section', 'res-combat-section', 'res-guild-pet-section'].forEach(id => {
+            ['res-char-section', 'res-wardrobe-section', 'res-wishlist-section', 'res-passes-section'].forEach(id => {
                 document.getElementById(id).style.display = 'none';
             });
+            if (data.combat_br) {
+                loadedCombat = { br: data.combat_br || {}, cs: {} };
+                document.getElementById('res-combat-section').style.display = 'block';
+                const csBtn = document.querySelector('#combat-mode-pills .sub-pill:last-child');
+                if (csBtn) csBtn.style.display = 'none';
+                switchCombatTab('squad', document.querySelector('#combat-mode-pills .sub-pill'));
+            } else {
+                document.getElementById('res-combat-section').style.display = 'none';
+            }
+            if (data.guild && data.guild.name) {
+                document.getElementById('res-guild-pet-grid').innerHTML = `
+                    <div class="rank-box">
+                        <div style="font-size:2rem;">🏰</div>
+                        <div>
+                            <div class="rank-mode">الكلان (Clan)</div>
+                            <div class="rank-title">${escHtml(data.guild.name)}</div>
+                            <div class="rank-pts">المستوى: ${escHtml(data.guild.level || '-')} • الأعضاء: ${escHtml(data.guild.members || '-')}</div>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('res-guild-pet-section').style.display = 'block';
+            } else {
+                document.getElementById('res-guild-pet-section').style.display = 'none';
+            }
         }
 
         // Actions
@@ -1480,6 +1504,8 @@
         // E. Combat Stats
         loadedCombat = { br: ff.combat_br || {}, cs: ff.combat_cs || {} };
         document.getElementById('res-combat-section').style.display = 'block';
+        const csBtn = document.querySelector('#combat-mode-pills .sub-pill:last-child');
+        if (csBtn) csBtn.style.display = 'inline-block';
         const firstCombatBtn = document.querySelector('#combat-mode-pills .sub-pill');
         switchCombatTab('squad', firstCombatBtn);
 
