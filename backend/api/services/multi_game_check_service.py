@@ -1,4 +1,3 @@
-import os
 import re
 import json
 import html
@@ -7,7 +6,6 @@ from datetime import datetime, timezone
 from urllib.parse import quote
 import concurrent.futures
 import requests
-from django.conf import settings
 from django.core.cache import cache
 
 logger = logging.getLogger(__name__)
@@ -15,9 +13,9 @@ logger = logging.getLogger(__name__)
 
 class MultiGameCheckService:
     """
-    Unified, rich account/player lookup service for all supported games and apps.
+    Unified, rich public account/player lookup service for Free Fire and TikTok.
     Extracts maximum public profile metadata (avatars, country/region, followers,
-    account age, skins/loadout, competitive ranks, and showcase galleries).
+    account age, skins/loadout, wishlist, passes, and competitive stats).
     """
 
     COUNTRY_NAMES_AR = {
@@ -58,61 +56,6 @@ class MultiGameCheckService:
             "badge": "الصورة + المشتركين + الدولة",
             "icon": "🎵",
             "image": "/static/dashboard/images/games/tiktok.png",
-        },
-        {
-            "key": "roblox",
-            "name_ar": "روبلوكس",
-            "name_en": "Roblox",
-            "category": "games",
-            "input_label": "اسم المستخدم أو المعرّف الرقمي (User ID)",
-            "placeholder": "مثال: Roblox أو 1",
-            "badge": "السكن 3D + المتابعين + المجموعات",
-            "icon": "🧱",
-            "image": "/static/dashboard/images/games/roblox.png",
-        },
-        {
-            "key": "clash_of_clans",
-            "name_ar": "كلاش أوف كلانس",
-            "name_en": "Clash of Clans",
-            "category": "games",
-            "input_label": "وسم القرية (Player Tag مثل #2PP)",
-            "placeholder": "مثال: #2PP",
-            "badge": "التاون هول + الملوك + القبيلة",
-            "icon": "🛡️",
-            "image": "",
-        },
-        {
-            "key": "genshin",
-            "name_ar": "قينشن إمباكت",
-            "name_en": "Genshin Impact",
-            "category": "games",
-            "input_label": "أدخل معرّف اللاعب (UID من 9 أرقام)",
-            "placeholder": "مثال: 700000001",
-            "badge": "المستوى + الإنجازات + الأبطال",
-            "icon": "⚔️",
-            "image": "",
-        },
-        {
-            "key": "minecraft",
-            "name_ar": "ماينكرافت",
-            "name_en": "Minecraft",
-            "category": "games",
-            "input_label": "اسم اللاعب الأصلي (Java Username)",
-            "placeholder": "مثال: Notch",
-            "badge": "مجسم السكن 3D + UUID",
-            "icon": "⛏️",
-            "image": "/static/dashboard/images/games/minecraft.png",
-        },
-        {
-            "key": "steam",
-            "name_ar": "ستيم",
-            "name_en": "Steam",
-            "category": "platforms",
-            "input_label": "معرّف Steam64 أو الاسم المخصص",
-            "placeholder": "مثال: 76561197960287930",
-            "badge": "الصورة + الدولة + تاريخ الإنشاء",
-            "icon": "🎮",
-            "image": "/static/dashboard/images/games/steam.png",
         },
     ]
 
@@ -172,19 +115,6 @@ class MultiGameCheckService:
         return s
 
     @classmethod
-    def _get_token(cls, key_name: str) -> str:
-        val = os.environ.get(key_name) or getattr(settings, "CONFIG", {}).get(key_name, "")
-        if not val:
-            cfg_path = os.path.join(settings.BASE_DIR, "config.json")
-            if os.path.exists(cfg_path):
-                try:
-                    with open(cfg_path, "r", encoding="utf-8") as f:
-                        val = json.load(f).get(key_name, "")
-                except Exception:
-                    pass
-        return str(val or "").strip()
-
-    @classmethod
     def lookup(cls, game_key: str, query: str, region: str = "") -> dict:
         game_key = (game_key or "").strip().lower()
         query = (query or "").strip()
@@ -195,7 +125,7 @@ class MultiGameCheckService:
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرّف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v7_{game_key}_{query.lower()}_{reg_clean}"
+        cache_key = f"multi_lookup_v8_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
@@ -203,11 +133,6 @@ class MultiGameCheckService:
         handlers = {
             "free_fire": lambda q: cls._lookup_free_fire(q, region=reg_clean),
             "tiktok": cls._lookup_tiktok,
-            "roblox": cls._lookup_roblox,
-            "clash_of_clans": cls._lookup_clash_of_clans,
-            "genshin": cls._lookup_genshin,
-            "minecraft": cls._lookup_minecraft,
-            "steam": cls._lookup_steam,
         }
 
         handler = handlers.get(game_key)
@@ -331,9 +256,7 @@ class MultiGameCheckService:
             },
         }
 
-    # 2. Clash of Clans — Live Village, Clan & Badge, Heroes & War Stats (Zero-Key via ClashOfStats + Official Fallback)
-
-    # 3. TikTok — Blazing-Fast Parallel Extractor (Country via Video locationCreated + Full Profile + HD Avatar)
+    # 2. TikTok — Blazing-Fast Parallel Extractor (Country via Video locationCreated + Full Profile + HD Avatar)
     _UA_IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1"
 
     @classmethod
@@ -650,399 +573,4 @@ class MultiGameCheckService:
             "verified": verified,
             "profile_url": profile_url,
             "stats": stats,
-        }
-
-    # 4. Roblox — Full Profile, 3D Character & Headshot Gallery, Followers, Following, Friends, Groups, Age, Past Names
-    @classmethod
-    def _roblox_request(cls, method: str, subdomain: str, path: str, json_body=None):
-        hosts = [f"https://{subdomain}.roblox.com", f"https://{subdomain}.roproxy.com"]
-        last_err = None
-        for host in hosts:
-            try:
-                r = requests.request(method, host + path, json=json_body, headers=cls._HEADERS, timeout=7)
-                if r.status_code == 200:
-                    return r.json()
-            except Exception as e:
-                last_err = e
-        if last_err:
-            raise last_err
-        return None
-
-    @classmethod
-    def _lookup_roblox(cls, query: str) -> dict:
-        user_id = None
-        if query.isdigit():
-            user_id = int(query)
-        else:
-            clean_user = query.lstrip("@").strip()
-            res = cls._roblox_request(
-                "POST", "users", "/v1/usernames/users",
-                json_body={"usernames": [clean_user], "excludeBannedUsers": False}
-            )
-            items = (res or {}).get("data") or []
-            if not items:
-                return {"status": "error", "message": f"لم يتم العثور على حساب Roblox باسم '{clean_user}'."}
-            user_id = items[0].get("id")
-
-        if not user_id:
-            return {"status": "error", "message": "لم يتم العثور على الحساب في Roblox."}
-
-        def _safe_get(sub, path):
-            try:
-                return cls._roblox_request("GET", sub, path)
-            except Exception:
-                return None
-
-        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
-            f_profile = ex.submit(_safe_get, "users", f"/v1/users/{user_id}")
-            f_head = ex.submit(_safe_get, "thumbnails", f"/v1/users/avatar-headshot?userIds={user_id}&size=180x180&format=Png&isCircular=false")
-            f_body = ex.submit(_safe_get, "thumbnails", f"/v1/users/avatar?userIds={user_id}&size=420x420&format=Png&isCircular=false")
-            f_friends = ex.submit(_safe_get, "friends", f"/v1/users/{user_id}/friends/count")
-            f_followers = ex.submit(_safe_get, "friends", f"/v1/users/{user_id}/followers/count")
-            f_following = ex.submit(_safe_get, "friends", f"/v1/users/{user_id}/followings/count")
-            f_groups = ex.submit(_safe_get, "groups", f"/v1/users/{user_id}/groups/roles")
-
-            profile = f_profile.result()
-            head_res = f_head.result()
-            body_res = f_body.result()
-            friends = f_friends.result()
-            followers = f_followers.result()
-            following = f_following.result()
-            groups_res = f_groups.result()
-
-        if not profile or not profile.get("name"):
-            return {"status": "error", "message": "تعذر العثور على تفاصيل هذا الحساب في Roblox."}
-
-        head_url = ((head_res or {}).get("data") or [{}])[0].get("imageUrl") or ""
-        body_url = ((body_res or {}).get("data") or [{}])[0].get("imageUrl") or ""
-
-        created_raw = str(profile.get("created") or "")
-        created_date = created_raw[:10] if len(created_raw) >= 10 else created_raw
-        age_txt = ""
-        if created_date:
-            try:
-                dt = datetime.strptime(created_date, "%Y-%m-%d").replace(tzinfo=timezone.utc)
-                _, age_txt = cls._format_age_from_ts(int(dt.timestamp()))
-            except Exception:
-                pass
-
-        stats = [
-            {"label": "اسم المستخدم (@)", "value": f"@{profile.get('name')}"},
-            {"label": "الاسم المعروض", "value": profile.get("displayName") or profile.get("name")},
-            {"label": "المعرّف الرقمي (User ID)", "value": str(user_id)},
-            {"label": "حالة الحساب", "value": "محظور ❌" if profile.get("isBanned") else "نشط وصالح للشحن ✅"},
-            {"label": "تاريخ الإنشاء", "value": f"{created_date}" + (f" ({age_txt})" if age_txt else "")},
-        ]
-        if followers and "count" in followers:
-            stats.append({"label": "المتابعون (Followers)", "value": f"{followers['count']:,}"})
-        if following and "count" in following:
-            stats.append({"label": "يتابع (Following)", "value": f"{following['count']:,}"})
-        if friends and "count" in friends:
-            stats.append({"label": "الأصدقاء (Friends)", "value": f"{friends['count']:,}"})
-        if groups_res and isinstance(groups_res.get("data"), list):
-            stats.append({"label": "المجموعات المنضم إليها", "value": f"{len(groups_res['data']):,} مجموعة"})
-        stats.append({"label": "توثيق الحساب", "value": "موثّق رسمياً ✓" if profile.get("hasVerifiedBadge") else "قياسي"})
-
-        gallery = []
-        if body_url:
-            gallery.append({"title": "المظهر الكامل للشخصية (3D Skin)", "subtitle": f"@{profile.get('name')}", "image": body_url})
-        if head_url and head_url != body_url:
-            gallery.append({"title": "صورة الوجه الرمزية", "subtitle": f"ID #{user_id}", "image": head_url})
-
-        return {
-            "status": "success",
-            "game": "roblox",
-            "game_name": "روبلوكس (Roblox)",
-            "nickname": profile.get("displayName") or profile.get("name"),
-            "account_id": str(user_id),
-            "avatar": head_url or body_url or "/static/dashboard/images/games/roblox.png",
-            "region": "عالمي (Roblox Global)",
-            "bio": (profile.get("description") or "").strip()[:300],
-            "verified": bool(profile.get("hasVerifiedBadge")),
-            "profile_url": f"https://www.roblox.com/users/{user_id}/profile",
-            "stats": stats,
-            "gallery_title": "مظهر الشخصية والسكن الحالي",
-            "gallery": gallery,
-        }
-
-    # 5. Genshin Impact — Full Enka.Network Profile + Showcased Characters
-    @classmethod
-    def _lookup_genshin(cls, query: str) -> dict:
-        uid = re.sub(r"\D", "", query)
-        if len(uid) < 9 or len(uid) > 10:
-            return {"status": "error", "message": "معرف Genshin Impact (UID) يجب أن يتكون من 9 إلى 10 أرقام."}
-
-        region_map = {
-            "6": "أمريكا الشمالية (America)",
-            "7": "أوروبا والشرق الأوسط (Europe)",
-            "8": "آسيا (Asia)",
-            "9": "تايوان / هونغ كونغ (TW/HK)",
-            "1": "الصين (Celestia)",
-            "2": "الصين (Celestia)",
-            "5": "الصين (Irminsul)",
-        }
-
-        r = requests.get(f"https://enka.network/api/uid/{uid}", headers=cls._HEADERS, timeout=10)
-        if r.status_code == 404:
-            return {"status": "error", "message": "لم يتم العثور على هذا الـ UID في Genshin Impact."}
-        if r.status_code == 424:
-            return {"status": "error", "message": "سيرفر اللعبة في صيانة مؤقتة حالياً."}
-        if r.status_code != 200:
-            return {"status": "error", "message": "تعذر جلب بيانات Genshin Impact حالياً."}
-
-        data = r.json()
-        info = data.get("playerInfo") or {}
-        if not info.get("nickname"):
-            return {"status": "error", "message": "الحساب غير موجود أو بياناته مخفية."}
-
-        server_name = region_map.get(uid[0], "عالمي")
-        stats = [
-            {"label": "السيرفر / المنطقة", "value": server_name},
-            {"label": "رتبة المغامرة (AR)", "value": f"AR {info.get('level', '-')}"},
-            {"label": "مستوى العالم (World Level)", "value": f"WL {info.get('worldLevel', '-')}"},
-            {"label": "الإنجازات المكتملة", "value": f"{int(info.get('finishAchievementNum', 0)):,} إنجاز"},
-        ]
-        if info.get("towerFloorIndex") and info.get("towerLevelIndex"):
-            stats.append({
-                "label": "الهاوية الحلزونية (Spiral Abyss)",
-                "value": f"الطابق {info['towerFloorIndex']} - الغرفة {info['towerLevelIndex']}" + (f" ({info.get('towerStarIndex')}★)" if info.get("towerStarIndex") else "")
-            })
-        if info.get("theaterActIndex"):
-            stats.append({"label": "المسرح الخيالي (Theater)", "value": f"الفصل {info['theaterActIndex']}"})
-        if info.get("fetterCount") is not None:
-            stats.append({"label": "شخصيات الصداقة القصوى", "value": str(info.get("fetterCount"))})
-        show_chars = info.get("showAvatarInfoList") or []
-        stats.append({"label": "الأبطال في واجهة العرض", "value": f"{len(show_chars)} أبطال"})
-
-        gallery = []
-        for idx, ch in enumerate(show_chars[:8], start=1):
-            gallery.append({
-                "title": f"بطل معروض #{idx}",
-                "subtitle": f"المستوى Lv.{ch.get('level', '-')} • ID {ch.get('avatarId', '')}",
-                "image": "",
-            })
-
-        return {
-            "status": "success",
-            "game": "genshin",
-            "game_name": "قينشن إمباكت (Genshin Impact)",
-            "nickname": info.get("nickname"),
-            "account_id": uid,
-            "avatar": "",
-            "region": server_name,
-            "bio": (info.get("signature") or "").strip(),
-            "verified": True,
-            "profile_url": f"https://enka.network/u/{uid}/",
-            "stats": stats,
-            "gallery_title": "أبطال واجهة الحساب (Showcase)",
-            "gallery": gallery,
-        }
-
-    # 6. Minecraft — Full 3D Body Render, Helm, Skin Texture & UUID Details
-    @classmethod
-    def _lookup_minecraft(cls, query: str) -> dict:
-        username = re.sub(r"[^A-Za-z0-9_]", "", query)
-        if len(username) < 3 or len(username) > 16:
-            return {"status": "error", "message": "اسم لاعب Minecraft يجب أن يكون بين 3 و 16 حرفاً إنجليزياً."}
-
-        r = requests.get(f"https://playerdb.co/api/player/minecraft/{quote(username)}", headers=cls._HEADERS, timeout=10)
-        data = r.json() if r.content else {}
-        if r.status_code != 200 or not data.get("success"):
-            return {"status": "error", "message": f"لم يتم العثور على حساب Minecraft Java أصلي باسم '{username}'."}
-
-        player = (data.get("data") or {}).get("player") or {}
-        uuid = player.get("id") or ""
-        raw_id = player.get("raw_id") or uuid.replace("-", "")
-        real_name = player.get("username") or username
-        avatar_url = player.get("avatar") or f"https://mc-heads.net/avatar/{raw_id}/180"
-
-        gallery = []
-        if raw_id:
-            gallery = [
-                {"title": "مجسم اللاعب ثلاثي الأبعاد", "subtitle": "3D Full Body", "image": f"https://mc-heads.net/body/{raw_id}/180"},
-                {"title": "رأس اللاعب ثلاثي الأبعاد", "subtitle": "3D Isometric Head", "image": f"https://mc-heads.net/head/{raw_id}/180"},
-                {"title": "ملف السكن الخام", "subtitle": "Raw Skin Texture", "image": f"https://mc-heads.net/skin/{raw_id}"},
-            ]
-
-        return {
-            "status": "success",
-            "game": "minecraft",
-            "game_name": "ماينكرافت (Minecraft Java)",
-            "nickname": real_name,
-            "account_id": uuid,
-            "avatar": avatar_url,
-            "region": "Java Official",
-            "bio": "",
-            "verified": True,
-            "profile_url": f"https://namemc.com/profile/{real_name}",
-            "stats": [
-                {"label": "اسم اللاعب الرسمي", "value": real_name},
-                {"label": "المعرّف الكامل (UUID)", "value": uuid},
-                {"label": "المعرّف المختصر (Raw ID)", "value": raw_id},
-                {"label": "نوع الترخيص", "value": "حساب مايكروسوفت/جافا أصلي (Premium) ✅"},
-            ],
-            "gallery_title": "استعراض السكن والمظهر ثلاثي الأبعاد",
-            "gallery": gallery,
-        }
-
-    # 7. Steam — Full Profile, Country + Flag, Creation Date & Age, Real Name, Online State, IDs
-    @classmethod
-    def _lookup_steam(cls, query: str) -> dict:
-        clean_id = query.strip()
-        if "steamcommunity.com/" in clean_id:
-            clean_id = clean_id.rstrip("/").split("/")[-1]
-
-        r = requests.get(f"https://playerdb.co/api/player/steam/{quote(clean_id)}", headers=cls._HEADERS, timeout=10)
-        data = r.json() if r.content else {}
-        if r.status_code != 200 or not data.get("success"):
-            return {"status": "error", "message": "لم يتم العثور على حساب Steam بهذا المعرّف (أدخل Steam64 ID أو الاسم المخصص)."}
-
-        player = (data.get("data") or {}).get("player") or {}
-        meta = player.get("meta") or {}
-        steam64 = str(player.get("id") or clean_id)
-
-        country_str = cls._format_country(meta.get("loccountrycode")) if meta.get("loccountrycode") else "غير معلن / عالمي"
-        created_date, age_str = cls._format_age_from_ts(meta["timecreated"]) if meta.get("timecreated") else ("", "")
-
-        state_map = {
-            0: "غير متصل (Offline)",
-            1: "متصل الآن (Online) 🟢",
-            2: "مشغول (Busy)",
-            3: "بالخارج (Away)",
-            4: "غفوة (Snooze)",
-            5: "يبحث عن مقايضة",
-            6: "يبحث عن لعب",
-        }
-        vis_state = "عام (Public) ✅" if meta.get("communityvisibilitystate") == 3 else "خاص / مقيد"
-
-        stats = [
-            {"label": "الاسم في المنصة", "value": player.get("username") or clean_id},
-        ]
-        if meta.get("realname"):
-            stats.append({"label": "الاسم الحقيقي", "value": str(meta["realname"])})
-        stats.append({"label": "الدولة", "value": country_str})
-        if meta.get("personastate") is not None:
-            stats.append({"label": "حالة الاتصال", "value": state_map.get(meta.get("personastate"), "غير متصل")})
-        stats.append({"label": "خصوصية الملف", "value": vis_state})
-        if created_date:
-            stats.append({"label": "تاريخ إنشاء الحساب", "value": f"{created_date}" + (f" ({age_str})" if age_str else "")})
-        stats.append({"label": "معرّف Steam64", "value": steam64})
-        if meta.get("steam2id"):
-            stats.append({"label": "معرّف Steam2", "value": str(meta["steam2id"])})
-        if meta.get("steam3id"):
-            stats.append({"label": "معرّف Steam3", "value": str(meta["steam3id"])})
-
-        return {
-            "status": "success",
-            "game": "steam",
-            "game_name": "ستيم (Steam)",
-            "nickname": player.get("username") or clean_id,
-            "account_id": steam64,
-            "avatar": meta.get("avatarfull") or player.get("avatar") or "/static/dashboard/images/games/steam.png",
-            "region": country_str,
-            "bio": meta.get("gameextrainfo") and f"يلعب حالياً: {meta.get('gameextrainfo')}" or "",
-            "verified": meta.get("communityvisibilitystate") == 3,
-            "profile_url": meta.get("profileurl") or f"https://steamcommunity.com/profiles/{steam64}",
-            "stats": stats,
-        }
-
-    # 7. Clash of Clans — Live Village, Heroes, War Stars, Clan & Badge (Zero-Key via ClashOfStats + Official Fallback)
-    @classmethod
-    def _lookup_clash_of_clans(cls, query: str) -> dict:
-        raw_tag = query.strip().upper().lstrip("#")
-        clean_tag = re.sub(r"[^A-Z0-9]", "", raw_tag)
-        if len(clean_tag) < 3:
-            return {"status": "error", "message": "يرجى إدخال وسم قرية صحيح (مثال: #2PP)."}
-        full_tag = f"#{clean_tag}"
-
-        d = None
-        # Primary: Free public ClashOfStats live village endpoint (works on Render dynamic IPs without key)
-        try:
-            cos_hdr = {
-                **cls._HEADERS,
-                "Origin": "https://www.clashofstats.com",
-                "Referer": "https://www.clashofstats.com/",
-            }
-            r = requests.get(f"https://api.clashofstats.com/players/{clean_tag}", headers=cos_hdr, timeout=(3.5, 7.0))
-            if r.status_code == 404:
-                return {"status": "error", "message": f"لم يتم العثور على قرية Clash of Clans بالوسم {full_tag}."}
-            if r.status_code == 200 and r.text.strip():
-                d = r.json()
-        except Exception:
-            d = None
-
-        # Secondary: Official Supercell API fallback if COC_API_TOKEN is configured
-        if not d:
-            token = cls._get_token("COC_API_TOKEN")
-            if token:
-                r = requests.get(
-                    f"https://api.clashofclans.com/v1/players/{quote(full_tag)}",
-                    headers={**cls._HEADERS, "Authorization": f"Bearer {token}"},
-                    timeout=(3.5, 7.0),
-                )
-                if r.status_code == 404:
-                    return {"status": "error", "message": f"لم يتم العثور على قرية Clash of Clans بالوسم {full_tag}."}
-                if r.status_code == 200:
-                    d = r.json()
-
-        if not d or not d.get("name"):
-            return {"status": "error", "message": "تعذر جلب بيانات القرية حالياً. يرجى التأكد من صحة الوسم أو المحاولة لاحقاً."}
-
-        clan = d.get("clan") or {}
-        league = d.get("league") or {}
-        clan_badge = (clan.get("badgeUrls") or {}).get("medium") or clan.get("badge") or ""
-        league_icon = (league.get("iconUrls") or {}).get("medium") or ""
-
-        stats = [
-            {"label": "مستوى التاون هول (TH)", "value": f"TH {d.get('townHallLevel', '-')}"},
-            {"label": "مستوى الخبرة (XP)", "value": f"Lv. {d.get('expLevel', '-')}"},
-            {"label": "الكؤوس الحالية", "value": f"{int(d.get('trophies') or 0):,} 🏆"},
-            {"label": "أعلى كؤوس تاريخياً", "value": f"{int(d.get('bestTrophies') or 0):,}"},
-            {"label": "نجوم الحروب", "value": f"{int(d.get('warStars') or 0):,} ⭐"},
-            {"label": "انتصارات الهجوم", "value": f"{int(d.get('attackWins') or 0):,}"},
-            {"label": "الدعم المرسل", "value": f"{int(d.get('donations') or 0):,}"},
-        ]
-        if d.get("builderHallLevel"):
-            stats.append({"label": "قاعة البنّاء (BH)", "value": f"BH {d['builderHallLevel']}"})
-        if d.get("warPreference"):
-            pref_ar = "مشارك بالحروب ⚔️" if d["warPreference"] == "in" else "خارج الحروب"
-            stats.append({"label": "حالة الحرب", "value": pref_ar})
-
-        guild = None
-        if clan.get("name"):
-            role_map = {"leader": "القائد", "coLeader": "قائد مساعد", "admin": "عضو مميز", "member": "عضو"}
-            role_raw = clan.get("role") or d.get("role") or ""
-            stats.append({"label": "القبيلة (Clan)", "value": f"{clan['name']} ({clan.get('tag', '')})"})
-            guild = {
-                "name": clan["name"],
-                "level": str(clan.get("clanLevel") or clan.get("rank") or "-"),
-                "members": role_map.get(role_raw, role_raw or "عضو"),
-                "id": clan.get("tag") or "-",
-            }
-
-        heroes_home = [h for h in (d.get("heroes") or []) if h.get("village", "home") == "home"] or (d.get("heroes") or [])
-        gallery = [
-            {
-                "title": h.get("name", "Hero"),
-                "subtitle": f"المستوى {h.get('level', '-')}/{h.get('maxLevel', '-')}",
-                "image": "",
-            }
-            for h in heroes_home[:8]
-        ]
-
-        return {
-            "status": "success",
-            "game": "clash_of_clans",
-            "game_name": "كلاش أوف كلانس (Clash of Clans)",
-            "nickname": d.get("name", full_tag),
-            "account_id": d.get("tag", full_tag),
-            "avatar": clan_badge or league_icon,
-            "region": league.get("name") or (f"قبيلة {clan['name']}" if clan.get("name") else "القرية الرئيسية"),
-            "bio": "",
-            "verified": True,
-            "profile_url": f"https://www.clashofstats.com/players/{clean_tag}/summary",
-            "stats": stats,
-            "guild": guild,
-            "gallery_title": "ملوك وأبطال القرية",
-            "gallery": gallery,
         }

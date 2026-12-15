@@ -1,8 +1,8 @@
 {% extends 'dashboard/public_base.html' %}
 {% load static %}
 
-{% block title %}مركز فحص الحسابات الموحّد — منصة نيشان الرسمية{% endblock %}
-{% block meta_description %}واجهة فحص موحدة وشاملة لاستعراض الملفات الشخصية الكاملة لحسابات فري فاير، تيك توك، روبلوكس، كلاش أوف كلانس، قينشن إمباكت، ماينكرافت، وستيم عبر منصة نيشان.{% endblock %}
+{% block title %}مركز فحص حسابات فري فاير وتيك توك — منصة نيشان الرسمية{% endblock %}
+{% block meta_description %}واجهة فحص موحدة وشاملة لاستعراض الملفات الشخصية الكاملة لحسابات فري فاير (Free Fire) وتيك توك (TikTok) عبر منصة نيشان.{% endblock %}
 
 {% block extra_css %}
 <style>
@@ -10,61 +10,28 @@
         padding-block: 36px 76px;
     }
 
-    .filter-bar {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 12px;
-        flex-wrap: wrap;
-        margin-bottom: 18px;
-    }
-
-    .filter-tabs {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
-
-    .filter-tab {
-        background: var(--bg-surface);
-        color: var(--text-secondary);
-        border: 1px solid var(--border-subtle);
-        padding: 7px 16px;
-        border-radius: 999px;
-        font-family: inherit;
-        font-size: 0.85rem;
-        font-weight: 700;
-        cursor: pointer;
-        transition: all 0.18s ease;
-    }
-
-    .filter-tab:hover {
-        border-color: var(--border-strong);
-        color: var(--text-primary);
-    }
-
-    .filter-tab.active {
-        background: var(--brand-blue-soft);
-        color: #FFFFFF;
-        border-color: rgba(59, 130, 246, 0.48);
-    }
-
-    /* Unified Selector Grid */
+    /* Unified Selector Grid (Free Fire & TikTok) */
     .apps-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(205px, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
         margin-bottom: 24px;
+    }
+
+    @media (max-width: 600px) {
+        .apps-grid {
+            grid-template-columns: 1fr;
+        }
     }
 
     .app-card {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 13px 14px;
+        padding: 16px 18px;
         cursor: pointer;
         text-align: start;
         font-family: inherit;
@@ -775,26 +742,17 @@
 {% block content %}
 <section class="page-hero">
     <div class="site-container">
-        <span class="eyebrow-badge" data-ar="مركز التحقق الرسمي الشامل" data-en="Official Unified Verification Center">مركز التحقق الرسمي الشامل</span>
-        <h1 data-ar="مركز فحص حسابات الألعاب والتطبيقات" data-en="Unified Games & Apps Account Checker">مركز فحص حسابات الألعاب والتطبيقات</h1>
-        <p data-ar="استعلم من واجهة واحدة عن تفاصيل الحسابات، الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان." data-en="Inspect full public account details, avatars, countries, followers, skins, wishlists, and competitive stats in one unified official screen.">
-            استعلم من واجهة واحدة عن تفاصيل الحسابات، الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان.
+        <span class="eyebrow-badge" data-ar="مركز التحقق الرسمي المباشر" data-en="Official Live Account Verification">مركز التحقق الرسمي المباشر</span>
+        <h1 data-ar="مركز فحص حسابات فري فاير وتيك توك" data-en="Free Fire & TikTok Account Checker">مركز فحص حسابات فري فاير وتيك توك</h1>
+        <p data-ar="استعلم من واجهة واحدة عن تفاصيل حسابات فري فاير وتيك توك: الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان." data-en="Inspect full public account details for Free Fire and TikTok — avatars, country, followers, skins, wishlists, and competitive stats in one official screen.">
+            استعلم من واجهة واحدة عن تفاصيل حسابات فري فاير وتيك توك: الصورة، الدولة، المشتركين، السكنات، قائمة الأمنيات، والإحصائيات التنافسية قبل الشحن عبر تطبيق نيشان.
         </p>
     </div>
 </section>
 
 <section class="checker-wrap">
     <div class="site-container">
-        <div class="filter-bar">
-            <div class="filter-tabs" id="category-tabs">
-                <button type="button" class="filter-tab active" data-cat="all" data-ar="جميع الخدمات ({{ games|length }})" data-en="All Services ({{ games|length }})">جميع الخدمات ({{ games|length }})</button>
-                <button type="button" class="filter-tab" data-cat="games" data-ar="الألعاب" data-en="Games">الألعاب</button>
-                <button type="button" class="filter-tab" data-cat="platforms" data-ar="منصات الألعاب" data-en="Gaming Platforms">منصات الألعاب</button>
-                <button type="button" class="filter-tab" data-cat="social" data-ar="التواصل الاجتماعي" data-en="Social Apps">التواصل الاجتماعي</button>
-            </div>
-        </div>
-
-        <!-- Unified Apps & Games Selector -->
+        <!-- Unified Free Fire & TikTok Selector -->
         <div class="apps-grid" id="apps-grid"></div>
 
         <!-- Unified Search Console -->
@@ -865,7 +823,7 @@
                 <!-- 1. Core KPI Stats (All Apps) -->
                 <div class="stats-grid" id="res-stats-grid"></div>
 
-                <!-- 2. Universal Showcase Gallery (Roblox 3D Skin, Minecraft 3D Body, Genshin Heroes, CoC/Brawl) -->
+                <!-- 2. Showcase Gallery (if provided) -->
                 <div class="rich-section" id="res-gallery-section" style="display:none;">
                     <div class="rich-head">
                         <div class="rich-title" id="res-gallery-title">معرض الحساب</div>
@@ -996,7 +954,6 @@
     let selectedGame = "{{ initial_game|escapejs }}" || "free_fire";
     const initialId = "{{ initial_id|escapejs }}";
     const initialRegion = "{{ initial_region|escapejs }}";
-    let activeCategory = "all";
     let checkerMode = "single";
     let lastLookupId = "";
     let loadedWishlist = [];
@@ -1045,7 +1002,7 @@
     function renderGamesGrid() {
         const isEn = document.documentElement.lang === 'en';
         appsGridEl.innerHTML = '';
-        GAMES.filter(g => activeCategory === 'all' || g.category === activeCategory).forEach(g => {
+        GAMES.forEach(g => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'app-card' + (g.key === selectedGame ? ' active' : '');
@@ -1229,7 +1186,7 @@
             statsGrid.appendChild(tile);
         });
 
-        // 2. Universal Visual Gallery (Roblox / Minecraft / Genshin / CoC / Brawl)
+        // 2. Visual Gallery (if provided)
         const galSec = document.getElementById('res-gallery-section');
         const galGrid = document.getElementById('res-gallery-grid');
         galGrid.innerHTML = '';
@@ -1279,7 +1236,7 @@
             ranksSec.style.display = 'none';
         }
 
-        // 4-9. Full Rich Free Fire Sections (or Generic Combat Stats / Guild like PUBG)
+        // 4-9. Full Rich Free Fire Sections
         if (ff) {
             renderFreeFireRichSections(ff);
         } else {
@@ -1680,15 +1637,6 @@
         }
         compareCard.classList.add('visible');
     }
-
-    document.querySelectorAll('#category-tabs .filter-tab').forEach(tab => {
-        tab.addEventListener('click', () => {
-            document.querySelectorAll('#category-tabs .filter-tab').forEach(t => t.classList.remove('active'));
-            tab.classList.add('active');
-            activeCategory = tab.getAttribute('data-cat');
-            renderGamesGrid();
-        });
-    });
 
     document.getElementById('unified-lookup-form').addEventListener('submit', e => {
         e.preventDefault();
