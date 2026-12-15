@@ -440,6 +440,19 @@ class AppTranslations {
       'type_to_confirm': 'لتأكيد الحذف، يرجى كتابة "{word}" أدناه:',
       'no_packages_available': 'لا تتوفر باقات لهذا البرنامج حالياً',
 
+      // Account Checker (Free Fire & TikTok)
+      'account_checker_title': 'فحص الحساب قبل الشحن',
+      'quick_check_banner': 'تحقق من الحساب قبل الشحن',
+      'check_account_btn': 'استعلام عن الحساب',
+      'checking_account': 'جاري الاستعلام...',
+      'check_before_topup_hint': 'افحص الاسم والصورة والدولة قبل تأكيد الشحن',
+      'verified_account_owner': 'صاحب الحساب المؤكد',
+      'view_full_details': 'التفاصيل الكاملة',
+      'use_id_for_topup': 'استخدام هذا المعرّف للشحن',
+      'topup_this_account': 'شحن هذا الحساب الآن',
+      'enter_tiktok_username_or_id': 'اسم المستخدم (@username)',
+      'tiktok_id_hint': 'مثال: banderitax',
+
       // We will add more strings as we go through each file
     },
     'en': {
@@ -854,6 +867,19 @@ class AppTranslations {
       'account_deleted_success': 'Account deleted successfully',
       'type_to_confirm': 'To confirm deletion, please type "{word}" below:',
       'no_packages_available': 'No packages available for this program currently',
+
+      // Account Checker (Free Fire & TikTok)
+      'account_checker_title': 'Account Checker',
+      'quick_check_banner': 'Verify Account Before Top-Up',
+      'check_account_btn': 'Verify Account',
+      'checking_account': 'Checking...',
+      'check_before_topup_hint': 'Verify name, avatar & country before top-up',
+      'verified_account_owner': 'Verified Account Owner',
+      'view_full_details': 'Full Details',
+      'use_id_for_topup': 'Use This ID for Top-Up',
+      'topup_this_account': 'Top-Up This Account',
+      'enter_tiktok_username_or_id': 'TikTok Username (@username)',
+      'tiktok_id_hint': 'Example: banderitax',
     },
   };
 

@@ -1043,7 +1043,81 @@ class ApiService {
       );
       return jsonDecode(utf8.decode(response.bodyBytes));
     } catch (e) {
-      return {'status': 'error', 'message': '_getErrorMessage(e)'};
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  // Resolve relative media/static asset paths against server root URL
+  static String resolveMediaUrl(String? rawPath) {
+    final path = (rawPath ?? '').trim();
+    if (path.isEmpty) return '';
+    if (path.startsWith('http://') || path.startsWith('https://') || path.startsWith('assets/')) {
+      return path;
+    }
+    var root = baseUrl;
+    if (root.endsWith('/api')) root = root.substring(0, root.length - 4);
+    if (root.endsWith('/')) root = root.substring(0, root.length - 1);
+    return path.startsWith('/') ? '$root$path' : '$root/$path';
+  }
+
+  // Detect whether a catalog game supports pre-topup Free Fire or TikTok lookup
+  static String? detectLookupGameKey(Game game) {
+    if ((game.inputType ?? 'id') == 'none') return null;
+    final haystack = '${game.id} ${game.name} ${game.nameAr ?? ''} ${game.nameEn ?? ''}'.toLowerCase();
+    if (haystack.contains('free_fire') || haystack.contains('free fire') || haystack.contains('فري فاير')) {
+      return 'free_fire';
+    }
+    if (haystack.contains('tiktok') || haystack.contains('تيك توك')) {
+      return 'tiktok';
+    }
+    return null;
+  }
+
+  // Public account verification lookup for Free Fire and TikTok
+  static Future<Map<String, dynamic>> lookupAccount({
+    required String gameKey,
+    required String query,
+    String region = '',
+  }) async {
+    try {
+      final params = <String, String>{
+        'game': gameKey,
+        'q': query.trim(),
+        if (region.trim().isNotEmpty) 'region': region.trim(),
+      };
+      final uri = Uri.parse('$baseUrl/game-lookup/').replace(queryParameters: params);
+      final response = await http.get(uri).timeout(const Duration(seconds: 26));
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is Map<String, dynamic>) return decoded;
+      }
+      return {'status': 'error', 'message': 'تعذر التحقق من الحساب حالياً، يرجى المحاولة مجدداً.'};
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  // Free Fire 1v1 competitive comparison lookup
+  static Future<Map<String, dynamic>> compareFreeFireAccounts({
+    required String id1,
+    required String id2,
+    String region = '',
+  }) async {
+    try {
+      final params = <String, String>{
+        'id1': id1.trim(),
+        'id2': id2.trim(),
+        if (region.trim().isNotEmpty) 'region': region.trim(),
+      };
+      final uri = Uri.parse('$baseUrl/free-fire-compare/').replace(queryParameters: params);
+      final response = await http.get(uri).timeout(const Duration(seconds: 28));
+      if (response.statusCode == 200 && response.bodyBytes.isNotEmpty) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is Map<String, dynamic>) return decoded;
+      }
+      return {'status': 'error', 'message': 'تعذر إجراء المقارنة حالياً، يرجى المحاولة مجدداً.'};
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
     }
   }
 }

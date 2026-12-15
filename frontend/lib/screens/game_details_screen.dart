@@ -17,6 +17,7 @@ import '../utils/ad_helper.dart';
 import '../providers/locale_provider.dart';
 import '../widgets/glowing_background.dart';
 import '../utils/package_translator.dart';
+import 'account_checker_screen.dart';
 
 String? _getRemainingPromoTime(String? dateStr, bool isAr) {
   if (dateStr == null) return null;
@@ -36,8 +37,15 @@ String? _getRemainingPromoTime(String? dateStr, bool isAr) {
 
 class GameDetailsScreen extends StatefulWidget {
   final Game game;
+  final String? initialPlayerId;
+  final Map<String, dynamic>? initialVerifiedProfile;
 
-  const GameDetailsScreen({super.key, required this.game});
+  const GameDetailsScreen({
+    super.key,
+    required this.game,
+    this.initialPlayerId,
+    this.initialVerifiedProfile,
+  });
 
   @override
   State<GameDetailsScreen> createState() => _GameDetailsScreenState();
@@ -48,12 +56,24 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
   int? _selectedIndex;
   bool _isLoading = false;
   bool _isGridView = false;
+  Map<String, dynamic>? _verifiedProfile;
+  String _verifiedQuery = '';
 
   @override
   void initState() {
     super.initState();
     _loadGridViewPreference();
+    if (widget.initialPlayerId != null && widget.initialPlayerId!.trim().isNotEmpty) {
+      _playerIdController.text = widget.initialPlayerId!.trim();
+    }
+    if (widget.initialVerifiedProfile != null) {
+      _verifiedProfile = widget.initialVerifiedProfile;
+      _verifiedQuery = _playerIdController.text.trim();
+    }
     _playerIdController.addListener(() {
+      if (_verifiedProfile != null && _playerIdController.text.trim() != _verifiedQuery) {
+        _verifiedProfile = null;
+      }
       setState(() {});
     });
     
@@ -91,6 +111,116 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     }
   }
 
+  Future<void> _openAccountChecker(String lookupKey, {StateSetter? sheetSetState}) async {
+    final result = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => AccountCheckerScreen(
+          initialGame: lookupKey,
+          initialQuery: _playerIdController.text.trim(),
+          returnOnSelect: true,
+        ),
+      ),
+    );
+    if (result != null && result['status'] == 'success' && mounted) {
+      final chosenId = (result['account_id'] ?? '').toString().trim();
+      setState(() {
+        if (chosenId.isNotEmpty) {
+          _playerIdController.text = chosenId;
+          _verifiedQuery = chosenId;
+        }
+        _verifiedProfile = result;
+      });
+      sheetSetState?.call(() {});
+    }
+  }
+
+  Widget _buildVerifiedMiniCard(
+    Map<String, dynamic> profile,
+    bool isDark,
+    Color textColor,
+    Color mutedColor,
+    Color primaryColor, {
+    String? lookupKey,
+    StateSetter? sheetSetState,
+  }) {
+    final avatarUrl = ApiService.resolveMediaUrl(profile['avatar']?.toString());
+    final nickname = (profile['nickname'] ?? '-').toString();
+    final region = (profile['region'] ?? '').toString().trim();
+    final stats = (profile['stats'] as List?)?.whereType<Map>().take(2).toList() ?? [];
+
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.14 : 0.1),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(11),
+            child: Container(
+              width: 44,
+              height: 44,
+              color: isDark ? Colors.black26 : Colors.white,
+              child: avatarUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: avatarUrl,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, __, ___) => Icon(Icons.person_rounded, color: primaryColor),
+                    )
+                  : Icon(Icons.person_rounded, color: primaryColor),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        nickname,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.verified_rounded, color: Color(0xFF10B981), size: 15),
+                  ],
+                ),
+                Text(
+                  [
+                    if (region.isNotEmpty) region,
+                    ...stats.map((s) => '${s['label']}: ${s['value']}'),
+                  ].join(' • '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: mutedColor, fontSize: 10),
+                ),
+              ],
+            ),
+          ),
+          if (lookupKey != null)
+            TextButton(
+              onPressed: () => _openAccountChecker(lookupKey, sheetSetState: sheetSetState),
+              style: TextButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                minimumSize: Size.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              child: Text(
+                context.tr('view_full_details'),
+                style: TextStyle(color: primaryColor, fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   void _showBottomSheetWizard(BuildContext context) {
     if (_selectedIndex == null) {
       _showErrorSnackBar(context.tr('please_select_package_first'));
@@ -115,7 +245,10 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     final isAr = Provider.of<LocaleProvider>(context, listen: false).isArabic;
     final localizedGameName = isAr ? (widget.game.nameAr ?? widget.game.name) : (widget.game.nameEn ?? widget.game.name);
     final String inputType = widget.game.inputType ?? 'id';
+    final String? lookupKey = ApiService.detectLookupGameKey(widget.game);
     bool isReviewingDetails = inputType == 'none';
+    bool isVerifyingInSheet = false;
+    String? verifyErrorInSheet;
 
     String imageUrl = widget.game.iconPath;
     final baseRaw = ApiService.baseUrl;
@@ -264,7 +397,11 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                         Row(
                           children: [
                             Text(
-                              inputType == 'phone' ? 'رقم الهاتف' : (inputType == 'email' ? 'البريد الإلكتروني' : (isAr ? 'معرف المستخدم' : 'User ID')),
+                              lookupKey == 'tiktok'
+                                  ? context.tr('enter_tiktok_username_or_id')
+                                  : (inputType == 'phone'
+                                      ? 'رقم الهاتف'
+                                      : (inputType == 'email' ? 'البريد الإلكتروني' : (isAr ? 'معرف المستخدم' : 'User ID'))),
                               style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 15),
                             ),
                             const Spacer(),
@@ -281,15 +418,19 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                           style: TextStyle(
                             color: textColor, 
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 2.0,
+                            letterSpacing: lookupKey == 'tiktok' ? 0.4 : 2.0,
                             fontSize: 18,
                           ),
                           onChanged: (val) {
+                            verifyErrorInSheet = null;
+                            if (_verifiedProfile != null && val.trim() != _verifiedQuery) {
+                              _verifiedProfile = null;
+                            }
                             setSheetState(() {});
                             setState(() {}); // sync with parent
                           },
                           decoration: InputDecoration(
-                            hintText: context.tr('enter_id_here'),
+                            hintText: lookupKey == 'tiktok' ? context.tr('tiktok_id_hint') : context.tr('enter_id_here'),
                             hintStyle: TextStyle(color: mutedColor.withValues(alpha: 0.5), letterSpacing: 0, fontSize: 14),
                             filled: true,
                             fillColor: isDark ? Colors.black12 : Colors.grey.shade100,
@@ -310,13 +451,16 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                 final data = await Clipboard.getData('text/plain');
                                 if (data != null && data.text != null) {
                                   _playerIdController.text = data.text!.trim();
+                                  verifyErrorInSheet = null;
                                   setSheetState(() {});
                                   setState(() {});
                                 }
                               },
                             ),
                           ),
-                          keyboardType: (inputType == 'phone' || inputType == 'id') ? TextInputType.number : TextInputType.emailAddress,
+                          keyboardType: lookupKey == 'tiktok'
+                              ? TextInputType.text
+                              : ((inputType == 'phone' || inputType == 'id') ? TextInputType.number : TextInputType.emailAddress),
                         ),
                         const SizedBox(height: 8),
                         Row(
@@ -336,6 +480,72 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                             ),
                           ],
                         ),
+                        if (lookupKey != null) ...[
+                          const SizedBox(height: 12),
+                          SizedBox(
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: (isVerifyingInSheet || !canProceedFromId)
+                                  ? null
+                                  : () async {
+                                      final q = _playerIdController.text.trim();
+                                      FocusScope.of(sheetCtx).unfocus();
+                                      setSheetState(() {
+                                        isVerifyingInSheet = true;
+                                        verifyErrorInSheet = null;
+                                      });
+                                      final res = await ApiService.lookupAccount(gameKey: lookupKey, query: q);
+                                      if (!mounted) return;
+                                      setSheetState(() {
+                                        isVerifyingInSheet = false;
+                                        if (res['status'] == 'success') {
+                                          _verifiedProfile = res;
+                                          _verifiedQuery = q;
+                                        } else {
+                                          _verifiedProfile = null;
+                                          verifyErrorInSheet = (res['message'] ?? context.tr('unexpected_error')).toString();
+                                        }
+                                      });
+                                      setState(() {});
+                                    },
+                              style: OutlinedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 10),
+                                side: BorderSide(color: primaryColor.withValues(alpha: 0.6)),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                              ),
+                              icon: isVerifyingInSheet
+                                  ? SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: primaryColor),
+                                    )
+                                  : Icon(Icons.manage_search_rounded, color: primaryColor, size: 20),
+                              label: Text(
+                                isVerifyingInSheet ? context.tr('checking_account') : context.tr('check_account_btn'),
+                                style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
+                              ),
+                            ),
+                          ),
+                          if (verifyErrorInSheet != null) ...[
+                            const SizedBox(height: 8),
+                            Text(
+                              verifyErrorInSheet!,
+                              style: TextStyle(color: Colors.red.shade400, fontSize: 12, fontWeight: FontWeight.w600),
+                            ),
+                          ],
+                          if (_verifiedProfile != null && _verifiedQuery == _playerIdController.text.trim()) ...[
+                            const SizedBox(height: 10),
+                            _buildVerifiedMiniCard(
+                              _verifiedProfile!,
+                              isDark,
+                              textColor,
+                              mutedColor,
+                              primaryColor,
+                              lookupKey: lookupKey,
+                              sheetSetState: setSheetState,
+                            ),
+                          ],
+                        ],
                         
                         const SizedBox(height: 24),
                         
@@ -521,6 +731,16 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                           letterSpacing: 1.2,
                                         ),
                                       ),
+                                      if (_verifiedProfile != null && _verifiedQuery == _playerIdController.text.trim()) ...[
+                                        const SizedBox(height: 10),
+                                        _buildVerifiedMiniCard(
+                                          _verifiedProfile!,
+                                          isDark,
+                                          textColor,
+                                          mutedColor,
+                                          primaryColor,
+                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -1012,6 +1232,87 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                             ),
                           ),
                           
+                          // Pre-Topup Account Verification Banner (Free Fire & TikTok)
+                          if (ApiService.detectLookupGameKey(game) != null) ...[
+                            Builder(
+                              builder: (ctx) {
+                                final lKey = ApiService.detectLookupGameKey(game)!;
+                                final isArBanner = Provider.of<LocaleProvider>(ctx).isArabic;
+                                final hasChecked = _verifiedProfile != null && _verifiedQuery.isNotEmpty;
+                                return Padding(
+                                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                                  child: InkWell(
+                                    onTap: () => _openAccountChecker(lKey),
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                                      decoration: BoxDecoration(
+                                        color: hasChecked
+                                            ? const Color(0xFF10B981).withValues(alpha: isDark ? 0.14 : 0.1)
+                                            : primaryColor.withValues(alpha: isDark ? 0.12 : 0.08),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: hasChecked
+                                              ? const Color(0xFF10B981).withValues(alpha: 0.45)
+                                              : primaryColor.withValues(alpha: 0.32),
+                                        ),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Container(
+                                            width: 36,
+                                            height: 36,
+                                            decoration: BoxDecoration(
+                                              color: (hasChecked ? const Color(0xFF10B981) : primaryColor).withValues(alpha: 0.16),
+                                              borderRadius: BorderRadius.circular(10),
+                                            ),
+                                            child: Icon(
+                                              hasChecked ? Icons.verified_user_rounded : Icons.manage_search_rounded,
+                                              color: hasChecked ? const Color(0xFF10B981) : primaryColor,
+                                              size: 20,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 11),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  hasChecked
+                                                      ? '${_verifiedProfile!['nickname'] ?? _verifiedQuery} ($_verifiedQuery)'
+                                                      : ctx.tr('quick_check_banner'),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: textColor,
+                                                    fontWeight: FontWeight.bold,
+                                                    fontSize: 13,
+                                                    fontFamily: 'Cairo',
+                                                  ),
+                                                ),
+                                                Text(
+                                                  hasChecked
+                                                      ? ((_verifiedProfile!['region'] ?? '').toString().isNotEmpty
+                                                          ? _verifiedProfile!['region'].toString()
+                                                          : (isArBanner ? 'الحساب جاهز للشحن — اضغط للتفاصيل' : 'Verified — tap for full profile'))
+                                                      : ctx.tr('check_before_topup_hint'),
+                                                  maxLines: 1,
+                                                  overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(color: mutedTextColor, fontSize: 11),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          Icon(Icons.arrow_forward_ios_rounded, size: 15, color: primaryColor),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+
                           // Packages Section Header
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 16.0),
