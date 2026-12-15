@@ -8,7 +8,7 @@
 <style>
     /* Rich Official Nishan Hero */
     .hero-section {
-        padding: clamp(40px, 6vw, 76px) 0 60px;
+        padding: clamp(22px, 4.5vw, 56px) 0 clamp(26px, 4.5vw, 48px);
         border-bottom: 1px solid var(--border-subtle);
         position: relative;
         overflow: hidden;
@@ -17,8 +17,8 @@
     .hero-section::before {
         content: "";
         position: absolute;
-        width: 520px;
-        height: 520px;
+        width: 440px;
+        height: 440px;
         border-radius: 50%;
         background: radial-gradient(circle, rgba(245, 158, 11, 0.13), transparent 68%);
         top: -140px;
@@ -29,7 +29,7 @@
     .hero-grid {
         display: grid;
         grid-template-columns: 1.08fr 0.92fr;
-        gap: 44px;
+        gap: clamp(20px, 4vw, 38px);
         align-items: center;
         position: relative;
         z-index: 1;
@@ -38,22 +38,22 @@
     .gold-eyebrow {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
-        padding: 6px 15px;
+        gap: 6px;
+        padding: 5px 12px;
         border-radius: 999px;
-        font-size: 0.82rem;
+        font-size: 0.76rem;
         font-weight: 700;
         background: linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(29, 78, 216, 0.16));
         color: #FCD34D;
         border: 1px solid rgba(245, 158, 11, 0.35);
-        margin-bottom: 16px;
+        margin-bottom: 12px;
     }
 
     .hero-title {
-        font-size: clamp(2.05rem, 4vw, 3.15rem);
+        font-size: clamp(1.48rem, 3.6vw, 2.75rem);
         font-weight: 900;
         color: var(--text-primary);
-        margin-bottom: 18px;
+        margin-bottom: 12px;
         line-height: 1.28;
     }
 
@@ -65,17 +65,17 @@
 
     .hero-lead {
         color: var(--text-secondary);
-        font-size: 1.05rem;
-        margin-bottom: 28px;
-        max-width: 580px;
+        font-size: clamp(0.88rem, 1.8vw, 1rem);
+        margin-bottom: 20px;
+        max-width: 560px;
     }
 
     .hero-ctas {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 10px;
         flex-wrap: wrap;
-        margin-bottom: 32px;
+        margin-bottom: 22px;
     }
 
     .btn-gplay {
@@ -217,32 +217,32 @@
 
     /* Sections */
     .section-block {
-        padding: 68px 0;
+        padding: clamp(28px, 5vw, 56px) 0;
         border-bottom: 1px solid var(--border-subtle);
     }
 
     .section-head {
         text-align: center;
-        max-width: 680px;
-        margin: 0 auto 40px;
+        max-width: 660px;
+        margin: 0 auto clamp(20px, 3.5vw, 34px);
     }
 
     .section-head h2 {
-        font-size: clamp(1.6rem, 3vw, 2.2rem);
+        font-size: clamp(1.24rem, 2.8vw, 1.95rem);
         font-weight: 800;
-        margin-bottom: 10px;
+        margin-bottom: 8px;
     }
 
     .section-head p {
         color: var(--text-muted);
-        font-size: 0.98rem;
+        font-size: clamp(0.85rem, 1.8vw, 0.94rem);
     }
 
     /* 4 Visual Illustrated Category Cards */
     .categories-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(265px, 1fr));
-        gap: 20px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+        gap: clamp(12px, 2vw, 18px);
     }
 
     .category-card {
@@ -340,19 +340,19 @@
     /* Supported Brands Visual Showcase Grid */
     .brands-showcase {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-        gap: 14px;
-        margin-top: 30px;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: clamp(8px, 1.5vw, 12px);
+        margin-top: 22px;
     }
 
     .brand-tile {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         background: var(--bg-surface);
         border: 1px solid var(--border-subtle);
-        border-radius: 14px;
-        padding: 13px 15px;
+        border-radius: 13px;
+        padding: 11px 13px;
         transition: all 0.18s ease;
     }
 
@@ -363,9 +363,9 @@
     }
 
     .brand-tile img {
-        width: 42px;
-        height: 42px;
-        border-radius: 10px;
+        width: 38px;
+        height: 38px;
+        border-radius: 9px;
         object-fit: cover;
         border: 1px solid var(--border-strong);
         flex-shrink: 0;
@@ -374,20 +374,20 @@
     .brand-tile-info strong {
         display: block;
         font-family: 'Cairo', sans-serif;
-        font-size: 0.93rem;
+        font-size: 0.88rem;
         color: var(--text-primary);
     }
 
     .brand-tile-info span {
-        font-size: 0.74rem;
+        font-size: 0.72rem;
         color: var(--text-muted);
     }
 
     /* Interactive Mini-Games Visual Cards */
     .rewards-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: clamp(12px, 2vw, 16px);
     }
 
     .reward-card {
@@ -436,8 +436,8 @@
     /* 4 Steps */
     .steps-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
-        gap: 18px;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+        gap: clamp(12px, 2vw, 16px);
     }
 
     .step-card {
@@ -476,15 +476,15 @@
 
     /* Final Official Download Banner */
     .download-banner {
-        margin-block: 60px;
+        margin-block: clamp(26px, 4.5vw, 48px);
         background: linear-gradient(135deg, #101F3F 0%, #0B1326 65%, #1A1726 100%);
         border: 1px solid rgba(245, 158, 11, 0.32);
-        border-radius: 24px;
-        padding: clamp(28px, 4.5vw, 48px);
+        border-radius: 20px;
+        padding: clamp(20px, 3.8vw, 40px);
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 28px;
+        gap: 20px;
         flex-wrap: wrap;
         box-shadow: var(--shadow-card);
     }
@@ -492,14 +492,14 @@
     .download-banner-brand {
         display: flex;
         align-items: center;
-        gap: 20px;
-        max-width: 640px;
+        gap: 16px;
+        max-width: 600px;
     }
 
     .download-banner-brand img.app-crest {
-        width: 74px;
-        height: 74px;
-        border-radius: 18px;
+        width: 64px;
+        height: 64px;
+        border-radius: 16px;
         border: 2px solid rgba(245, 158, 11, 0.45);
         flex-shrink: 0;
     }
@@ -514,6 +514,138 @@
         .download-banner-brand {
             flex-direction: column;
             align-items: flex-start;
+        }
+    }
+
+    @media (max-width: 640px) {
+        .hero-ctas > a {
+            flex: 1 1 145px;
+            justify-content: center;
+            padding: 10px 14px;
+        }
+        .btn-gplay {
+            border-radius: 11px;
+        }
+        .btn-gplay img {
+            width: 22px;
+            height: 22px;
+        }
+        .btn-gplay-main {
+            font-size: 0.92rem;
+        }
+        .btn-outline-gold {
+            font-size: 0.86rem;
+            border-radius: 11px;
+        }
+        .trust-strip {
+            gap: 7px;
+            padding-top: 14px;
+        }
+        .trust-box {
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .trust-box strong {
+            font-size: 0.82rem;
+        }
+        .trust-box span {
+            font-size: 0.72rem;
+            text-align: end;
+        }
+        .hero-visual-frame {
+            padding: 12px;
+            border-radius: 18px;
+        }
+        .hero-visual-img {
+            max-height: 230px;
+            border-radius: 12px;
+        }
+        .visual-floating-bar {
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .visual-stat-pill {
+            padding: 7px 5px;
+            border-radius: 10px;
+        }
+        .visual-stat-pill strong {
+            font-size: 0.8rem;
+        }
+        .visual-stat-pill span {
+            font-size: 0.65rem;
+            display: block;
+            line-height: 1.25;
+        }
+        .category-art-wrap {
+            height: 132px;
+        }
+        .category-body {
+            padding: 14px 15px 16px;
+            gap: 7px;
+        }
+        .category-body h3 {
+            font-size: 1.02rem;
+        }
+        .category-body p {
+            font-size: 0.83rem;
+        }
+        .brands-showcase {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+            margin-top: 18px;
+        }
+        .brand-tile {
+            padding: 9px 10px;
+            gap: 8px;
+            border-radius: 11px;
+        }
+        .brand-tile img {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+        }
+        .brand-tile-info {
+            min-width: 0;
+        }
+        .brand-tile-info strong {
+            font-size: 0.82rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .brand-tile-info span {
+            font-size: 0.68rem;
+        }
+        .reward-card, .step-card {
+            padding: 16px 15px;
+            border-radius: 14px;
+            gap: 10px;
+        }
+        .reward-svg-box {
+            width: 46px;
+            height: 46px;
+            border-radius: 12px;
+        }
+        .reward-svg-box img {
+            width: 28px;
+            height: 28px;
+        }
+        .download-banner-brand {
+            flex-direction: row;
+            align-items: center;
+            gap: 12px;
+        }
+        .download-banner-brand img.app-crest {
+            width: 50px;
+            height: 50px;
+            border-radius: 13px;
+        }
+        .download-banner .btn-gplay {
+            width: 100%;
+            justify-content: center;
         }
     }
 </style>
