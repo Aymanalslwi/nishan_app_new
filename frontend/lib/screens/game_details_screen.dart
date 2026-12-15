@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
+import 'package:intl/intl.dart' hide TextDirection;
 import '../models/game.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
@@ -16,6 +16,7 @@ import '../l10n/app_translations.dart';
 import '../utils/ad_helper.dart';
 import '../providers/locale_provider.dart';
 import '../widgets/glowing_background.dart';
+import '../widgets/brand_marks.dart';
 import '../utils/package_translator.dart';
 import 'account_checker_screen.dart';
 
@@ -122,7 +123,8 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
       ),
     );
     if (result != null && result['status'] == 'success' && mounted) {
-      final chosenId = (result['account_id'] ?? '').toString().trim();
+      final rawChosen = (result['account_id'] ?? '').toString().trim();
+      final chosenId = lookupKey == 'tiktok' ? rawChosen.replaceFirst(RegExp(r'^@+'), '') : rawChosen;
       setState(() {
         if (chosenId.isNotEmpty) {
           _playerIdController.text = chosenId;
@@ -144,21 +146,22 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     StateSetter? sheetSetState,
   }) {
     final avatarUrl = ApiService.resolveMediaUrl(profile['avatar']?.toString());
-    final nickname = (profile['nickname'] ?? '-').toString();
-    final region = (profile['region'] ?? '').toString().trim();
+    final nickname = BrandMarks.cleanDisplayText((profile['nickname'] ?? '-').toString());
+    final region = BrandMarks.cleanDisplayText((profile['region'] ?? '').toString());
+    final gameKey = (profile['game'] ?? lookupKey ?? 'free_fire').toString();
     final stats = (profile['stats'] as List?)?.whereType<Map>().take(2).toList() ?? [];
 
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
-        color: const Color(0xFF10B981).withValues(alpha: isDark ? 0.14 : 0.1),
+        color: isDark ? const Color(0xFF06253A) : const Color(0xFFF0FDF4),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
               width: 44,
               height: 44,
@@ -166,10 +169,18 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
               child: avatarUrl.isNotEmpty
                   ? CachedNetworkImage(
                       imageUrl: avatarUrl,
+                      httpHeaders: const {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.tiktok.com/'},
                       fit: BoxFit.cover,
-                      errorWidget: (_, __, ___) => Icon(Icons.person_rounded, color: primaryColor),
+                      placeholder: (_, __) => Center(
+                        child: SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: primaryColor),
+                        ),
+                      ),
+                      errorWidget: (_, __, ___) => BrandMarks.platformLogo(gameKey, size: 44, radius: 10),
                     )
-                  : Icon(Icons.person_rounded, color: primaryColor),
+                  : BrandMarks.platformLogo(gameKey, size: 44, radius: 10),
             ),
           ),
           const SizedBox(width: 10),
@@ -181,7 +192,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                   children: [
                     Flexible(
                       child: Text(
-                        nickname,
+                        nickname.isNotEmpty ? nickname : '-',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
@@ -198,7 +209,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                   ].join(' • '),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: mutedColor, fontSize: 10),
+                  style: TextStyle(color: mutedColor, fontSize: 10.5),
                 ),
               ],
             ),
@@ -213,7 +224,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
               ),
               child: Text(
                 context.tr('view_full_details'),
-                style: TextStyle(color: primaryColor, fontSize: 11, fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
+                style: TextStyle(color: primaryColor, fontSize: 11.5, fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
               ),
             ),
         ],
@@ -273,7 +284,12 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
         String? sheetError;
         return StatefulBuilder(
           builder: (BuildContext sheetCtx, StateSetter setSheetState) {
-            final idLength = _playerIdController.text.trim().length;
+            final rawTrimmed = _playerIdController.text.trim();
+            final idLength = rawTrimmed.length;
+            final effectiveLength = lookupKey == 'tiktok'
+                ? rawTrimmed.replaceFirst(RegExp(r'^@+'), '').length
+                : idLength;
+            final minRequired = lookupKey == 'tiktok' ? 2 : 4;
             bool canProceedFromId = false;
             if (inputType == 'none') {
               canProceedFromId = true;
@@ -281,6 +297,8 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
               canProceedFromId = idLength >= 9;
             } else if (inputType == 'email') {
               canProceedFromId = _playerIdController.text.contains('@') && _playerIdController.text.contains('.');
+            } else if (lookupKey == 'tiktok') {
+              canProceedFromId = effectiveLength >= 2;
             } else {
               canProceedFromId = idLength >= 4;
             }
@@ -415,11 +433,13 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                         const SizedBox(height: 12),
                         TextField(
                           controller: _playerIdController,
+                          textDirection: TextDirection.ltr,
+                          textAlign: TextAlign.left,
                           style: TextStyle(
                             color: textColor, 
                             fontWeight: FontWeight.bold,
-                            letterSpacing: lookupKey == 'tiktok' ? 0.4 : 2.0,
-                            fontSize: 18,
+                            letterSpacing: lookupKey == 'tiktok' ? 0.3 : 1.5,
+                            fontSize: 17,
                           ),
                           onChanged: (val) {
                             verifyErrorInSheet = null;
@@ -434,7 +454,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                             hintStyle: TextStyle(color: mutedColor.withValues(alpha: 0.5), letterSpacing: 0, fontSize: 14),
                             filled: true,
                             fillColor: isDark ? Colors.black12 : Colors.grey.shade100,
-                            contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+                            contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 14),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14.0),
                               borderSide: BorderSide(color: borderCol, width: 1.0),
@@ -443,7 +463,20 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                               borderRadius: BorderRadius.circular(14.0),
                               borderSide: BorderSide(color: primaryColor, width: 2),
                             ),
-                            prefixIcon: Icon(Icons.person, color: idLength > 0 ? primaryColor : mutedColor),
+                            prefixIcon: lookupKey == 'tiktok'
+                                ? Container(
+                                    width: 40,
+                                    alignment: Alignment.center,
+                                    child: Text(
+                                      '@',
+                                      style: TextStyle(
+                                        color: effectiveLength > 0 ? primaryColor : mutedColor,
+                                        fontWeight: FontWeight.bold,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  )
+                                : Icon(Icons.person, color: idLength > 0 ? primaryColor : mutedColor),
                             suffixIcon: IconButton(
                               icon: Icon(Icons.content_paste, color: primaryColor, size: 20),
                               tooltip: context.tr('paste'),
@@ -467,15 +500,17 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
                             Text(
-                              idLength < 4 && idLength > 0 ? context.tr('incomplete_id') : (idLength >= 4 ? context.tr('valid_id') : ''),
+                              effectiveLength < minRequired && effectiveLength > 0
+                                  ? context.tr('incomplete_id')
+                                  : (effectiveLength >= minRequired ? context.tr('valid_id') : ''),
                               style: TextStyle(
-                                color: idLength < 4 ? Colors.red.shade400 : Colors.green.shade500,
+                                color: effectiveLength < minRequired ? Colors.red.shade400 : Colors.green.shade500,
                                 fontSize: 12,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                             Text(
-                              context.tr('chars_length').replaceAll('{length}', idLength.toString()),
+                              context.tr('chars_length').replaceAll('{length}', effectiveLength.toString()),
                               style: TextStyle(color: mutedColor, fontSize: 12, fontWeight: FontWeight.bold),
                             ),
                           ],
@@ -1259,19 +1294,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                       ),
                                       child: Row(
                                         children: [
-                                          Container(
-                                            width: 36,
-                                            height: 36,
-                                            decoration: BoxDecoration(
-                                              color: (hasChecked ? const Color(0xFF10B981) : primaryColor).withValues(alpha: 0.16),
-                                              borderRadius: BorderRadius.circular(10),
-                                            ),
-                                            child: Icon(
-                                              hasChecked ? Icons.verified_user_rounded : Icons.manage_search_rounded,
-                                              color: hasChecked ? const Color(0xFF10B981) : primaryColor,
-                                              size: 20,
-                                            ),
-                                          ),
+                                          BrandMarks.platformLogo(lKey, size: 36, radius: 9),
                                           const SizedBox(width: 11),
                                           Expanded(
                                             child: Column(
@@ -1279,7 +1302,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                               children: [
                                                 Text(
                                                   hasChecked
-                                                      ? '${_verifiedProfile!['nickname'] ?? _verifiedQuery} ($_verifiedQuery)'
+                                                      ? '${BrandMarks.cleanDisplayText((_verifiedProfile!['nickname'] ?? _verifiedQuery).toString())} ($_verifiedQuery)'
                                                       : ctx.tr('quick_check_banner'),
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
@@ -1293,8 +1316,8 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                                 Text(
                                                   hasChecked
                                                       ? ((_verifiedProfile!['region'] ?? '').toString().isNotEmpty
-                                                          ? _verifiedProfile!['region'].toString()
-                                                          : (isArBanner ? 'الحساب جاهز للشحن — اضغط للتفاصيل' : 'Verified — tap for full profile'))
+                                                          ? BrandMarks.cleanDisplayText(_verifiedProfile!['region'].toString())
+                                                          : (isArBanner ? 'الحساب مؤكد — اضغط لعرض الملف' : 'Verified — tap for details'))
                                                       : ctx.tr('check_before_topup_hint'),
                                                   maxLines: 1,
                                                   overflow: TextOverflow.ellipsis,
@@ -1303,7 +1326,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                               ],
                                             ),
                                           ),
-                                          Icon(Icons.arrow_forward_ios_rounded, size: 15, color: primaryColor),
+                                          Icon(Icons.arrow_forward_ios_rounded, size: 14, color: primaryColor),
                                         ],
                                       ),
                                     ),

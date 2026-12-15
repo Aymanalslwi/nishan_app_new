@@ -892,10 +892,10 @@
         <div class="console-card">
             <div class="console-top">
                 <div class="console-selected">
-                    <div class="app-icon-box" id="console-icon">🎯</div>
+                    <div class="app-icon-box" id="console-icon">FF</div>
                     <div>
                         <div class="console-title" id="console-title">فحص الحساب</div>
-                        <div class="console-hint" id="console-hint">أدخل المعرّف للاستعلام المباشر</div>
+                        <div class="console-hint" id="console-hint">أدخل معرّف اللاعب أو اسم المستخدم للتحقق</div>
                     </div>
                 </div>
 
@@ -909,7 +909,7 @@
                 <input type="text" id="primary-query-input" class="field-input" placeholder="أدخل المعرّف..." required autocomplete="off">
                 <input type="text" id="second-query-input" class="field-input" placeholder="أدخل معرّف اللاعب الثاني (UID 2)..." autocomplete="off" style="display:none;">
                 <select id="region-select" class="field-select" style="display:none;" aria-label="السيرفر">
-                    <option value="">السيرفر: تلقائي ذكي (Auto)</option>
+                    <option value="">الخادم: تحديد تلقائي (Auto)</option>
                     <option value="me">الشرق الأوسط (ME)</option>
                     <option value="eu">أوروبا (Europe)</option>
                     <option value="ind">الهند (IND)</option>
@@ -1053,13 +1053,13 @@
 
                 <!-- 10. Optional On-Demand AI Tactical Assessment -->
                 <div class="ai-box" id="res-ai-box">
-                    <h4 id="res-ai-title">التقييم التحليلي الذكي للحساب</h4>
+                    <h4 id="res-ai-title">ملخص الأداء التحليلي للحساب</h4>
                     <p id="res-ai-text"></p>
                 </div>
 
                 <div class="dossier-actions">
                     <button type="button" class="btn-secondary" id="btn-copy-id">نسخ المعرّف</button>
-                    <button type="button" class="btn-secondary" id="btn-ai-report" style="display:none;" onclick="requestAiAnalysis()">التحليل الذكي للحساب (AI)</button>
+                    <button type="button" class="btn-secondary" id="btn-ai-report" style="display:none;" onclick="requestAiAnalysis()">التقرير التحليلي للحساب</button>
                     <a href="#" target="_blank" rel="noopener" class="btn-secondary" id="btn-ext-profile" style="display:none;">فتح الملف العام الخارجي ↗</a>
                     <a href="https://play.google.com/store/apps/details?id=com.nishan.official" target="_blank" rel="noopener" class="btn-primary">شحن الحساب عبر تطبيق نيشان</a>
                 </div>

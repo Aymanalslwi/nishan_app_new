@@ -125,7 +125,7 @@ class MultiGameCheckService:
         if not query or len(query) > 80:
             return {"status": "error", "message": "يرجى إدخال معرّف أو اسم مستخدم صحيح."}
 
-        cache_key = f"multi_lookup_v8_{game_key}_{query.lower()}_{reg_clean}"
+        cache_key = f"multi_lookup_v9_{game_key}_{query.lower()}_{reg_clean}"
         cached = cache.get(cache_key)
         if cached:
             return cached
@@ -192,7 +192,7 @@ class MultiGameCheckService:
         if data.get("diamond_cost") and str(data.get("diamond_cost")) not in ("-", "0"):
             stats.append({"label": "مؤشر الإنفاق الماسي", "value": cls._format_compact_num(data.get("diamond_cost"))})
 
-        source_label = "بيانات حية رسمية (Garena Live) ✅" if data.get("data_source") == "live_garena" else "سجل محفوظ"
+        source_label = "خوادم غارينا المباشرة" if data.get("data_source") == "live_garena" else "سجل محفوظ"
         stats.append({"label": "مصدر البيانات", "value": source_label})
 
         ranks = []
@@ -267,7 +267,7 @@ class MultiGameCheckService:
                 "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
                 "Accept-Language": "en-US,en;q=0.9",
             }
-            r = requests.get(f"https://www.tiktok.com/@{username}", headers=hdr, timeout=(3.5, 6.5))
+            r = requests.get(f"https://www.tiktok.com/@{username}", headers=hdr, timeout=(4.0, 9.0))
             if r.status_code != 200 or "__UNIVERSAL_DATA_FOR_REHYDRATION__" not in r.text:
                 return {}
             m = re.search(r'<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__"[^>]*>(.*?)</script>', r.text)
@@ -411,6 +411,19 @@ class MultiGameCheckService:
         except Exception:
             return {}
 
+    _TIKTOK_GENERIC_TITLES = (
+        "visit tiktok", "discover profiles", "make your day", "log in", "sign up",
+        "watch, discover", "couldn't find this account", "user not found", "page not available",
+        "tiktok",
+    )
+
+    @classmethod
+    def _is_generic_tiktok_title(cls, title: str) -> bool:
+        low = (title or "").strip().lower()
+        if not low:
+            return True
+        return any(low == marker or (len(marker) > 7 and marker in low) for marker in cls._TIKTOK_GENERIC_TITLES)
+
     @classmethod
     def _tiktok_fetch_bot_card(cls, username: str) -> dict:
         out = {}
@@ -423,21 +436,24 @@ class MultiGameCheckService:
             title_m = re.search(r'property="og:title"\s+content="([^"]+)"', txt)
             desc_m = re.search(r'property="og:description"\s+content="([^"]+)"', txt)
             uid_m = re.search(r'user/profile/(\d+)', txt)
-            if img_m and "tiktok-logo" not in img_m.group(1):
-                out["found"] = True
+            has_real_avatar = False
+            if img_m and "tiktok-logo" not in img_m.group(1) and "tiktok_web" not in img_m.group(1):
+                has_real_avatar = True
                 out["avatar"] = html.unescape(img_m.group(1))
+            has_real_name = False
             if title_m:
                 raw_t = html.unescape(title_m.group(1)).replace(" on TikTok", "").strip()
-                if raw_t and raw_t.lower() != "tiktok":
-                    out["found"] = True
+                if raw_t and not cls._is_generic_tiktok_title(raw_t):
+                    has_real_name = True
                     out["nickname"] = raw_t
             if uid_m:
                 out["id"] = uid_m.group(1)
+            has_stats = False
             if desc_m:
                 desc = html.unescape(desc_m.group(1))
                 st_m = re.search(r'([\d.,]+[kKmMbB]?)\s+Followers,\s*([\d.,]+[kKmMbB]?)\s+Following,\s*([\d.,]+[kKmMbB]?)\s+Likes', desc, re.I)
                 if st_m:
-                    out["found"] = True
+                    has_stats = True
                     out["followers_compact"] = st_m.group(1)
                     out["following_compact"] = st_m.group(2)
                     out["likes_compact"] = st_m.group(3)
@@ -445,6 +461,8 @@ class MultiGameCheckService:
                     tail = desc.split(" - ", 1)[1].strip()
                     if not tail.startswith("Watch awesome short videos"):
                         out["bio"] = tail
+            if has_real_name and (has_stats or has_real_avatar or bool(out.get("id"))):
+                out["found"] = True
         except Exception:
             pass
         return out
@@ -466,7 +484,7 @@ class MultiGameCheckService:
             f_ios = ex.submit(cls._tiktok_fetch_profile_ios, username)
             f_emb = ex.submit(cls._tiktok_fetch_embed_and_country, username)
             f_cnt = ex.submit(cls._tiktok_fetch_countik, username)
-            concurrent.futures.wait([f_ios, f_emb, f_cnt], timeout=9.5)
+            concurrent.futures.wait([f_ios, f_emb, f_cnt], timeout=12.5)
             for fut, target_name in ((f_ios, "ios"), (f_emb, "emb"), (f_cnt, "cnt")):
                 if fut.done():
                     try:
@@ -487,11 +505,13 @@ class MultiGameCheckService:
             p_bot = cls._tiktok_fetch_bot_card(username)
 
         if not any(src.get("found") for src in (p_ios, p_emb, p_cnt, p_bot)):
-            return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك عام باسم '@{username}'."}
+            return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك باسم '@{username}'. تأكد من كتابة اسم المستخدم بشكل صحيح."}
 
         # Merge best non-empty values across sources (exact ints > compact bot counts, HD avatar > thumb)
         username_canon = p_ios.get("username") or p_cnt.get("username") or p_emb.get("username") or username
         nickname = p_ios.get("nickname") or p_emb.get("nickname") or p_cnt.get("nickname") or p_bot.get("nickname") or username_canon
+        if cls._is_generic_tiktok_title(nickname) and not any(src.get("id") for src in (p_ios, p_emb, p_cnt)):
+            return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك باسم '@{username}'. تأكد من كتابة اسم المستخدم بشكل صحيح."}
         numeric_id = p_ios.get("id") or p_cnt.get("id") or p_emb.get("id") or p_bot.get("id") or ""
         avatar = p_ios.get("avatar") or p_bot.get("avatar") or p_emb.get("avatar_thumb") or p_cnt.get("avatar_thumb") or ""
         verified = bool(p_ios.get("verified") or p_emb.get("verified") or p_cnt.get("verified"))
@@ -559,7 +579,7 @@ class MultiGameCheckService:
             stats.append({"label": "تاريخ إنشاء الحساب", "value": f"{created_date}" + (f" ({account_age})" if account_age else "")})
         if bio_link:
             stats.append({"label": "الرابط في البايو", "value": bio_link})
-        stats.append({"label": "صلاحية شحن العملات", "value": "متاح وصالح للشحن ✅"})
+        stats.append({"label": "حالة الحساب", "value": "متاح لاستقبال العملات"})
 
         return {
             "status": "success",

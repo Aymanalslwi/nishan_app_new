@@ -11,6 +11,7 @@ import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
+import '../widgets/brand_marks.dart';
 import '../widgets/glowing_background.dart';
 import 'game_details_screen.dart';
 
@@ -50,9 +51,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   String _combatTab = 'squad';
 
   static const List<Map<String, String>> _regions = [
-    {'value': '', 'ar': 'السيرفر: تلقائي ذكي (Auto)', 'en': 'Server: Auto Detect'},
+    {'value': '', 'ar': 'الخادم: تحديد تلقائي', 'en': 'Server: Auto'},
     {'value': 'me', 'ar': 'الشرق الأوسط (ME)', 'en': 'Middle East (ME)'},
-    {'value': 'eu', 'ar': 'أوروبا (Europe)', 'en': 'Europe (EU)'},
+    {'value': 'eu', 'ar': 'أوروبا (EU)', 'en': 'Europe (EU)'},
     {'value': 'ind', 'ar': 'الهند (IND)', 'en': 'India (IND)'},
     {'value': 'sg', 'ar': 'سنغافورة (SG)', 'en': 'Singapore (SG)'},
     {'value': 'br', 'ar': 'البرازيل (BR)', 'en': 'Brazil (BR)'},
@@ -62,11 +63,11 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   ];
 
   static const List<Map<String, String>> _standardSlots = [
-    {'key': 'head', 'title': 'الرأس / الشعر', 'emoji': '🧢'},
-    {'key': 'mask', 'title': 'القناع / الوجه', 'emoji': '🎭'},
-    {'key': 'top', 'title': 'القميص / السترة', 'emoji': '👕'},
-    {'key': 'bottom', 'title': 'السروال', 'emoji': '👖'},
-    {'key': 'shoes', 'title': 'الحذاء', 'emoji': '👟'},
+    {'key': 'head', 'title': 'الرأس والشعر'},
+    {'key': 'mask', 'title': 'القناع والوجه'},
+    {'key': 'top', 'title': 'السترة والقميص'},
+    {'key': 'bottom', 'title': 'البنطال'},
+    {'key': 'shoes', 'title': 'الحذاء'},
   ];
 
   @override
@@ -109,12 +110,12 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   }
 
   Future<void> _runLookup() async {
-    final q1 = _queryController.text.trim();
-    if (q1.isEmpty) {
+    final rawQ = _queryController.text.trim();
+    if (rawQ.isEmpty) {
       setState(() {
         _errorMsg = _selectedGame == 'tiktok'
-            ? 'يرجى إدخال اسم مستخدم تيك توك أولاً.'
-            : 'يرجى إدخال معرّف لاعب فري فاير أولاً.';
+            ? 'يرجى إدخال اسم المستخدم في تيك توك للمتابعة.'
+            : 'يرجى إدخال معرّف اللاعب (UID) للمتابعة.';
       });
       return;
     }
@@ -134,12 +135,12 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       if (q2.isEmpty) {
         setState(() {
           _isLoading = false;
-          _errorMsg = 'يرجى إدخال معرّف اللاعب الثاني للمقارنة.';
+          _errorMsg = 'يرجى إدخال معرّف اللاعب الثاني لإتمام المقارنة.';
         });
         return;
       }
       final resp = await ApiService.compareFreeFireAccounts(
-        id1: q1,
+        id1: rawQ,
         id2: q2,
         region: _selectedRegion,
       );
@@ -149,7 +150,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       if (p1 == null || p2 == null || p1['status'] != 'success' || p2['status'] != 'success') {
         setState(() {
           _isLoading = false;
-          _errorMsg = (p1?['message'] ?? p2?['message'] ?? resp['message'] ?? 'تعذر العثور على أحد الحسابين.').toString();
+          _errorMsg = (p1?['message'] ?? p2?['message'] ?? resp['message'] ?? 'لم يتم العثور على أحد الحسابين.').toString();
         });
         return;
       }
@@ -162,14 +163,14 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
 
     final resp = await ApiService.lookupAccount(
       gameKey: _selectedGame,
-      query: q1,
+      query: rawQ,
       region: _selectedGame == 'free_fire' ? _selectedRegion : '',
     );
     if (!mounted) return;
     if (resp['status'] != 'success') {
       setState(() {
         _isLoading = false;
-        _errorMsg = (resp['message'] ?? 'تعذر العثور على الحساب.').toString();
+        _errorMsg = (resp['message'] ?? 'لم يتم العثور على حساب مطابق لهذا المعرّف.').toString();
       });
       return;
     }
@@ -236,7 +237,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 style: TextStyle(
                   color: textColor,
                   fontWeight: FontWeight.bold,
-                  fontSize: 18,
+                  fontSize: 17,
                   fontFamily: 'Cairo',
                 ),
               ),
@@ -247,23 +248,23 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
             ),
             body: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+              padding: const EdgeInsets.fromLTRB(16, 6, 16, 36),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  _buildGameSelectorRow(isDark, isAr, surfaceColor, textColor, mutedColor, borderCol, primaryColor),
-                  const SizedBox(height: 14),
+                  _buildSegmentedPlatformSwitcher(isDark, isAr, surfaceColor, textColor, mutedColor, borderCol, primaryColor),
+                  const SizedBox(height: 12),
                   _buildSearchConsole(isDark, isAr, surfaceColor, textColor, mutedColor, borderCol, primaryColor),
                   if (_errorMsg != null) ...[
                     const SizedBox(height: 14),
-                    _buildErrorBanner(_errorMsg!),
+                    _buildNotFoundCard(_errorMsg!, isDark, isAr, surfaceColor, textColor, mutedColor, borderCol),
                   ],
                   if (_result != null) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     _buildResultDossier(isDark, isAr, surfaceColor, textColor, mutedColor, borderCol, primaryColor),
                   ],
                   if (_compareResult != null) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 16),
                     _buildCompareDossier(isDark, isAr, surfaceColor, textColor, mutedColor, borderCol, primaryColor),
                   ],
                 ],
@@ -275,7 +276,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
-  Widget _buildGameSelectorRow(
+  Widget _buildSegmentedPlatformSwitcher(
     bool isDark,
     bool isAr,
     Color surfaceColor,
@@ -288,78 +289,79 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       {
         'key': 'free_fire',
         'title': isAr ? 'فري فاير' : 'Free Fire',
-        'sub': isAr ? 'السكنات + الأمنيات + الرتب' : 'Skins, Wishlist & Ranks',
-        'icon': Icons.local_fire_department_rounded,
-        'accent': const Color(0xFFF59E0B),
+        'sub': isAr ? 'معرّف اللاعب' : 'Player UID',
       },
       {
         'key': 'tiktok',
         'title': isAr ? 'تيك توك' : 'TikTok',
-        'sub': isAr ? 'الدولة + المتابعين + الصورة' : 'Country, Followers & Avatar',
-        'icon': Icons.music_note_rounded,
-        'accent': const Color(0xFF3B82F6),
+        'sub': isAr ? 'اسم المستخدم' : 'Username',
       },
     ];
 
-    return Row(
-      children: items.map((item) {
-        final key = item['key'] as String;
-        final isSelected = _selectedGame == key;
-        final accent = item['accent'] as Color;
-        return Expanded(
-          child: Padding(
-            padding: EdgeInsetsDirectional.only(
-              end: key == 'free_fire' ? 5 : 0,
-              start: key == 'tiktok' ? 5 : 0,
-            ),
-            child: InkWell(
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderCol),
+      ),
+      child: Row(
+        children: items.map((item) {
+          final key = item['key']!;
+          final isSelected = _selectedGame == key;
+          return Expanded(
+            child: GestureDetector(
               onTap: () => _switchGame(key),
-              borderRadius: BorderRadius.circular(16),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
                 decoration: BoxDecoration(
                   color: isSelected
-                      ? accent.withValues(alpha: isDark ? 0.16 : 0.1)
-                      : surfaceColor,
-                  borderRadius: BorderRadius.circular(16),
+                      ? (isDark ? AppColors.darkElevated : Colors.white)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? accent : borderCol,
-                    width: isSelected ? 1.8 : 1.0,
+                    color: isSelected ? primaryColor.withValues(alpha: 0.45) : Colors.transparent,
                   ),
+                  boxShadow: isSelected && !isDark
+                      ? [
+                          BoxShadow(
+                            color: AppColors.royalBlue.withValues(alpha: 0.08),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ]
+                      : null,
                 ),
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(11),
-                      ),
-                      child: Icon(item['icon'] as IconData, color: accent, size: 22),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
+                    BrandMarks.platformLogo(key, size: 32, radius: 8),
+                    const SizedBox(width: 9),
+                    Flexible(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(
-                            item['title'] as String,
+                            item['title']!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: textColor,
+                              color: isSelected ? textColor : mutedColor,
                               fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                              fontSize: 13,
                               fontFamily: 'Cairo',
                             ),
                           ),
                           Text(
-                            item['sub'] as String,
+                            item['sub']!,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: mutedColor, fontSize: 10),
+                            style: TextStyle(
+                              color: mutedColor.withValues(alpha: 0.85),
+                              fontSize: 10,
+                            ),
                           ),
                         ],
                       ),
@@ -368,9 +370,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 ),
               ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -386,10 +388,10 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     final isFF = _selectedGame == 'free_fire';
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderCol),
       ),
       child: Column(
@@ -400,12 +402,12 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               Expanded(
                 child: Text(
                   isFF
-                      ? (isAr ? 'أدخل معرّف اللاعب (UID)' : 'Enter Player UID')
-                      : (isAr ? 'أدخل اسم مستخدم تيك توك (@username)' : 'Enter TikTok Username'),
+                      ? (isAr ? 'معرّف اللاعب (UID)' : 'Player UID')
+                      : (isAr ? 'اسم المستخدم' : 'Username'),
                   style: TextStyle(
                     color: textColor,
                     fontWeight: FontWeight.bold,
-                    fontSize: 14,
+                    fontSize: 13.5,
                     fontFamily: 'Cairo',
                   ),
                 ),
@@ -415,20 +417,20 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                   padding: const EdgeInsets.all(3),
                   decoration: BoxDecoration(
                     color: isDark ? Colors.black26 : AppColors.lightElevated,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(9),
                     border: Border.all(color: borderCol),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      _modeChip(isAr ? 'فحص' : 'Single', !_compareMode, primaryColor, textColor, mutedColor, () {
+                      _modeChip(isAr ? 'فحص فردي' : 'Single', !_compareMode, primaryColor, mutedColor, () {
                         setState(() {
                           _compareMode = false;
                           _compareResult = null;
                           _errorMsg = null;
                         });
                       }),
-                      _modeChip(isAr ? 'مقارنة' : '1v1', _compareMode, primaryColor, textColor, mutedColor, () {
+                      _modeChip(isAr ? 'مقارنة' : 'Compare', _compareMode, primaryColor, mutedColor, () {
                         setState(() {
                           _compareMode = true;
                           _result = null;
@@ -440,10 +442,11 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           _buildInputField(
             controller: _queryController,
-            hint: isFF ? (isAr ? 'مثال: 305000592' : 'e.g. 305000592') : (isAr ? 'مثال: banderitax' : 'e.g. banderitax'),
+            hint: isFF ? '305000592' : 'banderitax',
+            prefixLabel: isFF ? '#' : '@',
             keyboardType: isFF ? TextInputType.number : TextInputType.text,
             isDark: isDark,
             textColor: textColor,
@@ -455,7 +458,8 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
             const SizedBox(height: 10),
             _buildInputField(
               controller: _secondQueryController,
-              hint: isAr ? 'معرّف اللاعب الثاني (UID 2)...' : 'Second Player UID...',
+              hint: isAr ? 'معرّف اللاعب الثاني' : 'Second Player UID',
+              prefixLabel: '#',
               keyboardType: TextInputType.number,
               isDark: isDark,
               textColor: textColor,
@@ -473,30 +477,38 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: borderCol),
               ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: _selectedRegion,
-                  isExpanded: true,
-                  dropdownColor: surfaceColor,
-                  icon: Icon(Icons.keyboard_arrow_down_rounded, color: mutedColor),
-                  style: TextStyle(color: textColor, fontSize: 13, fontFamily: 'Cairo'),
-                  items: _regions.map((r) {
-                    return DropdownMenuItem<String>(
-                      value: r['value'],
-                      child: Text(isAr ? r['ar']! : r['en']!),
-                    );
-                  }).toList(),
-                  onChanged: (val) => setState(() => _selectedRegion = val ?? ''),
-                ),
+              child: Row(
+                children: [
+                  Icon(Icons.public_rounded, size: 17, color: mutedColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DropdownButtonHideUnderline(
+                      child: DropdownButton<String>(
+                        value: _selectedRegion,
+                        isExpanded: true,
+                        dropdownColor: surfaceColor,
+                        icon: Icon(Icons.keyboard_arrow_down_rounded, color: mutedColor),
+                        style: TextStyle(color: textColor, fontSize: 13, fontFamily: 'Cairo'),
+                        items: _regions.map((r) {
+                          return DropdownMenuItem<String>(
+                            value: r['value'],
+                            child: Text(isAr ? r['ar']! : r['en']!),
+                          );
+                        }).toList(),
+                        onChanged: (val) => setState(() => _selectedRegion = val ?? ''),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
-          const SizedBox(height: 14),
+          const SizedBox(height: 13),
           Container(
-            height: 48,
+            height: 46,
             decoration: BoxDecoration(
               gradient: context.dynamicPrimaryGradient,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(13),
             ),
             child: ElevatedButton.icon(
               onPressed: _isLoading ? null : _runLookup,
@@ -504,20 +516,20 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 backgroundColor: Colors.transparent,
                 shadowColor: Colors.transparent,
                 foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
               ),
               icon: _isLoading
                   ? const SizedBox(
-                      width: 18,
-                      height: 18,
+                      width: 17,
+                      height: 17,
                       child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : const Icon(Icons.search_rounded, size: 20),
+                  : const Icon(Icons.search_rounded, size: 19),
               label: Text(
                 _isLoading
                     ? context.tr('checking_account')
-                    : (_compareMode ? (isAr ? 'مقارنة الحسابين الآن' : 'Compare Accounts') : context.tr('check_account_btn')),
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, fontFamily: 'Cairo'),
+                    : (_compareMode ? (isAr ? 'مقارنة الحسابين' : 'Compare Accounts') : context.tr('check_account_btn')),
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14.5, fontFamily: 'Cairo'),
               ),
             ),
           ),
@@ -526,14 +538,14 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
-  Widget _modeChip(String label, bool active, Color primaryColor, Color textColor, Color mutedColor, VoidCallback onTap) {
+  Widget _modeChip(String label, bool active, Color primaryColor, Color mutedColor, VoidCallback onTap) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4.5),
         decoration: BoxDecoration(
           color: active ? primaryColor : Colors.transparent,
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(7),
         ),
         child: Text(
           label,
@@ -551,6 +563,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   Widget _buildInputField({
     required TextEditingController controller,
     required String hint,
+    required String prefixLabel,
     required TextInputType keyboardType,
     required bool isDark,
     required Color textColor,
@@ -561,33 +574,48 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
+      textDirection: TextDirection.ltr,
+      textAlign: TextAlign.left,
       onSubmitted: (_) => _runLookup(),
       onChanged: (_) => setState(() {}),
       style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 15),
       decoration: InputDecoration(
         hintText: hint,
-        hintStyle: TextStyle(color: mutedColor.withValues(alpha: 0.6), fontSize: 13),
+        hintStyle: TextStyle(color: mutedColor.withValues(alpha: 0.55), fontSize: 13.5),
         filled: true,
         fillColor: isDark ? Colors.black26 : AppColors.lightElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
           borderSide: BorderSide(color: borderCol),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: primaryColor, width: 1.8),
+          borderSide: BorderSide(color: primaryColor, width: 1.7),
+        ),
+        prefixIcon: Container(
+          width: 40,
+          alignment: Alignment.center,
+          child: Text(
+            prefixLabel,
+            style: TextStyle(
+              color: mutedColor,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
+          ),
         ),
         suffixIcon: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (controller.text.isNotEmpty)
               IconButton(
-                icon: Icon(Icons.clear_rounded, size: 18, color: mutedColor),
+                icon: Icon(Icons.close_rounded, size: 17, color: mutedColor),
                 onPressed: () => setState(() => controller.clear()),
               ),
             IconButton(
               icon: Icon(Icons.content_paste_rounded, size: 18, color: primaryColor),
+              tooltip: context.tr('paste'),
               onPressed: () => _pasteInto(controller),
             ),
           ],
@@ -596,28 +624,50 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
-  Widget _buildErrorBanner(String msg) {
+  Widget _buildNotFoundCard(
+    String msg,
+    bool isDark,
+    bool isAr,
+    Color surfaceColor,
+    Color textColor,
+    Color mutedColor,
+    Color borderCol,
+  ) {
+    final alertColor = isDark ? const Color(0xFFF87171) : const Color(0xFFDC2626);
+
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.red.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.red.shade400.withValues(alpha: 0.45)),
+        color: surfaceColor,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: alertColor.withValues(alpha: 0.4)),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Icon(Icons.error_outline_rounded, color: Colors.red.shade300, size: 20),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              msg,
-              style: TextStyle(
-                color: Colors.red.shade200,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                fontFamily: 'Cairo',
-              ),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: alertColor.withValues(alpha: 0.12),
+              shape: BoxShape.circle,
             ),
+            child: Icon(Icons.person_off_outlined, color: alertColor, size: 24),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            isAr ? 'الحساب غير موجود' : 'Account Not Found',
+            style: TextStyle(
+              color: textColor,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              fontFamily: 'Cairo',
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            msg,
+            textAlign: TextAlign.center,
+            style: TextStyle(color: mutedColor, fontSize: 12.5, height: 1.5),
           ),
         ],
       ),
@@ -642,79 +692,20 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     return Container(
       decoration: BoxDecoration(
         color: surfaceColor,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderCol),
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildDossierHeader(d, ff, isDark, textColor, mutedColor),
+          _buildDossierHeader(d, ff, isDark, textColor, mutedColor, borderCol, primaryColor),
           Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (canCharge) ...[
-                  SizedBox(
-                    height: 46,
-                    child: ElevatedButton.icon(
-                      onPressed: _useAccountForTopup,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF10B981),
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                      ),
-                      icon: const Icon(Icons.flash_on_rounded, size: 20),
-                      label: Text(
-                        widget.returnOnSelect ? context.tr('use_id_for_topup') : context.tr('topup_this_account'),
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14, fontFamily: 'Cairo'),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          final id = (d['account_id'] ?? '').toString();
-                          Clipboard.setData(ClipboardData(text: id));
-                          AppNotifications.showSuccess(context, context.tr('player_id_copied'));
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: borderCol),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        ),
-                        icon: Icon(Icons.copy_rounded, size: 16, color: textColor),
-                        label: Text(context.tr('copy_player_id'), style: TextStyle(color: textColor, fontSize: 12)),
-                      ),
-                    ),
-                    if ((d['profile_url'] ?? '').toString().isNotEmpty) ...[
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () async {
-                            final uri = Uri.tryParse(d['profile_url'].toString());
-                            if (uri != null) {
-                              await launchUrl(uri, mode: LaunchMode.externalApplication);
-                            }
-                          },
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: borderCol),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          ),
-                          icon: Icon(Icons.open_in_new_rounded, size: 16, color: primaryColor),
-                          label: Text(
-                            isAr ? 'الملف العام' : 'Public Profile',
-                            style: TextStyle(color: primaryColor, fontSize: 12),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+                _buildActionStrip(d, canCharge, isAr, isDark, textColor, borderCol, primaryColor),
                 if (stats.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   _buildStatsGrid(stats, isDark, textColor, mutedColor, borderCol),
@@ -727,11 +718,11 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 ],
                 if (ff != null) ...[
                   _sectionDivider(borderCol),
-                  _sectionTitle(isAr ? 'الشخصية المقاتلة والمهارات' : 'Character & Skills', textColor),
+                  _sectionTitle(isAr ? 'الشخصية والمهارات' : 'Character & Skills', textColor),
                   const SizedBox(height: 10),
                   _buildCharacterSkillsSection(ff, isDark, textColor, mutedColor, borderCol),
                   _sectionDivider(borderCol),
-                  _sectionTitle(isAr ? 'خزانة السكنات والأسلحة' : 'Wardrobe Skins & Weapons', textColor),
+                  _sectionTitle(isAr ? 'السكنات والأسلحة المجهّزة' : 'Equipped Skins & Weapons', textColor),
                   const SizedBox(height: 10),
                   _buildWardrobeSection(ff, isDark, textColor, mutedColor, borderCol),
                   _sectionDivider(borderCol),
@@ -740,7 +731,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                   _buildWishlistSection(ff, isDark, textColor, mutedColor, borderCol),
                   if (_hasPassData(ff['passes'])) ...[
                     _sectionDivider(borderCol),
-                    _sectionTitle(isAr ? 'سجل البويا والفاير باس' : 'Booyah & Elite Passes', textColor),
+                    _sectionTitle(isAr ? 'سجل التصاريح المواسم' : 'Season Passes History', textColor),
                     const SizedBox(height: 10),
                     _buildPassesSection(ff['passes'] as Map<String, dynamic>, isDark, textColor, mutedColor, borderCol),
                   ],
@@ -763,37 +754,140 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
+  Widget _buildActionStrip(
+    Map<String, dynamic> d,
+    bool canCharge,
+    bool isAr,
+    bool isDark,
+    Color textColor,
+    Color borderCol,
+    Color primaryColor,
+  ) {
+    final profileUrl = (d['profile_url'] ?? '').toString().trim();
+
+    return Row(
+      children: [
+        if (canCharge) ...[
+          Expanded(
+            flex: 3,
+            child: Container(
+              height: 44,
+              decoration: BoxDecoration(
+                gradient: context.dynamicPrimaryGradient,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: ElevatedButton.icon(
+                onPressed: _useAccountForTopup,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  shadowColor: Colors.transparent,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                ),
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
+                label: Text(
+                  widget.returnOnSelect ? context.tr('use_id_for_topup') : context.tr('topup_this_account'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          flex: canCharge ? 2 : 1,
+          child: SizedBox(
+            height: 44,
+            child: OutlinedButton.icon(
+              onPressed: () {
+                final id = (d['account_id'] ?? '').toString();
+                Clipboard.setData(ClipboardData(text: id));
+                AppNotifications.showSuccess(context, context.tr('player_id_copied'));
+              },
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: borderCol),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+              ),
+              icon: Icon(Icons.copy_rounded, size: 15, color: textColor),
+              label: Text(
+                isAr ? 'نسخ' : 'Copy',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: textColor, fontSize: 12.5, fontFamily: 'Cairo'),
+              ),
+            ),
+          ),
+        ),
+        if (profileUrl.isNotEmpty) ...[
+          const SizedBox(width: 8),
+          SizedBox(
+            height: 44,
+            width: 44,
+            child: OutlinedButton(
+              onPressed: () async {
+                final uri = Uri.tryParse(profileUrl);
+                if (uri != null) {
+                  await launchUrl(uri, mode: LaunchMode.externalApplication);
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: borderCol),
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+              ),
+              child: Icon(Icons.open_in_new_rounded, size: 17, color: primaryColor),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildDossierHeader(
     Map<String, dynamic> d,
     Map<String, dynamic>? ff,
     bool isDark,
     Color textColor,
     Color mutedColor,
+    Color borderCol,
+    Color primaryColor,
   ) {
     final avatarUrl = ApiService.resolveMediaUrl(d['avatar']?.toString());
     final bannerUrl = ApiService.resolveMediaUrl(d['banner_url']?.toString());
     final pinUrl = ApiService.resolveMediaUrl(d['pin_url']?.toString());
     final hasV = ff != null && ff['has_v_badge'] == true;
     final verified = d['verified'] == true || hasV;
-    final region = (d['region'] ?? '').toString().trim();
-    final bio = (d['bio'] ?? '').toString().trim();
+    final nickname = BrandMarks.cleanDisplayText((d['nickname'] ?? '-').toString());
+    final region = BrandMarks.cleanDisplayText((d['region'] ?? '').toString());
+    final bioRaw = (d['bio'] ?? '').toString().trim();
+    final bio = (bioRaw == '-' || bioRaw == 'لا يوجد توقيع') ? '' : BrandMarks.cleanDisplayText(bioRaw);
+
+    final hasBanner = bannerUrl.isNotEmpty;
+    final headerText = (isDark || hasBanner) ? Colors.white : AppColors.royalBlue;
+    final headerMuted = (isDark || hasBanner) ? Colors.white70 : AppColors.lightTextMuted;
+    final chipBg = (isDark || hasBanner) ? Colors.black.withValues(alpha: 0.4) : Colors.white;
+    final chipBorder = (isDark || hasBanner) ? Colors.white24 : borderCol;
 
     return Container(
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF13213D), Color(0xFF0A1428)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        image: bannerUrl.isNotEmpty
+        color: isDark ? const Color(0xFF0A1D42) : const Color(0xFFF1F5F9),
+        border: Border(bottom: BorderSide(color: borderCol)),
+        image: hasBanner
             ? DecorationImage(
-                image: CachedNetworkImageProvider(bannerUrl),
+                image: CachedNetworkImageProvider(
+                  bannerUrl,
+                  headers: const {'User-Agent': 'Mozilla/5.0'},
+                ),
                 fit: BoxFit.cover,
                 colorFilter: ColorFilter.mode(Colors.black.withValues(alpha: 0.65), BlendMode.darken),
               )
             : null,
       ),
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -803,34 +897,45 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 clipBehavior: Clip.none,
                 children: [
                   Container(
-                    width: 68,
-                    height: 68,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF152138),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: AppColors.gold.withValues(alpha: 0.6), width: 2),
+                      color: isDark ? const Color(0xFF152138) : Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: hasV ? AppColors.gold : primaryColor.withValues(alpha: 0.45),
+                        width: 1.8,
+                      ),
                     ),
                     clipBehavior: Clip.antiAlias,
                     child: avatarUrl.isNotEmpty
                         ? CachedNetworkImage(
                             imageUrl: avatarUrl,
+                            httpHeaders: const {'User-Agent': 'Mozilla/5.0', 'Referer': 'https://www.tiktok.com/'},
                             fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => const Icon(Icons.person_rounded, color: Colors.white70, size: 34),
+                            placeholder: (_, __) => Center(
+                              child: SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(strokeWidth: 2, color: primaryColor),
+                              ),
+                            ),
+                            errorWidget: (_, __, ___) => BrandMarks.platformLogo(_selectedGame, size: 64, radius: 13),
                           )
-                        : const Icon(Icons.person_rounded, color: Colors.white70, size: 34),
+                        : BrandMarks.platformLogo(_selectedGame, size: 64, radius: 13),
                   ),
                   if (pinUrl.isNotEmpty)
                     Positioned(
                       bottom: -4,
                       right: -4,
                       child: Container(
-                        width: 24,
-                        height: 24,
+                        width: 22,
+                        height: 22,
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: const Color(0xFF09101D),
-                          borderRadius: BorderRadius.circular(7),
-                          border: Border.all(color: AppColors.gold.withValues(alpha: 0.6)),
+                          color: isDark ? const Color(0xFF09101D) : Colors.white,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: AppColors.gold.withValues(alpha: 0.7)),
                         ),
                         child: CachedNetworkImage(
                           imageUrl: pinUrl,
@@ -841,7 +946,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                     ),
                 ],
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 13),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -850,23 +955,23 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                       children: [
                         Flexible(
                           child: Text(
-                            (d['nickname'] ?? '-').toString(),
+                            nickname.isNotEmpty ? nickname : '-',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                              fontSize: 18,
+                            style: TextStyle(
+                              color: headerText,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16.5,
                               fontFamily: 'Cairo',
                             ),
                           ),
                         ),
                         if (verified) ...[
-                          const SizedBox(width: 6),
+                          const SizedBox(width: 5),
                           Icon(
                             Icons.verified_rounded,
-                            size: 18,
-                            color: hasV ? AppColors.gold : const Color(0xFF38BDF8),
+                            size: 17,
+                            color: hasV ? AppColors.gold : const Color(0xFF0EA5E9),
                           ),
                         ],
                       ],
@@ -876,9 +981,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                       spacing: 6,
                       runSpacing: 5,
                       children: [
-                        _headerChip((d['game_name'] ?? '').toString()),
-                        _headerChip('${d['account_id'] ?? '-'}'),
-                        if (region.isNotEmpty) _headerChip(region),
+                        _headerChip((d['game_name'] ?? '').toString(), chipBg, chipBorder, headerText),
+                        _headerChip('${d['account_id'] ?? '-'}', chipBg, chipBorder, headerText),
+                        if (region.isNotEmpty) _headerChip(region, chipBg, chipBorder, headerText),
                       ],
                     ),
                   ],
@@ -886,21 +991,19 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               ),
             ],
           ),
-          if (bio.isNotEmpty && bio != '-') ...[
+          if (bio.isNotEmpty) ...[
             const SizedBox(height: 10),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: Colors.black.withValues(alpha: 0.35),
-                borderRadius: BorderRadius.circular(8),
-                border: const Border(
-                  right: BorderSide(color: AppColors.gold, width: 3),
-                ),
+                color: (isDark || hasBanner) ? Colors.black.withValues(alpha: 0.28) : Colors.white,
+                borderRadius: BorderRadius.circular(9),
+                border: Border.all(color: chipBorder),
               ),
               child: Text(
                 bio,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
+                style: TextStyle(color: headerMuted, fontSize: 12),
               ),
             ),
           ],
@@ -909,17 +1012,17 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
-  Widget _headerChip(String text) {
+  Widget _headerChip(String text, Color bg, Color border, Color txtColor) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: Colors.black.withValues(alpha: 0.45),
+        color: bg,
         borderRadius: BorderRadius.circular(7),
-        border: Border.all(color: Colors.white24),
+        border: Border.all(color: border),
       ),
       child: Text(
         text,
-        style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
+        style: TextStyle(color: txtColor, fontSize: 10.5, fontWeight: FontWeight.w600),
       ),
     );
   }
@@ -938,10 +1041,10 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       itemBuilder: (ctx, i) {
         final item = stats[i];
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkBg.withValues(alpha: 0.7) : AppColors.lightElevated,
-            borderRadius: BorderRadius.circular(12),
+            color: isDark ? AppColors.darkBg.withValues(alpha: 0.65) : AppColors.lightElevated,
+            borderRadius: BorderRadius.circular(11),
             border: Border.all(color: borderCol),
           ),
           child: Column(
@@ -956,7 +1059,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               ),
               const SizedBox(height: 2),
               Text(
-                (item['value'] ?? '-').toString(),
+                BrandMarks.cleanDisplayText((item['value'] ?? '-').toString()),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -979,9 +1082,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
         final img = ApiService.resolveMediaUrl(rk['badge_img']?.toString());
         return Container(
           margin: const EdgeInsets.only(bottom: 8),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkBg.withValues(alpha: 0.7) : AppColors.lightElevated,
+            color: isDark ? AppColors.darkBg.withValues(alpha: 0.65) : AppColors.lightElevated,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: borderCol),
           ),
@@ -990,26 +1093,26 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               if (img.isNotEmpty)
                 CachedNetworkImage(
                   imageUrl: img,
-                  width: 44,
-                  height: 44,
+                  width: 42,
+                  height: 42,
                   fit: BoxFit.contain,
-                  errorWidget: (_, __, ___) => const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 32),
+                  errorWidget: (_, __, ___) => const Icon(Icons.workspace_premium_outlined, color: AppColors.gold, size: 30),
                 )
               else
-                const Icon(Icons.emoji_events_rounded, color: AppColors.gold, size: 32),
+                const Icon(Icons.workspace_premium_outlined, color: AppColors.gold, size: 30),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text((rk['mode'] ?? '').toString(), style: TextStyle(color: mutedColor, fontSize: 11)),
+                    Text((rk['mode'] ?? '').toString(), style: TextStyle(color: mutedColor, fontSize: 10.5)),
                     Text(
                       (rk['title'] ?? '-').toString(),
-                      style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14, fontFamily: 'Cairo'),
+                      style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13.5, fontFamily: 'Cairo'),
                     ),
                     Text(
                       '${rk['points'] ?? ''}${(rk['max_rank'] != null && rk['max_rank'] != '-') ? ' • أعلى رتبة: ${rk['max_rank']}' : ''}',
-                      style: const TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.w600),
+                      style: const TextStyle(color: AppColors.gold, fontSize: 11.5, fontWeight: FontWeight.w600),
                     ),
                   ],
                 ),
@@ -1035,10 +1138,10 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkBg.withValues(alpha: 0.7) : AppColors.lightElevated,
-            borderRadius: BorderRadius.circular(14),
+            color: isDark ? AppColors.darkBg.withValues(alpha: 0.65) : AppColors.lightElevated,
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(color: borderCol),
           ),
           child: Row(
@@ -1046,19 +1149,19 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               if (charImg.isNotEmpty)
                 CachedNetworkImage(
                   imageUrl: charImg,
-                  width: 58,
-                  height: 70,
+                  width: 54,
+                  height: 64,
                   fit: BoxFit.contain,
-                  errorWidget: (_, __, ___) => const Icon(Icons.shield_rounded, color: AppColors.gold, size: 42),
+                  errorWidget: (_, __, ___) => const Icon(Icons.person_outline_rounded, color: AppColors.gold, size: 36),
                 )
               else
-                const Icon(Icons.shield_rounded, color: AppColors.gold, size: 42),
+                const Icon(Icons.person_outline_rounded, color: AppColors.gold, size: 36),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(charName, style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14)),
+                    Text(charName, style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13.5)),
                     if ((ff['avatar_id'] ?? '').toString().isNotEmpty && ff['avatar_id'].toString() != '0')
                       Text('#${ff['avatar_id']}', style: TextStyle(color: mutedColor, fontSize: 11)),
                   ],
@@ -1085,7 +1188,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
               return Container(
                 padding: const EdgeInsets.all(9),
                 decoration: BoxDecoration(
-                  color: isAct ? AppColors.gold.withValues(alpha: 0.1) : (isDark ? AppColors.darkBg.withValues(alpha: 0.7) : AppColors.lightElevated),
+                  color: isAct ? AppColors.gold.withValues(alpha: 0.1) : (isDark ? AppColors.darkBg.withValues(alpha: 0.65) : AppColors.lightElevated),
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(color: isAct ? AppColors.gold.withValues(alpha: 0.45) : borderCol),
                 ),
@@ -1093,14 +1196,25 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text(
-                      isAct ? '⚡ مهارة فعّالة' : '🛡 مساندة',
-                      style: TextStyle(
-                        color: isAct ? AppColors.gold : const Color(0xFF60A5FA),
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    Row(
+                      children: [
+                        Icon(
+                          isAct ? Icons.bolt_rounded : Icons.shield_outlined,
+                          size: 12,
+                          color: isAct ? AppColors.gold : const Color(0xFF3B82F6),
+                        ),
+                        const SizedBox(width: 3),
+                        Text(
+                          isAct ? 'فعّالة' : 'مساندة',
+                          style: TextStyle(
+                            color: isAct ? AppColors.gold : const Color(0xFF3B82F6),
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       (sk['name'] ?? '-').toString(),
                       maxLines: 1,
@@ -1280,9 +1394,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     return Container(
       padding: const EdgeInsets.all(7),
       decoration: BoxDecoration(
-        color: isDark ? AppColors.darkBg.withValues(alpha: 0.75) : AppColors.lightElevated,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: imgUrl.isNotEmpty ? const Color(0xFF3B82F6).withValues(alpha: 0.35) : borderCol),
+        color: isDark ? AppColors.darkBg.withValues(alpha: 0.7) : AppColors.lightElevated,
+        borderRadius: BorderRadius.circular(11),
+        border: Border.all(color: imgUrl.isNotEmpty ? const Color(0xFF3B82F6).withValues(alpha: 0.3) : borderCol),
       ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -1290,14 +1404,18 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFF2563EB).withValues(alpha: 0.15),
+              color: const Color(0xFF2563EB).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(99),
             ),
             child: Text(
               slot,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 9, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                color: isDark ? const Color(0xFF93C5FD) : AppColors.royalBlue,
+                fontSize: 9,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ),
           const SizedBox(height: 5),
@@ -1306,9 +1424,9 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 ? CachedNetworkImage(
                     imageUrl: imgUrl,
                     fit: BoxFit.contain,
-                    errorWidget: (_, __, ___) => Icon(Icons.auto_awesome_rounded, color: mutedColor, size: 26),
+                    errorWidget: (_, __, ___) => Icon(Icons.layers_outlined, color: mutedColor, size: 24),
                   )
-                : Icon(Icons.checkroom_rounded, color: mutedColor.withValues(alpha: 0.45), size: 26),
+                : Icon(Icons.checkroom_outlined, color: mutedColor.withValues(alpha: 0.45), size: 24),
           ),
           const SizedBox(height: 4),
           Text(
@@ -1355,7 +1473,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
         if (allPasses.isNotEmpty) ...[
           const SizedBox(height: 10),
           SizedBox(
-            height: 68,
+            height: 66,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: allPasses.length,
@@ -1364,8 +1482,8 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                 final item = allPasses[i];
                 final owned = item['owned'] == true;
                 return Container(
-                  width: 74,
-                  padding: const EdgeInsets.all(7),
+                  width: 72,
+                  padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
                     color: owned ? AppColors.gold.withValues(alpha: 0.14) : (isDark ? AppColors.darkBg : AppColors.lightElevated),
                     borderRadius: BorderRadius.circular(11),
@@ -1378,10 +1496,21 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                         item['label'].toString(),
                         style: TextStyle(color: owned ? AppColors.gold : mutedColor, fontWeight: FontWeight.bold, fontSize: 11),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${owned ? '👑' : '🔒'} ${item['cnt']}',
-                        style: TextStyle(color: owned ? textColor : mutedColor, fontSize: 11),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            owned ? Icons.workspace_premium_outlined : Icons.lock_outline_rounded,
+                            size: 12,
+                            color: owned ? AppColors.gold : mutedColor,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            '${item['cnt']}',
+                            style: TextStyle(color: owned ? textColor : mutedColor, fontSize: 11),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -1430,7 +1559,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
         rows = [
           {'label': 'معدل القتل K/D', 'value': '${cs['kd'] ?? '0.0'}'},
           {'label': 'نسبة الفوز', 'value': '${cs['win_rate'] ?? 0}%'},
-          {'label': 'MVP', 'value': '👑 ${cs['mvp'] ?? 0}'},
+          {'label': 'أفضل لاعب (MVP)', 'value': '${cs['mvp'] ?? 0}'},
           {'label': 'المباريات', 'value': '${cs['games'] ?? 0}'},
           {'label': 'الانتصارات', 'value': '${cs['wins'] ?? 0}'},
           {'label': 'القتلات', 'value': '${cs['kills'] ?? 0}'},
@@ -1490,10 +1619,11 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     final g = ff['guild'] is Map ? ff['guild'] as Map : const {};
     final p = ff['pet'] is Map ? ff['pet'] as Map : const {};
     final cards = <Widget>[];
-    if ((g['name'] ?? '').toString().isNotEmpty) {
+    final guildName = BrandMarks.cleanDisplayText((g['name'] ?? '').toString());
+    if (guildName.isNotEmpty) {
       cards.add(
         Container(
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkBg : AppColors.lightElevated,
             borderRadius: BorderRadius.circular(12),
@@ -1501,13 +1631,21 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
           ),
           child: Row(
             children: [
-              const Text('🏰', style: TextStyle(fontSize: 24)),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: AppColors.gold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(Icons.groups_outlined, color: AppColors.gold, size: 20),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('الكلان: ${g['name']}', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13)),
+                    Text('الكلان: $guildName', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13)),
                     Text('المستوى: ${g['level'] ?? '-'} • الأعضاء: ${g['members'] ?? '-'}', style: TextStyle(color: mutedColor, fontSize: 11)),
                   ],
                 ),
@@ -1522,7 +1660,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       cards.add(
         Container(
           margin: EdgeInsets.only(top: cards.isNotEmpty ? 8 : 0),
-          padding: const EdgeInsets.all(12),
+          padding: const EdgeInsets.all(11),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkBg : AppColors.lightElevated,
             borderRadius: BorderRadius.circular(12),
@@ -1530,7 +1668,15 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
           ),
           child: Row(
             children: [
-              const Text('🐾', style: TextStyle(fontSize: 24)),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF3B82F6).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: const Icon(Icons.pets_outlined, color: Color(0xFF3B82F6), size: 20),
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1538,7 +1684,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
                   children: [
                     Text(hasPet ? '${p['name']}' : 'بدون مرافق', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13)),
                     if (hasPet)
-                      Text('المستوى: ${p['level'] ?? '-'} • EXP: ${p['exp'] ?? '-'}', style: TextStyle(color: mutedColor, fontSize: 11)),
+                      Text('المستوى: ${p['level'] ?? '-'} • الخبرة: ${p['exp'] ?? '-'}', style: TextStyle(color: mutedColor, fontSize: 11)),
                   ],
                 ),
               ),
@@ -1564,18 +1710,19 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     final verdict = _compareResult!['ai_verdict'] as Map<String, dynamic>?;
 
     Widget playerCol(Map<String, dynamic> p) {
+      final nick = BrandMarks.cleanDisplayText((p['nickname'] ?? '-').toString());
       return Expanded(
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
             color: isDark ? AppColors.darkBg : AppColors.lightElevated,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(13),
             border: Border.all(color: borderCol),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text((p['nickname'] ?? '-').toString(), style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14)),
+              Text(nick.isNotEmpty ? nick : '-', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13.5)),
               Text('${p['uid'] ?? ''} • ${p['region'] ?? ''}', style: TextStyle(color: mutedColor, fontSize: 10)),
               const Divider(height: 14),
               Text('المستوى: ${p['level'] ?? '-'}', style: TextStyle(color: textColor, fontSize: 12)),
@@ -1600,7 +1747,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
         children: [
           Text(
             isAr ? 'مقارنة الحسابين (1 ضد 1)' : '1v1 Comparison',
-            style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 15, fontFamily: 'Cairo'),
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14.5, fontFamily: 'Cairo'),
           ),
           const SizedBox(height: 10),
           Row(children: [playerCol(p1), const SizedBox(width: 8), playerCol(p2)]),
@@ -1609,14 +1756,14 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
             Container(
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: primaryColor.withValues(alpha: 0.12),
+                color: primaryColor.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: primaryColor.withValues(alpha: 0.35)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('التفوق: ${verdict['winner_name'] ?? ''}', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold, fontSize: 13)),
+                  Text('التفوق الإحصائي: ${verdict['winner_name'] ?? ''}', style: TextStyle(color: primaryColor, fontWeight: FontWeight.bold, fontSize: 13)),
                   const SizedBox(height: 4),
                   Text(verdict['verdict_roast'].toString(), style: TextStyle(color: textColor, fontSize: 12)),
                 ],
@@ -1636,14 +1783,14 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   Widget _sectionTitle(String title, Color textColor) => Row(
         children: [
           Container(
-            width: 4,
-            height: 16,
+            width: 3.5,
+            height: 15,
             decoration: BoxDecoration(color: AppColors.gold, borderRadius: BorderRadius.circular(4)),
           ),
           const SizedBox(width: 8),
           Text(
             title,
-            style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14, fontFamily: 'Cairo'),
+            style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13.5, fontFamily: 'Cairo'),
           ),
         ],
       );

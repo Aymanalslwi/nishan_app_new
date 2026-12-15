@@ -28,6 +28,7 @@ import 'settings_screen.dart';
 import '../screens/game_details_screen.dart';
 import '../screens/account_checker_screen.dart';
 import '../screens/purchase_balance_screen.dart';
+import '../widgets/brand_marks.dart';
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
 import '../l10n/app_translations.dart';
@@ -816,12 +817,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   Widget _buildQuickAccountCheckerStrip(bool isDark) {
     final isAr = Provider.of<LocaleProvider>(context).isArabic;
     final textColor = isDark ? Colors.white : AppColors.royalBlue;
+    final mutedColor = isDark ? AppColors.darkTextMuted : AppColors.lightTextMuted;
     final borderCol = isDark
-        ? context.dynamicPrimary.withValues(alpha: 0.25)
-        : AppColors.royalBlue.withValues(alpha: 0.14);
-    final cardBg = isDark ? const Color(0xFF031633).withValues(alpha: 0.65) : Colors.white;
+        ? context.dynamicPrimary.withValues(alpha: 0.22)
+        : AppColors.royalBlue.withValues(alpha: 0.12);
+    final outerBg = isDark ? const Color(0xFF031633).withValues(alpha: 0.72) : Colors.white;
+    final tileBg = isDark ? const Color(0xFF06204A).withValues(alpha: 0.75) : const Color(0xFFF8FAFC);
 
-    Widget chipButton(String key, String label, IconData icon, Color accent) {
+    Widget checkerOption(String key, String title, String subtitle) {
       return Expanded(
         child: Material(
           color: Colors.transparent,
@@ -836,40 +839,47 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                 ),
               );
             },
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(13),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
               decoration: BoxDecoration(
-                color: cardBg,
-                borderRadius: BorderRadius.circular(14),
+                color: tileBg,
+                borderRadius: BorderRadius.circular(13),
                 border: Border.all(color: borderCol),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Container(
-                    width: 28,
-                    height: 28,
-                    decoration: BoxDecoration(
-                      color: accent.withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(8),
+                  BrandMarks.platformLogo(key, size: 32, radius: 8),
+                  const SizedBox(width: 9),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: textColor,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12.5,
+                            fontFamily: 'Cairo',
+                          ),
+                        ),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: mutedColor,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
-                    child: Icon(icon, color: accent, size: 17),
                   ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: textColor,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        fontFamily: 'Cairo',
-                      ),
-                    ),
-                  ),
+                  Icon(Icons.chevron_right_rounded, size: 16, color: mutedColor),
                 ],
               ),
             ),
@@ -880,33 +890,62 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.manage_search_rounded, size: 17, color: context.dynamicPrimary),
-              const SizedBox(width: 6),
-              Text(
-                isAr ? 'استعلام وفحص قبل الشحن:' : 'Verify Account Before Top-Up:',
-                style: TextStyle(
-                  color: textColor.withValues(alpha: 0.85),
-                  fontSize: 12,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Cairo',
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: outerBg,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: borderCol),
+          boxShadow: [
+            BoxShadow(
+              color: isDark ? Colors.black26 : AppColors.royalBlue.withValues(alpha: 0.05),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  isAr ? 'التحقق من الحسابات' : 'Account Verification',
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Cairo',
+                  ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              chipButton('free_fire', isAr ? 'فحص فري فاير' : 'Check Free Fire', Icons.local_fire_department_rounded, const Color(0xFFF59E0B)),
-              const SizedBox(width: 10),
-              chipButton('tiktok', isAr ? 'فحص تيك توك' : 'Check TikTok', Icons.music_note_rounded, const Color(0xFF3B82F6)),
-            ],
-          ),
-        ],
+                Text(
+                  isAr ? 'قبل إتمام الشحن' : 'Before top-up',
+                  style: TextStyle(
+                    color: mutedColor,
+                    fontSize: 10.5,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 9),
+            Row(
+              children: [
+                checkerOption(
+                  'free_fire',
+                  isAr ? 'فري فاير' : 'Free Fire',
+                  isAr ? 'معرّف اللاعب' : 'Player UID',
+                ),
+                const SizedBox(width: 8),
+                checkerOption(
+                  'tiktok',
+                  isAr ? 'تيك توك' : 'TikTok',
+                  isAr ? 'اسم المستخدم' : 'Username',
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

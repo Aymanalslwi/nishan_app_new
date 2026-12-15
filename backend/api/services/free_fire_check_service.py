@@ -91,7 +91,7 @@ class FreeFireCheckService:
         if reg_clean == "AUTO":
             reg_clean = ""
 
-        cache_key = f"ff_profile_v5_{clean_id}_{reg_clean or 'auto'}_{'full' if include_full else 'fast'}_{'ai' if include_ai else 'noai'}"
+        cache_key = f"ff_profile_v6_{clean_id}_{reg_clean or 'auto'}_{'full' if include_full else 'fast'}_{'ai' if include_ai else 'noai'}"
         try:
             cached = cache.get(cache_key)
             if cached:
@@ -237,6 +237,14 @@ class FreeFireCheckService:
             pass
         return None
 
+    @staticmethod
+    def _clean_garena_text(text: str) -> str:
+        """Remove Garena inline color/style bracket codes like [00FF00] or [b] cleanly."""
+        if not text:
+            return ""
+        cleaned = re.sub(r'\[(?:/?(?:[0-9a-fA-F]{6,8}|[biucBIUC]))\]', '', str(text))
+        return re.sub(r'\s{2,}', ' ', cleaned).strip()
+
     @classmethod
     def _parse_full_data(cls, clean_id: str, gw: str, root_data: dict, personal_show: dict, basic: dict) -> dict:
         profile = personal_show.get('profile_info') or root_data.get('outfit', {}).get('profile') or root_data.get('profile_info') or {}
@@ -256,11 +264,13 @@ class FreeFireCheckService:
         is_guest = (account_type == 0) or bool(basic.get('is_guest'))
         account_type_label = "حساب ضيف (غير مربوط)" if is_guest else ""
 
-        nickname = basic.get('nickname', '')
-        bio_str = social.get('signature') or basic.get('signature') or ''
+        raw_nickname = basic.get('nickname', '')
+        raw_bio_str = social.get('signature') or basic.get('signature') or ''
         pin_id_val = str(basic.get('pin_id', '') or '')
         # Only true partners who have the Ⓥ symbol in nickname/bio, influencer flag, or Garena Partner Pin (208000001)
-        has_v_badge = bool('Ⓥ' in nickname or 'Ⓥ' in bio_str or '[ffd319]Ⓥ' in bio_str or basic.get('is_influencer') or pin_id_val == '208000001')
+        has_v_badge = bool('Ⓥ' in raw_nickname or 'Ⓥ' in raw_bio_str or '[ffd319]Ⓥ' in raw_bio_str or basic.get('is_influencer') or pin_id_val == '208000001')
+        nickname = cls._clean_garena_text(raw_nickname)
+        bio_str = cls._clean_garena_text(raw_bio_str)
 
         last_login_ts = basic.get('last_login_at')
         last_login_str = "-"
@@ -365,7 +375,7 @@ class FreeFireCheckService:
         result_data = {
             "status": "success",
             "uid": clean_id,
-            "nickname": basic.get('nickname', f'Player {clean_id}'),
+            "nickname": nickname or f'Player {clean_id}',
             "is_guest": is_guest,
             "account_type_label": account_type_label,
             "has_v_badge": has_v_badge,
@@ -381,7 +391,7 @@ class FreeFireCheckService:
             "last_login": last_login_str,
             "credit_score": str(credit.get('credit_score', 100)),
             "diamond_cost": str(diamond_res.get('diamond_cost', 0)),
-            "bio": social.get('signature') or basic.get('signature') or "لا يوجد توقيع",
+            "bio": bio_str or "لا يوجد توقيع",
             "avatar_id": avatar_id,
             "head_pic": head_pic,
             "head_pic_url": head_pic_url,
@@ -433,11 +443,11 @@ class FreeFireCheckService:
             "heroic_history": heroic_info,
             # Guild
             "guild": {
-                "name": clan.get('clan_name') or clan.get('name') or "بدون كلان",
+                "name": cls._clean_garena_text(clan.get('clan_name') or clan.get('name') or '') or "بدون كلان",
                 "id": str(clan.get('clan_id', '0')),
                 "level": str(clan.get('clan_level', '0')),
                 "members": f"{clan.get('member_num', 0)}/{clan.get('capacity', 0)}" if clan.get('capacity') else "-",
-                "captain_name": captain.get('nickname', ''),
+                "captain_name": cls._clean_garena_text(captain.get('nickname', '')),
                 "captain_id": str(clan.get('captain_id', ''))
             },
             # Pet
@@ -490,9 +500,9 @@ class FreeFireCheckService:
             age_str = " و ".join(parts) + f" ({diff_days:,} يوماً)"
 
             if created_dt.year <= 2019:
-                era = "من الجيل الذهبي الأول (قدماء 2017-2019) 👑"
+                era = "الجيل الأول (2017-2019)"
             elif created_dt.year <= 2021:
-                era = "من قدماء فري فاير (المواسم الكلاسيكية) ⭐"
+                era = "حساب كلاسيكي (2020-2021)"
             elif created_dt.year <= 2023:
                 era = "لاعب مخضرم (المواسم المتوسطة) ⚡"
             else:
@@ -963,13 +973,30 @@ class FreeFireCheckService:
                 nickname = ""
                 name_match = re.search(r'Player Profile of (.*?) in Free Fire', page_html) or re.search(r'View (.*?)&#039;s Free Fire profile', page_html)
                 if name_match:
-                    nickname = html.unescape(name_match.group(1).strip())
+                    nickname = cls._clean_garena_text(html.unescape(name_match.group(1).strip()))
                 if not nickname or nickname.startswith(f"ID {clean_id}"):
                     h1_match = re.search(r'<h1[^>]*>(.*?)</h1>', page_html)
                     if h1_match:
                         cand = h1_match.group(1).replace('Player Profile of ', '').replace(' in Free Fire', '').strip()
                         if cand:
-                            nickname = html.unescape(cand)
+                            nickname = cls._clean_garena_text(html.unescape(cand))
+
+                # Strictly reject generic SEO / tool landing pages returned for missing UIDs
+                generic_markers = (
+                    "ff id checker", "free fire id check", "uid lookup",
+                    "freefiremania", "free fire mania", "id checker", "not found",
+                )
+                nick_low = (nickname or "").strip().lower()
+                is_generic_page = (not nick_low) or any(g in nick_low for g in generic_markers)
+                created_match = re.search(r'Account created on</strong>\s*<span>([^<]+)</span>', page_html, re.I)
+                created_at = html.unescape(created_match.group(1).strip()) if created_match else "-"
+                has_explicit_profile = bool(name_match) or (created_at != "-" and clean_id in page_html)
+
+                if is_generic_page or not has_explicit_profile:
+                    return {
+                        "status": "error",
+                        "message": f"لم يتم العثور على أي حساب مسجل بالمعرّف ({clean_id}) في خوادم فري فاير. تأكد من صحة رقم الآيدي (UID) وأعد المحاولة."
+                    }
 
                 level_match = re.search(r'Level\s*(\d+)', page_html, re.IGNORECASE)
                 level = level_match.group(1) if level_match else "-"
@@ -986,17 +1013,14 @@ class FreeFireCheckService:
                 region_match = re.search(r'Region</strong>\s*<span>([^<]+)</span>', page_html, re.I) or re.search(r'Region:\s*([A-Za-z0-9_-]+)', page_html)
                 reg_val = html.unescape(region_match.group(1).strip()) if region_match else "Global"
 
-                created_match = re.search(r'Account created on</strong>\s*<span>([^<]+)</span>', page_html, re.I)
-                created_at = html.unescape(created_match.group(1).strip()) if created_match else "-"
-
                 last_login_match = re.search(r'Last login on</strong>\s*<span>([^<]+)</span>', page_html, re.I)
                 last_login = html.unescape(last_login_match.group(1).strip()) if last_login_match else "-"
 
                 bio_match = re.search(r'data-original-bio="([^"]*)"', page_html)
-                bio = html.unescape(bio_match.group(1).strip()) if bio_match else "لا يوجد توقيع"
+                bio = cls._clean_garena_text(html.unescape(bio_match.group(1).strip())) if bio_match else "لا يوجد توقيع"
 
                 guild_match = re.search(r'<h2>Guild</h2>\s*<p>([^<]+)</p>', page_html, re.I)
-                guild = html.unescape(guild_match.group(1).strip()) if guild_match else "بدون كلان"
+                guild = cls._clean_garena_text(html.unescape(guild_match.group(1).strip())) if guild_match else "بدون كلان"
 
                 avatar_match = re.search(r'avatar"[^>]*src="([^"]+)"', page_html, re.I)
                 head_pic_url = avatar_match.group(1).strip() if avatar_match else ""
