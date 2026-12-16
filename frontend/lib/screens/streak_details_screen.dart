@@ -114,7 +114,7 @@ class _StreakDetailsScreenState extends State<StreakDetailsScreen>
     final result = await ApiService.claimStreak(token, isWeeklyBox: isWeeklyBox);
     
     if (result['status'] == 'success') {
-      int ticketsEarned = result['tickets_won'] ?? 1;
+      int pointsEarned = result['points_won'] ?? result['tickets_won'] ?? 1;
       
       // Update local streak days
       await streakProvider.incrementStreak();
@@ -123,9 +123,8 @@ class _StreakDetailsScreenState extends State<StreakDetailsScreen>
 
       setState(() => _isClaiming = false);
 
-      if (mounted && ticketsEarned > 0) {
-        // Animated points overlay not suitable for tickets, we can skip or show something else
-        _showRewardDialog(context, ticketsEarned);
+      if (mounted && pointsEarned > 0) {
+        _showRewardDialog(context, pointsEarned);
       }
     } else {
       setState(() => _isClaiming = false);
@@ -135,14 +134,14 @@ class _StreakDetailsScreenState extends State<StreakDetailsScreen>
     }
   }
 
-  void _showRewardDialog(BuildContext context, int tickets) {
+  void _showRewardDialog(BuildContext context, int points) {
     PointsSuccessDialog.show(
       context,
       title: context.tr('hero_cheer'),
-      points: tickets,
-      pointsLabel: tickets > 1 ? context.tr('tickets_plural') : context.tr('ticket_singular'),
-      icon: Icons.confirmation_num_rounded,
-      iconColor: Colors.redAccent,
+      points: points,
+      pointsLabel: context.tr('point_suffix'),
+      icon: Icons.stars_rounded,
+      iconColor: AppColors.gold,
     );
   }
 

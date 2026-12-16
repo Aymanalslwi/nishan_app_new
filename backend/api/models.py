@@ -1,6 +1,7 @@
 from django.db import models
 from django.contrib.auth.hashers import make_password, check_password
 from datetime import datetime, date
+import uuid
 
 
 class User(models.Model):
@@ -551,3 +552,30 @@ class PromoCodeUsage(models.Model):
 
     def __str__(self):
         return f"{self.user.username} used {self.promo_code.code}"
+
+
+class GameRewardSession(models.Model):
+    STATUS_CHOICES = [
+        ('started', 'قيد اللعب'),
+        ('claimed', 'تم استلام المكافأة'),
+        ('expired', 'منتهية'),
+        ('rejected', 'مرفوضة'),
+    ]
+
+    session_token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False, db_index=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='game_sessions')
+    game_key = models.CharField(max_length=50, db_index=True)
+    started_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    completed_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    score = models.IntegerField(default=0)
+    won = models.BooleanField(default=False)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='started', db_index=True)
+    reward_points = models.IntegerField(default=0)
+    is_combo_box = models.BooleanField(default=False)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-started_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.game_key} ({self.status})"

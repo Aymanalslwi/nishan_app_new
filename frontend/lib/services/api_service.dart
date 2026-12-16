@@ -493,17 +493,74 @@ class ApiService {
     }
   }
 
-  // Rewards & Ticket endpoints
-  static Future<Map<String, dynamic>> ticketsStatus(String token) async {
+  // Rewards & Session-Based Mini-Game endpoints
+  static Future<Map<String, dynamic>> getRewardsHubStatus(String token) async {
     try {
-      final response = await http.get(
-        Uri.parse('$baseUrl/rewards/tickets-status'),
-        headers: await _authHeaders(token: token),
-      );
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/rewards/status'),
+            headers: await _authHeaders(token: token),
+          )
+          .timeout(const Duration(seconds: 12));
       return jsonDecode(response.body);
     } catch (e) {
       return {'status': 'error', 'message': _getErrorMessage(e)};
     }
+  }
+
+  static Future<Map<String, dynamic>> startGameSession(
+      String token, String gameKey) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/rewards/session/start'),
+            headers: await _authHeaders(token: token),
+            body: jsonEncode({'game_key': gameKey}),
+          )
+          .timeout(const Duration(seconds: 12));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  static Future<Map<String, dynamic>> claimGameSession(
+    String token, {
+    required String sessionToken,
+    required int score,
+    required bool won,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/rewards/session/claim'),
+            headers: await _authHeaders(token: token),
+            body: jsonEncode({
+              'session_token': sessionToken,
+              'score': score,
+              'won': won,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  static Future<void> trackInterstitialAd(String token) async {
+    try {
+      await http
+          .post(
+            Uri.parse('$baseUrl/rewards/track-interstitial'),
+            headers: await _authHeaders(token: token),
+          )
+          .timeout(const Duration(seconds: 6));
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>> ticketsStatus(String token) async {
+    return getRewardsHubStatus(token);
   }
 
   static Future<Map<String, dynamic>> claimTicket(String token) async {

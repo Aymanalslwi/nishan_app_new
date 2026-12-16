@@ -79,7 +79,8 @@ def get_config(request):
         app_version = Setting.objects.filter(key='APP_VERSION').first()
         force_update = Setting.objects.filter(key='FORCE_UPDATE').first()
         play_store_url = Setting.objects.filter(key='PLAY_STORE_URL').first()
-        
+        from .services.rewards_service import RewardsService
+
         return Response({
             'status': 'success',
             'app_name': app_name.value if app_name else 'Nishan App',
@@ -88,6 +89,7 @@ def get_config(request):
             'app_version': app_version.value if app_version else '1.0.0',
             'force_update': force_update.value.lower() == 'true' if force_update else False,
             'play_store_url': play_store_url.value if play_store_url else 'https://play.google.com/store/apps/details?id=com.nishan.official',
+            'points_per_usd': RewardsService.get_points_per_usd(),
         })
     except Exception as e:
         return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
@@ -336,47 +338,61 @@ def update_user(request):
             status=status.HTTP_401_UNAUTHORIZED
         )
     
+    from django.db import transaction as db_transaction
+
     points_delta = int(request.data.get('points_delta', 0) or 0)
     description = request.data.get('description', '')
     source = request.data.get('source', 'Other')
 
-    # Security constraint: Non-admin users cannot directly inject positive points via API
+    # Security constraint: Non-admin users cannot directly inject positive points via update_user
+    # (Legacy Google Play IAP receipt verification only accepts non-empty real Play purchase IDs)
     if points_delta > 0 and not user.is_admin:
-        # Allow max +1 point if it's explicitly logged as an ad view reward, else reject
-        if source == 'Ad' and points_delta <= 2:
-            pass # Allowed for small ad rewards (max 2 points)
-        elif source == 'Google Play' and points_delta in (1000,):
-            # Legit in-app purchase pack. Prevent replaying the same purchase ID.
-            if description and 'ID: null' not in description and 'ID: None' not in description:
-                if PointLedger.objects.filter(user=user, source='Google Play', description=description).exists():
-                    serializer = UserSerializer(user)
-                    return Response(serializer.data)
+        if source == 'Google Play' and points_delta in (1000,):
+            has_valid_id = (
+                isinstance(description, str)
+                and 'ID: ' in description
+                and 'ID: null' not in description
+                and 'ID: None' not in description
+                and len(description.split('ID: ', 1)[-1].strip(') ')) >= 6
+            )
+            if not has_valid_id:
+                logger.warning(f"SECURITY ALERT: Invalid Google Play ID tamper attempt by {user.username} ({user.id})")
+                return Response(
+                    {'status': 'error', 'message': 'معرّف عملية الشراء غير صالح'},
+                    status=status.HTTP_403_FORBIDDEN
+                )
         else:
-            logger.warning(f"SECURITY ALERT: User {user.username} (ID: {user.id}) attempted to tamper points by {points_delta}")
+            logger.warning(f"SECURITY ALERT: User {user.username} (ID: {user.id}) attempted to inject points ({points_delta}, {source})")
             return Response(
                 {'status': 'error', 'message': 'غير مسموح بإضافة نقاط بهذه الطريقة'},
                 status=status.HTTP_403_FORBIDDEN
             )
 
-    # Allow deducting points (negative delta) or approved small delta
-    if points_delta != 0:
-        if points_delta < 0 and user.points < abs(points_delta):
-            return Response(
-                {'status': 'error', 'message': 'رصيد نقاطك غير كافٍ'},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-        user.points += points_delta
-        user.save()
-        
-        # Log the transaction
-        PointLedger.objects.create(
-            user=user,
-            amount=points_delta,
-            source=source,
-            description=description
-        )
+    with db_transaction.atomic():
+        locked_user = User.objects.select_for_update().get(id=user.id)
 
-    serializer = UserSerializer(user)
+        if points_delta > 0 and source == 'Google Play':
+            if PointLedger.objects.filter(user=locked_user, source='Google Play', description=description).exists():
+                serializer = UserSerializer(locked_user)
+                return Response(serializer.data)
+
+        if points_delta != 0:
+            if points_delta < 0 and locked_user.points < abs(points_delta):
+                return Response(
+                    {'status': 'error', 'message': 'رصيد نقاطك غير كافٍ'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            locked_user.points += points_delta
+            locked_user.save(update_fields=['points'])
+
+            PointLedger.objects.create(
+                user=locked_user,
+                amount=points_delta,
+                source=source,
+                description=description
+            )
+
+    serializer = UserSerializer(locked_user)
     return Response(serializer.data)
 
 
@@ -520,6 +536,56 @@ def create_transaction(request):
 
 # Rewards endpoints
 @api_view(['GET'])
+def rewards_hub_status(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    return Response(RewardsService.get_rewards_hub_status(user))
+
+@api_view(['POST'])
+def start_game_session(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    game_key = request.data.get('game_key', '')
+    ip = RewardsService.extract_client_ip(request)
+    result = RewardsService.start_game_session(user, game_key, client_ip=ip)
+    if result.get('status') == 'error':
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+    return Response(result)
+
+@api_view(['POST'])
+def claim_game_session(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    session_token = request.data.get('session_token', '')
+    score = request.data.get('score', 0)
+    won = request.data.get('won', True)
+    ip = RewardsService.extract_client_ip(request)
+    result = RewardsService.claim_game_session_reward(
+        user,
+        session_token=session_token,
+        score=score,
+        won=won,
+        client_ip=ip,
+    )
+    if result.get('status') == 'error':
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+    return Response(result)
+
+@api_view(['POST'])
+def track_interstitial_ad(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    return Response(RewardsService.record_interstitial_ad(user))
+
+@api_view(['GET'])
 def tickets_status(request):
     user = get_user_from_request(request)
     if not user:
@@ -581,7 +647,7 @@ def convert_points(request):
     if not user:
         return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
     
-    points = request.data.get('points', 1200)
+    points = request.data.get('points', RewardsService.get_points_per_usd())
     try:
         points = int(points)
     except ValueError:

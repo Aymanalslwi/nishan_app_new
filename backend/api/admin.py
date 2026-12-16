@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import User, Game, Transaction, AdView, Setting, Category, Package, OfferwallTransaction
+from .models import User, Game, Transaction, AdView, Setting, Category, Package, OfferwallTransaction, GameRewardSession
 
 
 @admin.register(User)
@@ -133,3 +133,10 @@ class SettingAdmin(admin.ModelAdmin):
 class OfferwallTransactionAdmin(admin.ModelAdmin):
     list_display = ('user', 'amount', 'event_id', 'created_at')
     search_fields = ('user__username', 'event_id')
+
+
+@admin.register(GameRewardSession)
+class GameRewardSessionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'game_key', 'status', 'score', 'reward_points', 'is_combo_box', 'started_at')
+    list_filter = ('status', 'game_key', 'is_combo_box')
+    search_fields = ('user__username', 'session_token')

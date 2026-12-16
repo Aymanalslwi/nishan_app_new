@@ -112,6 +112,8 @@ class SettingsScreen extends StatelessWidget {
                     _buildTermsTile(context, isDark, primary),
                     const _DividerLine(),
                     const _PrivacyPolicyTile(),
+                    const _DividerLine(),
+                    const _OpenSourceLicensesTile(),
                   ],
                 ),
                 const SizedBox(height: 24),
@@ -1144,6 +1146,43 @@ class _PrivacyPolicyTile extends StatelessWidget {
                 '3. Third Parties: We do not share your personal data with third parties.\n'
                 '4. Security: Your information is encrypted and securely stored.\n'
                 '5. Data Deletion: You may request account deletion at any time via the "Delete Account" button, which permanently removes all your data from our servers.',
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _OpenSourceLicensesTile extends StatelessWidget {
+  const _OpenSourceLicensesTile();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Provider.of<ThemeProvider>(context).isDark;
+    final textColor = isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
+    final primary = isDark ? const Color(0xFF3B82F6) : AppColors.royalBlue;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
+    return ListTile(
+      leading: _IconBox(icon: Icons.description_outlined, color: primary, isDark: isDark),
+      title: Text(
+        isAr ? 'تراخيص الألعاب والمصادر المفتوحة' : 'Open Source & Game Licenses',
+        style: TextStyle(color: textColor, fontSize: 14),
+      ),
+      trailing: Icon(Icons.chevron_right_rounded, color: isDark ? Colors.white.withValues(alpha: 0.15) : Colors.black.withValues(alpha: 0.15)),
+      onTap: () {
+        showDialog(
+          context: context,
+          builder: (context) => _ThemedDialog(
+            isDark: isDark,
+            primary: primary,
+            title: isAr ? 'التراخيص المفتوحة (MIT)' : 'Open Source Licenses (MIT)',
+            content:
+                'Nishan Instant Mini-Games (2048 Rush, Brick Breaker, Turbo Dodge, Memory Flip) '
+                'are self-contained original implementations distributed under the MIT License.\n\n'
+                'Permission is granted, free of charge, to use, copy, modify, and distribute '
+                'without restriction, provided the copyright notice and permission notice remain intact.\n\n'
+                'Third-party Flutter packages are used in compliance with their respective MIT / BSD / Apache-2.0 licenses.',
           ),
         );
       },

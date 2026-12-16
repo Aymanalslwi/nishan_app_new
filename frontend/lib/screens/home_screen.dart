@@ -214,14 +214,16 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                     ),
-                    onPressed: _watchAdForBonusTickets,
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                    },
                     icon: Icon(
-                      Icons.local_activity_rounded,
-                      color: const Color(0xFF0F172A).withOpacity(0.8),
+                      Icons.sports_esports_rounded,
+                      color: const Color(0xFF0F172A).withValues(alpha: 0.85),
                       size: 16,
                     ),
                     label: Text(
-                      isAr ? 'شاهد إعلان واربح 10 تذاكر' : 'Watch Ad & Get 10 Tickets',
+                      isAr ? 'تم إضافة النقاط ✓' : 'Points Added ✓',
                       style: const TextStyle(fontWeight: FontWeight.bold, fontFamily: 'Cairo'),
                     ),
                   ),
@@ -254,87 +256,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     }
   }
 
-  void _watchAdForBonusTickets() {
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    final token = authProvider.token;
-    if (token == null) return;
-    
-    setState(() => _isLoading = true);
-    
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    
-    AdHelper.showRewardedAd(
-      () async { // onRewardEarned
-        final res = await ApiService.claimBonusTickets(token);
-        if (res['success'] == true || res['status'] == 'success') {
-          await authProvider.refreshProfile();
-          if (mounted) {
-            _refreshProfile();
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            AppNotifications.showSuccess(
-              context, 
-              '🎉 ${context.tr('got_10_tickets_success')}'
-            );
-          }
-        } else {
-          if (mounted) {
-            AppNotifications.showError(context, res['message'] ?? (isAr ? 'فشلت المطالبة بالتذاكر' : 'Failed to claim tickets'));
-            Future.delayed(const Duration(seconds: 2), () {
-              if (mounted) {
-                _triggerPointsCelebration(_lastAddedPoints, animateBorder: false);
-              }
-            });
-          }
-        }
-        if (mounted) setState(() => _isLoading = false);
-      },
-      () { // onAdFailedOrClosed
-        if (mounted) setState(() => _isLoading = false);
-      },
-      onAdNotReady: () {
-        if (mounted) {
-          setState(() => _isLoading = false);
-          AppNotifications.showError(
-            context,
-            context.tr('ad_not_ready') ?? (isAr ? 'الإعلان غير جاهز حالياً، جرب مرة أخرى بعد قليل.' : 'Ad is not ready, try again in a moment.')
-          );
-          Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) {
-              _triggerPointsCelebration(_lastAddedPoints, animateBorder: false);
-            }
-          });
-        }
-      },
-      onVpnDetected: () {
-        if (mounted) {
-          setState(() => _isLoading = false);
-          AppNotifications.showError(
-            context,
-            context.tr('please_disable_vpn') ?? (isAr ? 'يرجى إيقاف الـ VPN لمشاهدة الإعلانات.' : 'Please disable VPN to watch ads.')
-          );
-          Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) {
-              _triggerPointsCelebration(_lastAddedPoints, animateBorder: false);
-            }
-          });
-        }
-      },
-      onExcessiveFails: () {
-        if (mounted) {
-          setState(() => _isLoading = false);
-          AppNotifications.showError(
-            context,
-            'يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.'
-          );
-          Future.delayed(const Duration(seconds: 2), () {
-            if (mounted) {
-              _triggerPointsCelebration(_lastAddedPoints, animateBorder: false);
-            }
-          });
-        }
-      }
-    );
-  }
+  // Legacy bonus tickets flow removed; rewards are earned directly inside games.
 
   Future<void> _loadCachedAndRefresh() async {
     // 1. Try loading cached data first for instant UI response

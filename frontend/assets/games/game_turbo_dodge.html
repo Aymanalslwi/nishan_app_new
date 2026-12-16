@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Offline Game: Turbo Dodge -->
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Turbo Dodge</title>
+<style>
+  :root {
+    --bg: #071124; --surface: #0f1d36; --text: #f8fafc; --muted: #94a3b8;
+    --good: #10b981; --accent: #10b981;
+  }
+  body.light {
+    --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569;
+    --good: #059669; --accent: #059669;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    touch-action: none;
+  }
+  .wrap {
+    max-width: 440px; height: 100%; margin: 0 auto; padding: 12px 14px 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pill {
+    background: var(--surface); border: 1px solid rgba(148,163,184,0.18);
+    border-radius: 14px; padding: 8px; text-align: center;
+  }
+  .pill small { display: block; font-size: 11px; color: var(--muted); }
+  .pill strong { font-size: 17px; font-weight: 800; }
+  .goal-bar {
+    background: var(--surface); border: 1px solid rgba(16,185,129,0.3);
+    border-radius: 14px; padding: 7px 12px; display: flex; justify-content: space-between;
+    font-size: 12px; font-weight: 700; margin-top: 8px;
+  }
+  .goal-bar.ready { border-color: var(--good); color: var(--good); }
+  .stage {
+    flex: 1; margin: 10px 0; position: relative; border-radius: 18px; overflow: hidden;
+    background: #0b162c; border: 1px solid rgba(148,163,184,0.2);
+  }
+  body.light .stage { background: #1e293b; }
+  canvas { width: 100%; height: 100%; display: block; }
+  .controls { display: flex; gap: 10px; }
+  .btn {
+    flex: 1; border: none; border-radius: 14px; padding: 11px;
+    font-size: 13px; font-weight: 800; cursor: pointer;
+    background: var(--surface); color: var(--text); border: 1px solid rgba(148,163,184,0.22);
+  }
+  .btn.primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; }
+  .btn:disabled { opacity: 0.45; }
+  .hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="lblScore">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="lblTime">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="lblShield">الدرع</small><strong id="lives">🛡️🛡️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar">
+      <span id="goalText">الهدف: 15 نقطة + 15 ثانية</span>
+      <span>🏎️</span>
+    </div>
+  </div>
+
+  <div class="stage"><canvas id="c"></canvas></div>
+
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn" onclick="toggleMute()">🔊 صوت</button>
+      <button class="btn" id="restartBtn" onclick="resetGame()">🔄 إعادة</button>
+      <button class="btn primary" id="claimBtn" onclick="claimNow()" disabled>🎁 فتح الصندوق</button>
+    </div>
+    <div class="hint" id="hintText">المس يميناً أو يساراً (أو اسحب) لتفادي الحواجز</div>
+  </div>
+</div>
+
+<script>
+const cfg = window.__NISHAN_CFG__ || {};
+const params = new URLSearchParams(location.search);
+const isAr = (cfg.lang || params.get('lang') || 'ar') === 'ar';
+const minSeconds = Math.max(12, parseInt(cfg.minSeconds || params.get('minSeconds') || '15', 10));
+const minScore = Math.max(10, parseInt(cfg.minScore || params.get('minScore') || '15', 10));
+if ((cfg.theme || params.get('theme')) === 'light') document.body.classList.add('light');
+document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+
+if (!isAr) {
+  document.getElementById('lblScore').textContent = 'Score';
+  document.getElementById('lblTime').textContent = 'Time';
+  document.getElementById('lblShield').textContent = 'Shields';
+  document.getElementById('restartBtn').textContent = '🔄 Restart';
+  document.getElementById('claimBtn').textContent = '🎁 Claim Box';
+  document.getElementById('hintText').textContent = 'Tap left/right side or swipe to switch lanes';
+}
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let W = 320, H = 420;
+let lane = 1, visualX = 160, score = 0, lives = 2, elapsed = 0, ended = false, muted = false;
+let items = [], spawnTimer = 0, roadOffset = 0, lastTs = 0, timerId = null, audioCtx = null, invuln = 0;
+
+function beep(freq, dur = 0.05) {
+  if (muted) return;
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+  } catch (_) {}
+}
+
+function toggleMute() {
+  muted = !muted;
+  document.getElementById('muteBtn').textContent = muted
+    ? (isAr ? '🔇 صامت' : '🔇 Muted')
+    : (isAr ? '🔊 صوت' : '🔊 Sound');
+}
+
+function postToFlutter(payload) {
+  if (window.NishanGameChannel && window.NishanGameChannel.postMessage) {
+    window.NishanGameChannel.postMessage(JSON.stringify(payload));
+  }
+}
+
+function resize() {
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = rect.width || 320; H = rect.height || 420;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  visualX = laneCenter(lane);
+}
+
+function laneCenter(l) { return (W / 3) * (l + 0.5); }
+function goalReady() { return score >= minScore && elapsed >= minSeconds; }
+
+function updateHud() {
+  document.getElementById('score').textContent = score;
+  document.getElementById('timer').textContent = elapsed + 's';
+  document.getElementById('lives').textContent = '🛡️'.repeat(Math.max(0, lives));
+  const bar = document.getElementById('goalBar');
+  const txt = document.getElementById('goalText');
+  const btn = document.getElementById('claimBtn');
+  if (goalReady()) {
+    bar.classList.add('ready');
+    txt.textContent = isAr ? 'الصندوق جاهز! استلمه أو حقق رقماً أعلى' : 'Box unlocked! Claim or keep racing';
+    btn.disabled = false;
+  } else {
+    bar.classList.remove('ready');
+    txt.textContent = isAr
+      ? `المتبقي: ${Math.max(0, minScore - score)} نقطة • ${Math.max(0, minSeconds - elapsed)} ثانية`
+      : `Left: ${Math.max(0, minScore - score)} pts • ${Math.max(0, minSeconds - elapsed)}s`;
+    btn.disabled = true;
+  }
+}
+
+function claimNow() {
+  if (ended || !goalReady()) return;
+  ended = true; clearInterval(timerId);
+  beep(700, 0.12);
+  postToFlutter({ type: 'round_end', won: true, score, elapsed });
+}
+
+function resetGame() {
+  resize();
+  lane = 1; visualX = laneCenter(1); score = 0; lives = 2; elapsed = 0; ended = false;
+  items = []; spawnTimer = 0; invuln = 0;
+  updateHud();
+  clearInterval(timerId);
+  timerId = setInterval(() => {
+    if (!ended) {
+      elapsed++;
+      score += 1;
+      updateHud();
+    }
+  }, 1000);
+}
+
+function spawnWave() {
+  const starLane = Math.floor(Math.random() * 3);
+  const blockLane1 = (starLane + 1) % 3;
+  items.push({ lane: blockLane1, y: -36, kind: 'block' });
+  if (Math.random() < 0.55) {
+    items.push({ lane: (starLane + 2) % 3, y: -36, kind: 'block' });
+  }
+  if (Math.random() < 0.75) {
+    items.push({ lane: starLane, y: -36, kind: 'star' });
+  }
+}
+
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+
+  const speed = 225 + Math.min(180, elapsed * 5);
+  if (!ended) {
+    roadOffset = (roadOffset + speed * dt) % 48;
+    if (invuln > 0) invuln -= dt;
+    spawnTimer += dt;
+    const interval = Math.max(0.55, 1.05 - elapsed * 0.012);
+    if (spawnTimer >= interval) {
+      spawnTimer = 0;
+      spawnWave();
+    }
+
+    const targetX = laneCenter(lane);
+    visualX += (targetX - visualX) * Math.min(1, dt * 15);
+    const carY = H - 64;
+
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i];
+      it.y += speed * dt;
+      const ix = laneCenter(it.lane);
+      if (Math.abs(ix - visualX) < (W / 3) * 0.38 && Math.abs(it.y - carY) < 34) {
+        if (it.kind === 'star') {
+          score += 5;
+          beep(640, 0.07);
+          items.splice(i, 1);
+          updateHud();
+          continue;
+        } else if (invuln <= 0) {
+          lives--;
+          invuln = 1.0;
+          beep(170, 0.14);
+          items.splice(i, 1);
+          updateHud();
+          if (lives <= 0) {
+            ended = true; clearInterval(timerId);
+            postToFlutter({ type: 'round_end', won: goalReady(), score, elapsed });
+          }
+          continue;
+        }
+      }
+      if (it.y > H + 50) items.splice(i, 1);
+    }
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  // Lane dividers
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+  ctx.lineWidth = 3;
+  ctx.setLineDash([22, 26]);
+  ctx.lineDashOffset = -roadOffset;
+  for (let l = 1; l <= 2; l++) {
+    ctx.beginPath(); ctx.moveTo((W / 3) * l, 0); ctx.lineTo((W / 3) * l, H); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  for (const it of items) {
+    const x = laneCenter(it.lane);
+    if (it.kind === 'star') {
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(x, it.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★', x, it.y + 5);
+    } else {
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.roundRect(x - 24, it.y - 14, 48, 28, 8); ctx.fill();
+    }
+  }
+
+  // Player Racer
+  ctx.globalAlpha = invuln > 0 && Math.floor(invuln * 12) % 2 === 0 ? 0.45 : 1.0;
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.roundRect(visualX - 18, H - 86, 36, 52, 10); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.roundRect(visualX - 12, H - 72, 24, 16, 4); ctx.fill();
+  ctx.globalAlpha = 1.0;
+
+  requestAnimationFrame(step);
+}
+
+let sx = null;
+canvas.addEventListener('touchstart', e => {
+  sx = e.touches[0].clientX;
+}, { passive: true });
+canvas.addEventListener('touchend', e => {
+  if (sx === null) return;
+  const ex = e.changedTouches[0].clientX;
+  const dx = ex - sx;
+  if (Math.abs(dx) > 22) {
+    lane = dx > 0 ? Math.min(2, lane + 1) : Math.max(0, lane - 1);
+  } else {
+    const rect = canvas.getBoundingClientRect();
+    if (ex - rect.left < W / 2) lane = Math.max(0, lane - 1);
+    else lane = Math.min(2, lane + 1);
+  }
+  sx = null;
+}, { passive: true });
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') lane = Math.max(0, lane - 1);
+  else if (e.key === 'ArrowRight') lane = Math.min(2, lane + 1);
+});
+window.addEventListener('resize', resize);
+window.resetNishanGame = resetGame;
+resetGame();
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

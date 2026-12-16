@@ -32,8 +32,8 @@ class Command(BaseCommand):
         else:
             mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
 
-        # Point Calculation Settings (Configurable with defaults: 1 USD = 1000 Points, 15% Markup, +100 Flat Points)
-        usd_to_points_rate = int(os.environ.get("USD_TO_POINTS_RATE") or config.get("USD_TO_POINTS_RATE", 1000))
+        # Point Calculation Settings (Configurable with defaults: 1 USD = 2000 Points, 15% Markup, +100 Flat Points)
+        usd_to_points_rate = int(os.environ.get("USD_TO_POINTS_RATE") or config.get("USD_TO_POINTS_RATE", 2000))
         markup_percent = float(os.environ.get("MARKUP_PERCENT") or config.get("MARKUP_PERCENT", 15))
         flat_markup_points = int(os.environ.get("FLAT_MARKUP_POINTS") or config.get("FLAT_MARKUP_POINTS", 100))
 

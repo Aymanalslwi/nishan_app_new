@@ -281,44 +281,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
   }
 
   void _maybeShowRewardedInterstitialAd(BuildContext context) {
-    try {
-      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-      final token = authProvider.token;
-      if (authProvider.user?.isAdmin == true) return;
-
-      // Capture ScaffoldMessenger state before dialog pops so we can safely show SnackBar
-      final messenger = ScaffoldMessenger.of(context);
-      final String desc = 'حصلت على نقطة من مشاهدة إعلان';
-
-      // 15% probability (shows at varying intervals, very rare)
-      final random = Random();
-      if (random.nextDouble() < 0.15) {
-        AdHelper.showRewardedAd(
-          () async { // onRewardEarned
-            if (token != null) {
-              final updatedUser = await ApiService.updateUser(
-                token,
-                pointsDelta: 1,
-                description: desc,
-                source: 'Ad'
-              );
-              if (updatedUser != null) {
-                await authProvider.refreshProfile();
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('🎉 ربحت نقطة واحدة مقابل مشاهدة الإعلان!'),
-                    backgroundColor: Colors.green,
-                  ),
-                );
-              }
-            }
-          },
-          () { // onAdFailedOrClosed
-            // Handled silently
-          }
-        );
-      }
-    } catch (_) {}
+    // Removed auto-triggered Rewarded popup to comply strictly with opt-in ad policies.
   }
 
   Widget _getGameIcon() {
@@ -524,7 +487,6 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
                         ),
                         child: ElevatedButton(
                           onPressed: () {
-                            _maybeShowRewardedInterstitialAd(context);
                             Navigator.of(context).pop();
                             if (widget.onContinue != null) widget.onContinue!();
                           },
@@ -545,54 +507,6 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
                             ),
                           ),
                         ),
-                      ),
-                    ),
-                    
-                    const SizedBox(width: 16),
-
-                    // Ad Button
-                    InkWell(
-                      onTap: _isLoadingAd ? null : _watchAd,
-                      borderRadius: BorderRadius.circular(16),
-                      child: Container(
-                        height: 56,
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B), 
-                          borderRadius: BorderRadius.circular(16),
-                          boxShadow: const [
-                            BoxShadow(
-                              color: Color(0xFFB45309), 
-                              offset: Offset(0, 5),
-                            )
-                          ],
-                        ),
-                        child: _isLoadingAd 
-                          ? const Center(child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(
-                                  Icons.play_arrow_rounded,
-                                  color: Colors.white,
-                                  size: 24,
-                                ),
-                                const SizedBox(width: 4),
-                                const Text(
-                                  '+10 ',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                                Icon(
-                                  Icons.local_activity_rounded,
-                                  color: Colors.white.withValues(alpha: 0.9),
-                                  size: 16,
-                                ),
-                              ],
-                            ),
                       ),
                     ),
                   ],
@@ -745,40 +659,6 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
                   ),
                 ],
               ),
-              
-              if (_type == DialogType.win && widget.onDoubleRewardAdWatched != null) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 52,
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _isLoadingAd ? null : _watchAd,
-                    icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
-                    label: Text(context.tr('watch_ad_double_reward'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orangeAccent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                ),
-              ],
-              
-              if (_type == DialogType.loss && widget.onLossAdWatched != null) ...[
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 52,
-                  width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: _isLoadingAd ? null : _watchAd,
-                    icon: _isLoadingAd ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
-                    label: Text(context.tr('watch_ad_win_point'), style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orangeAccent,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),

@@ -36,6 +36,10 @@ urlpatterns = [
     path('transactions/create', views.create_transaction, name='create_transaction'),
     
     # Rewards
+    path('rewards/status', views.rewards_hub_status, name='rewards_hub_status'),
+    path('rewards/session/start', views.start_game_session, name='start_game_session'),
+    path('rewards/session/claim', views.claim_game_session, name='claim_game_session'),
+    path('rewards/track-interstitial', views.track_interstitial_ad, name='track_interstitial_ad'),
     path('rewards/tickets-status', views.tickets_status, name='tickets_status'),
     path('rewards/claim-ticket', views.claim_ticket, name='claim_ticket'),
     path('rewards/claim-bonus-tickets', views.claim_bonus_tickets, name='claim_bonus_tickets'),

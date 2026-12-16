@@ -12,12 +12,12 @@ class AppConstants {
 
   // App Configuration
   static const String appName = 'Nishan';
-  static String appVersion = '1.0.13';
+  static String appVersion = '1.0.14';
   static const bool isDemoMode = false;
 
-  // Rewards Configuration (5-Tier System)
-  static const int pointsToConvert = 1000;
-  static const double conversionRate = 1000.0; // 1000 points = $1
+  // Rewards Configuration
+  static const int pointsToConvert = 2000;
+  static const double conversionRate = 2000.0; // 2000 points = $1
 
   // Tier 1: Starter
   static const int tier1MaxPoints = 15;
