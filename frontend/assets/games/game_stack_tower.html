@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Stack Tower (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Stack Tower</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الطوابق</small><strong id="lvlEl">1</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏗️</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">المس الشاشة لحظة التطابق لبناء أطول برج</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Floors';
+  document.getElementById('hint').textContent = 'Tap at the right moment to stack cleanly';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const COLS = ['#f97316','#f59e0b','#eab308','#22c55e','#06b6d4','#3b82f6','#8b5cf6'];
+let W = 320, H = 400, stack = [], cur = null, dir = 1, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width || 320; H = r.height || 400;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function spawnCur() {
+  const top = stack[stack.length - 1];
+  const sp = 140 + Math.min(170, stack.length * 10);
+  dir = stack.length % 2 === 0 ? 1 : -1;
+  cur = { x: dir === 1 ? 0 : W - top.w, w: top.w, sp, col: COLS[stack.length % COLS.length] };
+}
+function dropBlock() {
+  if (S.isEnded() || !cur) return;
+  const prev = stack[stack.length - 1];
+  const left = Math.max(prev.x, cur.x);
+  const right = Math.min(prev.x + prev.w, cur.x + cur.w);
+  const overlap = right - left;
+  if (overlap <= 6) {
+    S.endRound(S.goalReady());
+    return;
+  }
+  const perfect = Math.abs(cur.x - prev.x) < 7;
+  const newW = perfect ? prev.w : overlap;
+  const newX = perfect ? prev.x : left;
+  stack.push({ x: newX, w: newW, col: cur.col });
+  S.addScore(perfect ? 15 : 10);
+  S.beep(perfect ? 720 : 480, 0.06);
+  document.getElementById('lvlEl').textContent = stack.length;
+  spawnCur();
+}
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!S.isEnded() && cur) {
+    cur.x += dir * cur.sp * dt;
+    if (cur.x <= 0) { cur.x = 0; dir = 1; }
+    if (cur.x + cur.w >= W) { cur.x = W - cur.w; dir = -1; }
+  }
+  ctx.clearRect(0, 0, W, H);
+  const bh = 24;
+  const maxVis = Math.floor((H - 60) / bh);
+  const offset = Math.max(0, stack.length - maxVis);
+  for (let i = offset; i < stack.length; i++) {
+    const b = stack[i];
+    const y = H - 24 - (i - offset) * bh;
+    ctx.fillStyle = b.col;
+    ctx.beginPath(); ctx.roundRect(b.x, y, b.w, bh - 2, 5); ctx.fill();
+  }
+  if (cur) {
+    const cy = H - 24 - (stack.length - offset) * bh;
+    ctx.fillStyle = cur.col;
+    ctx.beginPath(); ctx.roundRect(cur.x, cy, cur.w, bh - 2, 5); ctx.fill();
+  }
+  requestAnimationFrame(step);
+}
+canvas.addEventListener('touchstart', e => { e.preventDefault(); dropBlock(); }, { passive: false });
+canvas.addEventListener('mousedown', dropBlock);
+window.addEventListener('resize', resize);
+S.start(() => {
+  resize();
+  const baseW = Math.min(180, W * 0.56);
+  stack = [{ x: (W - baseW) / 2, w: baseW, col: COLS[0] }];
+  document.getElementById('lvlEl').textContent = 1;
+  spawnCur();
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

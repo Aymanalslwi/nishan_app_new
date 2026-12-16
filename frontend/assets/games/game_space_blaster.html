@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Space Blaster (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Space Blaster</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الدرع</small><strong id="hpEl">🛡️🛡️🛡️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🚀</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب المركبة أفقياً لإطلاق الليزر وتدمير النيازك</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Shields';
+  document.getElementById('hint').textContent = 'Drag horizontally to steer & blast meteors';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, shipX = 160, bullets = [], rocks = [], hp = 3, fireT = 0, spawnT = 0, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width || 320; H = r.height || 400;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  shipX = Math.min(Math.max(24, shipX), W - 24);
+}
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!S.isEnded()) {
+    fireT += dt; spawnT += dt;
+    if (fireT >= 0.24) {
+      fireT = 0; bullets.push({ x: shipX, y: H - 48 });
+    }
+    if (spawnT >= Math.max(0.45, 0.9 - S.getElapsed() * 0.01)) {
+      spawnT = 0;
+      rocks.push({ x: 24 + Math.random() * (W - 48), y: -20, r: 15 + Math.random() * 8, sp: 110 + Math.min(130, S.getElapsed() * 4) });
+    }
+    for (let i = bullets.length - 1; i >= 0; i--) {
+      bullets[i].y -= 420 * dt;
+      if (bullets[i].y < -10) bullets.splice(i, 1);
+    }
+    for (let i = rocks.length - 1; i >= 0; i--) {
+      const rk = rocks[i];
+      rk.y += rk.sp * dt;
+      let destroyed = false;
+      for (let j = bullets.length - 1; j >= 0; j--) {
+        const b = bullets[j];
+        if (Math.hypot(rk.x - b.x, rk.y - b.y) < rk.r + 6) {
+          bullets.splice(j, 1); rocks.splice(i, 1);
+          S.addScore(10); S.beep(580, 0.05);
+          destroyed = true; break;
+        }
+      }
+      if (destroyed) continue;
+      if (rk.y + rk.r >= H - 38 && Math.abs(rk.x - shipX) < rk.r + 18) {
+        rocks.splice(i, 1);
+        hp--; S.beep(160, 0.14);
+        document.getElementById('hpEl').textContent = '🛡️'.repeat(Math.max(0, hp));
+        if (hp <= 0) S.endRound(S.goalReady());
+      } else if (rk.y - rk.r > H) {
+        rocks.splice(i, 1);
+      }
+    }
+  }
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#38bdf8';
+  bullets.forEach(b => { ctx.fillRect(b.x - 2, b.y - 8, 4, 12); });
+  ctx.fillStyle = '#f97316';
+  rocks.forEach(rk => { ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.fill(); });
+  // Fighter ship
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath();
+  ctx.moveTo(shipX, H - 52); ctx.lineTo(shipX - 18, H - 20); ctx.lineTo(shipX + 18, H - 20);
+  ctx.closePath(); ctx.fill();
+  requestAnimationFrame(step);
+}
+function moveShip(cx) {
+  const rect = canvas.getBoundingClientRect();
+  shipX = Math.min(Math.max(22, cx - rect.left), W - 22);
+}
+canvas.addEventListener('touchstart', e => moveShip(e.touches[0].clientX), { passive: true });
+canvas.addEventListener('touchmove', e => moveShip(e.touches[0].clientX), { passive: true });
+canvas.addEventListener('mousemove', e => { if (e.buttons) moveShip(e.clientX); });
+window.addEventListener('resize', resize);
+S.start(() => {
+  resize(); shipX = W / 2; bullets = []; rocks = []; hp = 3;
+  document.getElementById('hpEl').textContent = '🛡️🛡️🛡️';
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

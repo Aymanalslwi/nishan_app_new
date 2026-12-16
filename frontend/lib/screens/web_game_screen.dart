@@ -130,10 +130,17 @@ class _WebGameScreenState extends State<WebGameScreen> {
       'minSeconds': widget.minSeconds,
       'minScore': widget.minScore,
     });
-    final injectedTag = '<script>window.__NISHAN_CFG__=$cfgJson;</script>';
+
+    var headBundle = '<script>window.__NISHAN_CFG__=$cfgJson;</script>';
+    if (raw.contains('NishanSDK')) {
+      final css = await rootBundle.loadString('assets/games/nishan_common.css');
+      final sdk = await rootBundle.loadString('assets/games/nishan_sdk.js');
+      headBundle = '<style>$css</style>$headBundle<script>\n$sdk\n</script>';
+    }
+
     final html = raw.contains('<head>')
-        ? raw.replaceFirst('<head>', '<head>$injectedTag')
-        : '$injectedTag$raw';
+        ? raw.replaceFirst('<head>', '<head>$headBundle')
+        : '$headBundle$raw';
 
     await _controller.loadHtmlString(html);
   }

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Bubble Pop (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Pop</title>
+<style>
+  .bgrid { width: 100%; max-width: 340px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; }
+  .bub { border-radius: 50%; cursor: pointer; transition: transform 0.12s; box-shadow: inset -3px -3px 6px rgba(0,0,0,0.28); }
+  .bub:active { transform: scale(0.85); }
+  .bub.empty { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">المتبقي</small><strong id="leftEl">56</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🫧</span></div>
+  </div>
+  <div class="stage"><div class="bgrid" id="grid"></div></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اضغط على مجموعتين أو أكثر من نفس اللون لتفجيرها</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Left';
+  document.getElementById('hint').textContent = 'Tap 2+ connected same-color bubbles to pop';
+}
+const R = 8, C = 7, COLS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7'];
+let g = [];
+
+function groupAt(r, c) {
+  const color = g[r][c];
+  if (color === null) return [];
+  const vis = new Set(), stack = [[r, c]], out = [];
+  while (stack.length) {
+    const [cr, cc] = stack.pop(), k = cr * 10 + cc;
+    if (vis.has(k) || cr < 0 || cc < 0 || cr >= R || cc >= C || g[cr][cc] !== color) continue;
+    vis.add(k); out.push([cr, cc]);
+    stack.push([cr + 1, cc], [cr - 1, cc], [cr, cc + 1], [cr, cc - 1]);
+  }
+  return out;
+}
+function hasMoves() {
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (groupAt(r, c).length >= 2) return true;
+  return false;
+}
+function collapse() {
+  for (let c = 0; c < C; c++) {
+    const col = [];
+    for (let r = R - 1; r >= 0; r--) if (g[r][c] !== null) col.push(g[r][c]);
+    for (let r = R - 1, i = 0; r >= 0; r--, i++) g[r][c] = i < col.length ? col[i] : Math.floor(Math.random() * COLS.length);
+  }
+}
+function render() {
+  const el = document.getElementById('grid');
+  el.innerHTML = '';
+  let cnt = 0;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+    const v = g[r][c], b = document.createElement('div');
+    if (v === null) { b.className = 'bub empty'; }
+    else {
+      cnt++;
+      b.className = 'bub';
+      b.style.background = COLS[v];
+      b.onclick = () => tap(r, c);
+    }
+    el.appendChild(b);
+  }
+  document.getElementById('leftEl').textContent = cnt;
+}
+function tap(r, c) {
+  if (S.isEnded()) return;
+  const grp = groupAt(r, c);
+  if (grp.length < 2) return;
+  grp.forEach(([gr, gc]) => { g[gr][gc] = null; });
+  S.addScore(grp.length * grp.length);
+  S.beep(380 + grp.length * 35, 0.06);
+  collapse();
+  if (!hasMoves()) {
+    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) g[i][j] = Math.floor(Math.random() * COLS.length);
+  }
+  render();
+}
+S.start(() => {
+  g = Array.from({ length: R }, () => Array.from({ length: C }, () => Math.floor(Math.random() * COLS.length)));
+  render();
+});
+</script>
+</body>
+</html>

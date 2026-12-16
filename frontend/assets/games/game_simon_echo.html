@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Signal Echo (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Signal Echo</title>
+<style>
+  .pads { width: 100%; max-width: 310px; aspect-ratio: 1/1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px; }
+  .pad { border-radius: 22px; opacity: 0.45; cursor: pointer; transition: opacity 0.14s, transform 0.1s; border: none; }
+  .pad.lit { opacity: 1; transform: scale(1.04); box-shadow: 0 0 24px currentColor; }
+  .status { text-align: center; font-weight: 800; font-size: 14px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">المرحلة</small><strong id="lvlEl">1</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>💡</span></div>
+  </div>
+  <div class="stage" style="flex-direction:column;">
+    <div class="status" id="st">راقب الإضاءة...</div>
+    <div class="pads" id="pads">
+      <button class="pad" style="background:#ef4444;color:#ef4444" onclick="tapPad(0)"></button>
+      <button class="pad" style="background:#3b82f6;color:#3b82f6" onclick="tapPad(1)"></button>
+      <button class="pad" style="background:#10b981;color:#10b981" onclick="tapPad(2)"></button>
+      <button class="pad" style="background:#f59e0b;color:#f59e0b" onclick="tapPad(3)"></button>
+    </div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="muteBtn"></button>
+    <button class="btn" id="restartBtn"></button>
+    <button class="btn primary" id="claimBtn" disabled></button>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Round';
+}
+const FREQS = [330, 440, 554, 659];
+let seq = [], idx = 0, playing = false, runId = 0;
+
+function flash(p) {
+  const btns = document.querySelectorAll('.pad');
+  btns[p].classList.add('lit');
+  S.beep(FREQS[p], 0.14);
+  setTimeout(() => btns[p].classList.remove('lit'), 260);
+}
+function nextStep() {
+  const curRun = runId;
+  seq.push(Math.floor(Math.random() * 4));
+  idx = 0; playing = true;
+  document.getElementById('lvlEl').textContent = seq.length;
+  document.getElementById('st').textContent = S.isAr ? 'راقب التسلسل...' : 'Watch the sequence...';
+  seq.forEach((p, k) => {
+    setTimeout(() => {
+      if (runId !== curRun || S.isEnded()) return;
+      flash(p);
+      if (k === seq.length - 1) {
+        setTimeout(() => {
+          if (runId !== curRun || S.isEnded()) return;
+          playing = false;
+          document.getElementById('st').textContent = S.isAr ? 'دورك الآن!' : 'Your turn!';
+        }, 320);
+      }
+    }, 450 * (k + 1));
+  });
+}
+window.tapPad = function (p) {
+  if (playing || S.isEnded()) return;
+  flash(p);
+  if (p === seq[idx]) {
+    idx++;
+    if (idx === seq.length) {
+      S.addScore(15);
+      playing = true;
+      setTimeout(nextStep, 550);
+    }
+  } else {
+    S.endRound(S.goalReady());
+  }
+};
+S.start(() => {
+  runId++;
+  seq = []; idx = 0; playing = true;
+  nextStep();
+});
+</script>
+</body>
+</html>

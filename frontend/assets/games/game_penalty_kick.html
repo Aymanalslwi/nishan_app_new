@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Penalty Pro (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Penalty Pro</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الأهداف</small><strong id="goalsEl">0</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚽</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">المس داخل المرمى (يسار / وسط / يمين) للتسديد</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Goals';
+  document.getElementById('hint').textContent = 'Tap inside the goal (left / center / right) to shoot';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, keeperX = 160, keeperDir = 1, ball, goals = 0, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width || 320; H = r.height || 400;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function resetBall() { ball = { x: W / 2, y: H - 54, tx: W / 2, ty: 60, flying: false, done: false }; }
+function shoot(targetX) {
+  if (S.isEnded() || ball.flying) return;
+  const gx1 = W * 0.14, gx2 = W * 0.86;
+  ball.tx = Math.min(Math.max(gx1 + 14, targetX), gx2 - 14);
+  ball.ty = 72;
+  ball.flying = true;
+  S.beep(420, 0.05);
+}
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+  const gx1 = W * 0.14, gx2 = W * 0.86, gw = gx2 - gx1;
+  if (!S.isEnded()) {
+    keeperX += keeperDir * (145 + Math.min(110, goals * 14)) * dt;
+    if (keeperX < gx1 + 26) { keeperX = gx1 + 26; keeperDir = 1; }
+    if (keeperX > gx2 - 26) { keeperX = gx2 - 26; keeperDir = -1; }
+
+    if (ball.flying) {
+      ball.x += (ball.tx - ball.x) * Math.min(1, dt * 11);
+      ball.y -= 470 * dt;
+      if (ball.y <= 90) {
+        ball.flying = false;
+        if (Math.abs(ball.x - keeperX) < 34) {
+          S.beep(190, 0.12);
+        } else {
+          goals++;
+          S.addScore(10); S.beep(680, 0.1);
+          document.getElementById('goalsEl').textContent = goals;
+        }
+        resetBall();
+      }
+    }
+  }
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, W, H);
+  // Goal frame
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
+  ctx.strokeRect(gx1, 34, gw, 64);
+  // Keeper
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.roundRect(keeperX - 24, 72, 48, 22, 8); ctx.fill();
+  // Penalty spot & ball
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, 13, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+  requestAnimationFrame(step);
+}
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  shoot(e.clientX - rect.left);
+});
+window.addEventListener('resize', () => { resize(); resetBall(); });
+S.start(() => {
+  resize(); keeperX = W / 2; goals = 0;
+  document.getElementById('goalsEl').textContent = 0;
+  resetBall();
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

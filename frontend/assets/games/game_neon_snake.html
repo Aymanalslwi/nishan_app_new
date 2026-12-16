@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Neon Snake (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Neon Snake</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الطول</small><strong id="lenEl">3</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🐍</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب في أي اتجاه للتحكم بالثعبان</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Length';
+  document.getElementById('hint').textContent = 'Swipe in any direction to steer';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const N = 16;
+let snake, dir, nextDir, food, stepLoop = null, cell = 20;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const sz = Math.min(r.width, r.height) || 300;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = sz + 'px'; canvas.style.height = sz + 'px';
+  canvas.width = sz * dpr; canvas.height = sz * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  cell = sz / N;
+}
+function spawnFood() {
+  while (true) {
+    const p = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) };
+    if (!snake.some(s => s.x === p.x && s.y === p.y)) { food = p; break; }
+  }
+}
+function draw() {
+  const sz = cell * N;
+  ctx.clearRect(0, 0, sz, sz);
+  ctx.strokeStyle = S.isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)';
+  for (let i = 0; i <= N; i++) {
+    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, sz); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(sz, i * cell); ctx.stroke();
+  }
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath();
+  ctx.arc(food.x * cell + cell / 2, food.y * cell + cell / 2, cell * 0.38, 0, Math.PI * 2);
+  ctx.fill();
+  snake.forEach((p, idx) => {
+    ctx.fillStyle = idx === 0 ? '#22c55e' : '#16a34a';
+    ctx.beginPath();
+    ctx.roundRect(p.x * cell + 2, p.y * cell + 2, cell - 4, cell - 4, 6);
+    ctx.fill();
+  });
+}
+function tick() {
+  if (S.isEnded()) return;
+  dir = nextDir;
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+  if (head.x < 0 || head.y < 0 || head.x >= N || head.y >= N || snake.some(s => s.x === head.x && s.y === head.y)) {
+    S.endRound(S.goalReady());
+    return;
+  }
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) {
+    S.addScore(10); S.beep(560, 0.06);
+    document.getElementById('lenEl').textContent = snake.length;
+    spawnFood();
+  } else {
+    snake.pop();
+  }
+  draw();
+}
+function setDir(nx, ny) {
+  if (nx === -dir.x && ny === -dir.y) return;
+  nextDir = { x: nx, y: ny };
+}
+let sx = 0, sy = 0;
+canvas.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+canvas.addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+  if (Math.abs(dx) > Math.abs(dy)) setDir(dx > 0 ? 1 : -1, 0);
+  else setDir(0, dy > 0 ? 1 : -1);
+}, { passive: true });
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') setDir(-1, 0);
+  else if (e.key === 'ArrowRight') setDir(1, 0);
+  else if (e.key === 'ArrowUp') setDir(0, -1);
+  else if (e.key === 'ArrowDown') setDir(0, 1);
+});
+window.addEventListener('resize', () => { resize(); draw(); });
+S.start(() => {
+  resize();
+  snake = [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }];
+  dir = { x: 1, y: 0 }; nextDir = { x: 1, y: 0 };
+  document.getElementById('lenEl').textContent = 3;
+  spawnFood(); draw();
+  if (stepLoop) clearInterval(stepLoop);
+  stepLoop = setInterval(tick, 145);
+});
+</script>
+</body>
+</html>

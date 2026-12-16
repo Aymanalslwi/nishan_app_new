@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Fruit Slash (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fruit Slash</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🍉</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب إصبعك فوق الفواكه لتقطيعها وتجنب القنابل 💣</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Lives';
+  document.getElementById('hint').textContent = 'Swipe across fruits to slice, avoid 💣 bombs!';
+}
+const FRUITS = ['🍉', '🍊', '🍎', '🍇', '🍓', '🍍'];
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, objs = [], trail = [], lives = 3, spawnT = 0, lastTs = 0, swiping = false;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width || 320; H = r.height || 400;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function checkSlice(x, y) {
+  if (S.isEnded()) return;
+  for (let i = objs.length - 1; i >= 0; i--) {
+    const o = objs[i];
+    if (Math.hypot(o.x - x, o.y - y) < 30) {
+      objs.splice(i, 1);
+      if (o.bomb) {
+        lives--; S.beep(170, 0.15);
+        document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives));
+        if (lives <= 0) S.endRound(S.goalReady());
+      } else {
+        S.addScore(10); S.beep(600, 0.05);
+      }
+    }
+  }
+}
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!S.isEnded()) {
+    spawnT += dt;
+    if (spawnT > 0.85) {
+      spawnT = 0;
+      const count = 1 + Math.floor(Math.random() * 2);
+      for (let k = 0; k < count; k++) {
+        const bomb = Math.random() < 0.2;
+        objs.push({
+          x: 40 + Math.random() * (W - 80), y: H + 20,
+          vx: (Math.random() - 0.5) * 90, vy: -(410 + Math.random() * 110),
+          icon: bomb ? '💣' : FRUITS[Math.floor(Math.random() * FRUITS.length)],
+          bomb,
+        });
+      }
+    }
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      o.vy += 460 * dt;
+      o.x += o.vx * dt; o.y += o.vy * dt;
+      if (o.y > H + 50 && o.vy > 0) objs.splice(i, 1);
+    }
+  }
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  objs.forEach(o => ctx.fillText(o.icon, o.x, o.y));
+  if (trail.length > 1) {
+    ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y);
+    for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
+    ctx.stroke();
+    trail = trail.slice(-6);
+  }
+  requestAnimationFrame(step);
+}
+function pt(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  const x = cx - r.left, y = cy - r.top;
+  trail.push({ x, y });
+  checkSlice(x, y);
+}
+canvas.addEventListener('touchstart', e => { swiping = true; trail = []; pt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+canvas.addEventListener('touchmove', e => { if (swiping) pt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+canvas.addEventListener('touchend', () => { swiping = false; trail = []; });
+canvas.addEventListener('mousedown', e => { swiping = true; trail = []; pt(e.clientX, e.clientY); });
+canvas.addEventListener('mousemove', e => { if (swiping) pt(e.clientX, e.clientY); });
+canvas.addEventListener('mouseup', () => { swiping = false; trail = []; });
+window.addEventListener('resize', resize);
+S.start(() => {
+  resize(); objs = []; trail = []; lives = 3; spawnT = 0.5;
+  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

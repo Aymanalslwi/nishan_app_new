@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Whack Spark (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Whack Spark</title>
+<style>
+  .grid { width: 100%; max-width: 340px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 14px; }
+  .hole {
+    background: var(--surface2); border: 2px solid var(--border); border-radius: 20px;
+    display: flex; align-items: center; justify-content: center; font-size: 36px;
+    cursor: pointer; transition: transform 0.1s;
+  }
+  .hole:active { transform: scale(0.93); }
+  .hole.bolt { background: rgba(234,179,8,0.2); border-color: #eab308; }
+  .hole.bomb { background: rgba(239,68,68,0.2); border-color: #ef4444; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚡</span></div>
+  </div>
+  <div class="stage"><div class="grid" id="grid"></div></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">التقط ⚡ البرق الذهبي وتجنب 💣 القنابل</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Lives';
+  document.getElementById('hint').textContent = 'Tap ⚡ golden sparks and avoid 💣 bombs!';
+}
+let holes = Array(9).fill(''), lives = 3, loop = null;
+
+function render() {
+  const g = document.getElementById('grid');
+  g.innerHTML = '';
+  holes.forEach((h, i) => {
+    const d = document.createElement('div');
+    d.className = 'hole' + (h === '⚡' ? ' bolt' : h === '💣' ? ' bomb' : '');
+    d.textContent = h;
+    d.onpointerdown = () => hit(i);
+    g.appendChild(d);
+  });
+}
+function hit(i) {
+  if (S.isEnded()) return;
+  const h = holes[i];
+  if (!h) return;
+  holes[i] = '';
+  if (h === '⚡') { S.addScore(10); S.beep(660, 0.05); }
+  else if (h === '💎') { S.addScore(20); S.beep(880, 0.07); }
+  else if (h === '💣') {
+    lives--; S.beep(180, 0.14);
+    document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives));
+    if (lives <= 0) S.endRound(S.goalReady());
+  }
+  render();
+}
+function spawn() {
+  if (S.isEnded()) return;
+  holes = Array(9).fill('');
+  const count = 2 + Math.floor(Math.random() * 2);
+  for (let k = 0; k < count; k++) {
+    const idx = Math.floor(Math.random() * 9);
+    const r = Math.random();
+    holes[idx] = r < 0.24 ? '💣' : r < 0.36 ? '💎' : '⚡';
+  }
+  render();
+}
+S.start(() => {
+  lives = 3; holes = Array(9).fill('');
+  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+  spawn();
+  if (loop) clearInterval(loop);
+  loop = setInterval(spawn, 880);
+});
+</script>
+</body>
+</html>

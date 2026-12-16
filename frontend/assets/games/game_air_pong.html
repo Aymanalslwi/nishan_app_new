@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Neon Pong (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Neon Pong</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الخصم</small><strong id="aiEl">0</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏓</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب المضرب الأزرق في الأسفل لصد الكرة</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'AI';
+  document.getElementById('hint').textContent = 'Drag your blue paddle at the bottom to rally';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, px = 160, ax = 160, pw = 86, aiScore = 0, ball, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = r.width || 320; H = r.height || 400;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  pw = Math.max(76, W * 0.26);
+}
+function resetBall() {
+  ball = { x: W / 2, y: H / 2, vx: (Math.random() < 0.5 ? 1 : -1) * 165, vy: 225, r: 9 };
+}
+function step(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  lastTs = ts;
+  if (!S.isEnded()) {
+    ax += Math.sign(ball.x - ax) * Math.min(Math.abs(ball.x - ax), 195 * dt);
+    ax = Math.min(Math.max(pw / 2, ax), W - pw / 2);
+
+    ball.x += ball.vx * dt;
+    ball.y += ball.vy * dt;
+    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(320, 0.03); }
+    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(320, 0.03); }
+
+    if (ball.vy > 0 && ball.y + ball.r >= H - 28 && Math.abs(ball.x - px) <= pw / 2 + 6) {
+      ball.vy = -Math.min(370, Math.abs(ball.vy) * 1.04 + 6);
+      ball.vx = ((ball.x - px) / (pw / 2)) * 250;
+      ball.y = H - 28 - ball.r;
+      S.addScore(5); S.beep(520, 0.05);
+    } else if (ball.vy < 0 && ball.y - ball.r <= 28 && Math.abs(ball.x - ax) <= pw / 2 + 6) {
+      ball.vy = Math.min(370, Math.abs(ball.vy) * 1.03 + 4);
+      ball.vx = ((ball.x - ax) / (pw / 2)) * 230;
+      ball.y = 28 + ball.r;
+      S.beep(420, 0.05);
+    }
+    if (ball.y < -12) { S.addScore(15); S.beep(680, 0.1); resetBall(); }
+    else if (ball.y > H + 12) {
+      aiScore++; document.getElementById('aiEl').textContent = aiScore;
+      S.beep(190, 0.12);
+      if (aiScore >= 5) S.endRound(S.goalReady());
+      else resetBall();
+    }
+  }
+  ctx.clearRect(0, 0, W, H);
+  ctx.setLineDash([10, 10]); ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.roundRect(ax - pw / 2, 16, pw, 12, 6); ctx.fill();
+  ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.roundRect(px - pw / 2, H - 28, pw, 12, 6); ctx.fill();
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+  requestAnimationFrame(step);
+}
+function move(cx) {
+  const rect = canvas.getBoundingClientRect();
+  px = Math.min(Math.max(pw / 2, cx - rect.left), W - pw / 2);
+}
+canvas.addEventListener('touchstart', e => move(e.touches[0].clientX), { passive: true });
+canvas.addEventListener('touchmove', e => move(e.touches[0].clientX), { passive: true });
+canvas.addEventListener('mousemove', e => { if (e.buttons) move(e.clientX); });
+window.addEventListener('resize', resize);
+S.start(() => {
+  resize(); px = W / 2; ax = W / 2; aiScore = 0;
+  document.getElementById('aiEl').textContent = 0;
+  resetBall();
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

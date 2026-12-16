@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Block Drop / Tetris (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Block Drop</title>
+<style>
+  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
+  .pad .btn { padding: 12px 4px; font-size: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الأسطر</small><strong id="linesEl">0</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="pad">
+      <button class="btn" onclick="shift(-1)">⬅️</button>
+      <button class="btn" onclick="rot()">🔄</button>
+      <button class="btn" onclick="drop()">⬇️</button>
+      <button class="btn" onclick="shift(1)">➡️</button>
+    </div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Lines';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const WCOLS = 10, HROWS = 16;
+const SHAPES = [
+  [[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]], [[0,1,1],[1,1,0]], [[1,1,0],[0,1,1]]
+];
+const COLS = ['#06b6d4','#eab308','#a855f7','#f97316','#3b82f6','#22c55e','#ef4444'];
+let board, cur, lines, cell = 18, loop = null;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  cell = Math.floor(Math.min((r.width - 16) / WCOLS, (r.height - 12) / HROWS)) || 18;
+  const w = cell * WCOLS, h = cell * HROWS;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+  canvas.width = w * dpr; canvas.height = h * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function newPiece() {
+  const idx = Math.floor(Math.random() * SHAPES.length);
+  const m = SHAPES[idx].map(r => r.slice());
+  cur = { m, x: Math.floor((WCOLS - m[0].length) / 2), y: 0, c: COLS[idx] };
+  if (collide(cur.m, cur.x, cur.y)) S.endRound(S.goalReady());
+}
+function collide(m, px, py) {
+  for (let r = 0; r < m.length; r++) for (let c = 0; c < m[r].length; c++) {
+    if (!m[r][c]) continue;
+    const x = px + c, y = py + r;
+    if (x < 0 || x >= WCOLS || y >= HROWS || (y >= 0 && board[y][x])) return true;
+  }
+  return false;
+}
+function merge() {
+  cur.m.forEach((row, r) => row.forEach((v, c) => {
+    if (v && cur.y + r >= 0) board[cur.y + r][cur.x + c] = cur.c;
+  }));
+  let cleared = 0;
+  for (let r = HROWS - 1; r >= 0; r--) {
+    if (board[r].every(Boolean)) {
+      board.splice(r, 1); board.unshift(Array(WCOLS).fill(null));
+      cleared++; r++;
+    }
+  }
+  if (cleared > 0) {
+    lines += cleared;
+    S.addScore(cleared * 20);
+    S.beep(660, 0.08);
+    document.getElementById('linesEl').textContent = lines;
+  } else {
+    S.addScore(5);
+  }
+  newPiece();
+}
+function draw() {
+  ctx.clearRect(0, 0, WCOLS * cell, HROWS * cell);
+  for (let r = 0; r < HROWS; r++) for (let c = 0; c < WCOLS; c++) {
+    ctx.strokeStyle = 'rgba(148,163,184,0.1)';
+    ctx.strokeRect(c * cell, r * cell, cell, cell);
+    if (board[r][c]) {
+      ctx.fillStyle = board[r][c];
+      ctx.beginPath(); ctx.roundRect(c * cell + 1, r * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
+    }
+  }
+  if (cur) cur.m.forEach((row, r) => row.forEach((v, c) => {
+    if (v) {
+      ctx.fillStyle = cur.c;
+      ctx.beginPath(); ctx.roundRect((cur.x + c) * cell + 1, (cur.y + r) * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
+    }
+  }));
+}
+window.shift = function (dx) {
+  if (S.isEnded()) return;
+  if (!collide(cur.m, cur.x + dx, cur.y)) { cur.x += dx; S.beep(360, 0.03); draw(); }
+};
+window.rot = function () {
+  if (S.isEnded()) return;
+  const rm = cur.m[0].map((_, c) => cur.m.map(row => row[c]).reverse());
+  if (!collide(rm, cur.x, cur.y)) { cur.m = rm; S.beep(480, 0.04); draw(); }
+};
+window.drop = function () {
+  if (S.isEnded()) return;
+  while (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
+  merge(); draw();
+};
+window.addEventListener('resize', () => { resize(); draw(); });
+S.start(() => {
+  resize();
+  board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));
+  lines = 0; document.getElementById('linesEl').textContent = 0;
+  newPiece(); draw();
+  if (loop) clearInterval(loop);
+  loop = setInterval(() => {
+    if (S.isEnded()) return;
+    if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
+    else merge();
+    draw();
+  }, 460);
+});
+</script>
+</body>
+</html>

@@ -1178,8 +1178,8 @@ class _OpenSourceLicensesTile extends StatelessWidget {
             primary: primary,
             title: isAr ? 'التراخيص المفتوحة (MIT)' : 'Open Source Licenses (MIT)',
             content:
-                'Nishan Instant Mini-Games (2048 Rush, Brick Breaker, Turbo Dodge, Memory Flip) '
-                'are self-contained original implementations distributed under the MIT License.\n\n'
+                'Nishan Arcade includes 20 self-contained original offline mini-games '
+                'distributed under the MIT License.\n\n'
                 'Permission is granted, free of charge, to use, copy, modify, and distribute '
                 'without restriction, provided the copyright notice and permission notice remain intact.\n\n'
                 'Third-party Flutter packages are used in compliance with their respective MIT / BSD / Apache-2.0 licenses.',

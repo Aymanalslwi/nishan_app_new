@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Smart X vs O (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Smart X-O</title>
+<style>
+  .xo { width: 100%; max-width: 310px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 14px; }
+  .cell {
+    background: var(--surface2); border: 2px solid var(--border); border-radius: 18px;
+    display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 900; cursor: pointer;
+  }
+  .cell.x { color: #38bdf8; }
+  .cell.o { color: #f43f5e; }
+  .msg { text-align: center; font-size: 14px; font-weight: 800; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الانتصارات</small><strong id="winsEl">0</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⭕</span></div>
+  </div>
+  <div class="stage" style="flex-direction:column;">
+    <div class="msg" id="msg">دورك (X)</div>
+    <div class="xo" id="board"></div>
+  </div>
+  <div class="controls">
+    <button class="btn" id="muteBtn"></button>
+    <button class="btn" id="restartBtn"></button>
+    <button class="btn primary" id="claimBtn" disabled></button>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Wins';
+}
+const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let b, lock, wins = 0;
+
+function winner(arr) {
+  for (const [x,y,z] of LINES) if (arr[x] && arr[x] === arr[y] && arr[x] === arr[z]) return arr[x];
+  return arr.every(Boolean) ? 'D' : null;
+}
+function aiPick() {
+  for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'O'; if (winner(b) === 'O') { b[i] = ''; return i; } b[i] = ''; }
+  for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'X'; if (winner(b) === 'X') { b[i] = ''; return i; } b[i] = ''; }
+  if (!b[4] && Math.random() < 0.7) return 4;
+  const emp = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  return emp[Math.floor(Math.random() * emp.length)];
+}
+function resetBoard() { b = Array(9).fill(''); lock = false; render(); document.getElementById('msg').textContent = S.isAr ? 'دورك (X)' : 'Your turn (X)'; }
+function render() {
+  const el = document.getElementById('board'); el.innerHTML = '';
+  b.forEach((v, i) => {
+    const c = document.createElement('div');
+    c.className = 'cell ' + (v === 'X' ? 'x' : v === 'O' ? 'o' : '');
+    c.textContent = v;
+    c.onclick = () => play(i);
+    el.appendChild(c);
+  });
+}
+function finishSub(w) {
+  lock = true;
+  if (w === 'X') { wins++; S.addScore(15); S.beep(660, 0.1); document.getElementById('winsEl').textContent = wins; document.getElementById('msg').textContent = S.isAr ? 'فزت بالجولة! +15' : 'Round Won! +15'; }
+  else if (w === 'D') { S.addScore(5); S.beep(440, 0.08); document.getElementById('msg').textContent = S.isAr ? 'تعادل! +5' : 'Draw! +5'; }
+  else { S.beep(200, 0.12); document.getElementById('msg').textContent = S.isAr ? 'تقدّم الخصم — جولة جديدة' : 'AI scored — next board!'; }
+  setTimeout(() => { if (!S.isEnded()) resetBoard(); }, 750);
+}
+function play(i) {
+  if (lock || b[i] || S.isEnded()) return;
+  b[i] = 'X'; S.beep(480, 0.04); render();
+  const w = winner(b);
+  if (w) { finishSub(w); return; }
+  lock = true;
+  setTimeout(() => {
+    if (S.isEnded()) return;
+    const ai = aiPick();
+    if (ai !== undefined) b[ai] = 'O';
+    render();
+    const w2 = winner(b);
+    if (w2) finishSub(w2);
+    else lock = false;
+  }, 280);
+}
+S.start(() => {
+  wins = 0; document.getElementById('winsEl').textContent = 0;
+  resetBoard();
+});
+</script>
+</body>
+</html>

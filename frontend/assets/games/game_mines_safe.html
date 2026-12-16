@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Safe Mines (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Safe Mines</title>
+<style>
+  .mgrid { width: 100%; max-width: 340px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; padding: 12px; }
+  .cell {
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 900; cursor: pointer;
+  }
+  .cell.open { background: var(--bg); opacity: 0.92; }
+  .cell.mine { background: rgba(239,68,68,0.28); }
+  .n1{color:#38bdf8}.n2{color:#22c55e}.n3{color:#f59e0b}.n4{color:#ef4444}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الوضع</small><strong id="modeEl">⛏️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>💣</span></div>
+  </div>
+  <div class="stage"><div class="mgrid" id="grid"></div></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="flagBtn" onclick="toggleFlag()">🚩 علم</button>
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اكشف المربعات الآمنة وتجنب الألغام الـ 5</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Mode';
+  document.getElementById('flagBtn').textContent = '🚩 Flag';
+  document.getElementById('hint').textContent = 'Reveal safe cells and avoid the 5 hidden mines';
+}
+const SZ = 6, MINES = 5;
+let grid = [], flagMode = false, firstClick = true;
+
+window.toggleFlag = function () {
+  flagMode = !flagMode;
+  document.getElementById('modeEl').textContent = flagMode ? '🚩' : '⛏️';
+};
+function placeMines(safeR, safeC) {
+  let placed = 0;
+  while (placed < MINES) {
+    const r = Math.floor(Math.random() * SZ), c = Math.floor(Math.random() * SZ);
+    if ((r === safeR && c === safeC) || grid[r][c].m) continue;
+    grid[r][c].m = true; placed++;
+  }
+  for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) {
+    let n = 0;
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      const nr = r + dr, nc = c + dc;
+      if (nr >= 0 && nc >= 0 && nr < SZ && nc < SZ && grid[nr][nc].m) n++;
+    }
+    grid[r][c].n = n;
+  }
+}
+function reveal(r, c) {
+  if (r < 0 || c < 0 || r >= SZ || c >= SZ) return;
+  const cell = grid[r][c];
+  if (cell.o || cell.f) return;
+  cell.o = true;
+  if (!cell.m) S.addScore(5);
+  if (cell.n === 0 && !cell.m) {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+  }
+}
+function clickCell(r, c) {
+  if (S.isEnded()) return;
+  const cell = grid[r][c];
+  if (flagMode && !cell.o) { cell.f = !cell.f; S.beep(360, 0.04); render(); return; }
+  if (cell.f || cell.o) return;
+  if (firstClick) { firstClick = false; placeMines(r, c); }
+  if (cell.m) {
+    cell.o = true; render();
+    S.endRound(S.goalReady());
+    return;
+  }
+  reveal(r, c); S.beep(520, 0.05); render();
+  const safeOpened = grid.flat().filter(x => x.o && !x.m).length;
+  if (safeOpened === SZ * SZ - MINES) S.finishWithWait(true);
+}
+function render() {
+  const el = document.getElementById('grid'); el.innerHTML = '';
+  for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) {
+    const cell = grid[r][c], d = document.createElement('div');
+    d.className = 'cell' + (cell.o ? ' open' : '') + (cell.o && cell.m ? ' mine' : '');
+    if (cell.o) {
+      if (cell.m) d.textContent = '💣';
+      else if (cell.n > 0) { d.textContent = cell.n; d.classList.add('n' + Math.min(4, cell.n)); }
+    } else if (cell.f) {
+      d.textContent = '🚩';
+    }
+    d.onclick = () => clickCell(r, c);
+    el.appendChild(d);
+  }
+}
+S.start(() => {
+  firstClick = true; flagMode = false;
+  document.getElementById('modeEl').textContent = '⛏️';
+  grid = Array.from({ length: SZ }, () => Array.from({ length: SZ }, () => ({ m: false, o: false, f: false, n: 0 })));
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Math Blitz (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Math Blitz</title>
+<style>
+  .math-box { width: 100%; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 18px; }
+  .eq { font-size: 40px; font-weight: 900; letter-spacing: 1px; direction: ltr; }
+  .opts { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .opt {
+    background: var(--surface2); border: 2px solid var(--border); color: var(--text);
+    border-radius: 16px; padding: 18px; font-size: 24px; font-weight: 900; cursor: pointer;
+  }
+  .opt:active { transform: scale(0.96); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧮</span></div>
+  </div>
+  <div class="stage">
+    <div class="math-box">
+      <div class="eq" id="eq">2 + 3 = ?</div>
+      <div class="opts" id="opts"></div>
+    </div>
+  </div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اختر الإجابة الصحيحة بأسرع وقت</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Lives';
+  document.getElementById('hint').textContent = 'Pick the right answer as fast as you can';
+}
+let ans = 0, lives = 3;
+
+function nextQ() {
+  const ops = ['+', '-', '×'];
+  const op = ops[Math.floor(Math.random() * ops.length)];
+  let a = 2 + Math.floor(Math.random() * 14), b = 2 + Math.floor(Math.random() * 12);
+  if (op === '-' && a < b) [a, b] = [b, a];
+  if (op === '×') { a = 2 + Math.floor(Math.random() * 9); b = 2 + Math.floor(Math.random() * 9); }
+  ans = op === '+' ? a + b : op === '-' ? a - b : a * b;
+  document.getElementById('eq').textContent = `${a} ${op} ${b} = ?`;
+
+  const set = new Set([ans]);
+  while (set.size < 4) {
+    const delta = (Math.floor(Math.random() * 9) + 1) * (Math.random() < 0.5 ? 1 : -1);
+    if (ans + delta >= 0) set.add(ans + delta);
+  }
+  const choices = Array.from(set).sort(() => Math.random() - 0.5);
+  const box = document.getElementById('opts');
+  box.innerHTML = '';
+  choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'opt'; btn.textContent = c;
+    btn.onclick = () => pick(c);
+    box.appendChild(btn);
+  });
+}
+function pick(v) {
+  if (S.isEnded()) return;
+  if (v === ans) {
+    S.addScore(10); S.beep(640, 0.06);
+  } else {
+    lives--; S.beep(190, 0.14);
+    document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives));
+    if (lives <= 0) { S.endRound(S.goalReady()); return; }
+  }
+  nextQ();
+}
+S.start(() => {
+  lives = 3;
+  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+  nextQ();
+});
+</script>
+</body>
+</html>
