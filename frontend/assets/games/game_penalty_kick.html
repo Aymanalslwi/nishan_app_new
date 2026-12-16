@@ -6,9 +6,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الأهداف</small><strong id="goalsEl">0</strong></div>
+      <div class="pill"><small id="l3">الأهداف</small><strong id="goalsEl">0/5</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚽</span></div>
   </div>
@@ -19,19 +19,20 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">المس داخل المرمى (يسار / وسط / يمين) للتسديد</div>
+    <div class="hint" id="hint">المس الزاوية المناسبة داخل المرمى • سجّل 5 أهداف للفوز</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l1').textContent = 'Stage Pts';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Goals';
-  document.getElementById('hint').textContent = 'Tap inside the goal (left / center / right) to shoot';
+  document.getElementById('hint').textContent = 'Tap inside goal corners to shoot • Score 5 goals to win';
 }
+const TARGET_GOALS = 5, TARGET_PTS = 50;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, keeperX = 160, keeperDir = 1, ball, goals = 0, lastTs = 0;
+let W = 320, H = 400, keeperX = 160, keeperDir = 1, ball, goals = 0, msgPop = '', msgLife = 0, lastTs = 0;
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -40,53 +41,82 @@ function resize() {
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-function resetBall() { ball = { x: W / 2, y: H - 54, tx: W / 2, ty: 60, flying: false, done: false }; }
+function resetBall() { ball = { x: W / 2, y: H - 56, tx: W / 2, ty: 60, flying: false, scale: 1 }; }
 function shoot(targetX) {
   if (S.isEnded() || ball.flying) return;
-  const gx1 = W * 0.14, gx2 = W * 0.86;
-  ball.tx = Math.min(Math.max(gx1 + 14, targetX), gx2 - 14);
-  ball.ty = 72;
-  ball.flying = true;
+  const gx1 = W * 0.12, gx2 = W * 0.88;
+  ball.tx = Math.min(Math.max(gx1 + 16, targetX), gx2 - 16);
+  ball.ty = 72; ball.flying = true;
   S.beep(420, 0.05);
 }
 function step(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-  const gx1 = W * 0.14, gx2 = W * 0.86, gw = gx2 - gx1;
+  const gx1 = W * 0.12, gx2 = W * 0.88, gw = gx2 - gx1;
   if (!S.isEnded()) {
-    keeperX += keeperDir * (145 + Math.min(110, goals * 14)) * dt;
-    if (keeperX < gx1 + 26) { keeperX = gx1 + 26; keeperDir = 1; }
-    if (keeperX > gx2 - 26) { keeperX = gx2 - 26; keeperDir = -1; }
+    keeperX += keeperDir * (145 + Math.min(115, goals * 14)) * dt;
+    if (keeperX < gx1 + 28) { keeperX = gx1 + 28; keeperDir = 1; }
+    if (keeperX > gx2 - 28) { keeperX = gx2 - 28; keeperDir = -1; }
+    if (msgLife > 0) msgLife = Math.max(0, msgLife - dt);
 
     if (ball.flying) {
-      ball.x += (ball.tx - ball.x) * Math.min(1, dt * 11);
-      ball.y -= 470 * dt;
+      ball.x += (ball.tx - ball.x) * Math.min(1, dt * 12);
+      ball.y -= 475 * dt;
+      ball.scale = Math.max(0.72, (ball.y - 60) / (H - 116) * 0.35 + 0.7);
       if (ball.y <= 90) {
         ball.flying = false;
-        if (Math.abs(ball.x - keeperX) < 34) {
+        if (Math.abs(ball.x - keeperX) < 33) {
           S.beep(190, 0.12);
+          msgPop = S.isAr ? 'تصدى لها الحارس!' : 'SAVED!';
+          msgLife = 0.7;
         } else {
           goals++;
-          S.addScore(10); S.beep(680, 0.1);
-          document.getElementById('goalsEl').textContent = goals;
+          S.addScore(10); S.beep(700, 0.11);
+          document.getElementById('goalsEl').textContent = `${goals}/${TARGET_GOALS}`;
+          msgPop = S.isAr ? '⚽ هدف رائع!' : '⚽ GOAL!';
+          msgLife = 0.85;
+          if (goals >= TARGET_GOALS) { S.finishWithWait(true); }
         }
         resetBall();
       }
     }
   }
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#15803d'; ctx.fillRect(0, 0, W, H);
-  // Goal frame
-  ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
-  ctx.strokeRect(gx1, 34, gw, 64);
-  // Keeper
-  ctx.fillStyle = '#f59e0b';
-  ctx.beginPath(); ctx.roundRect(keeperX - 24, 72, 48, 22, 8); ctx.fill();
-  // Penalty spot & ball
-  ctx.fillStyle = '#fff';
-  ctx.beginPath(); ctx.arc(ball.x, ball.y, 13, 0, Math.PI * 2); ctx.fill();
+  // Mowed grass turf stripes
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(0, (H / 8) * i, W, H / 8 + 1);
+  }
+  // Penalty box lines & Goal net mesh
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+  ctx.strokeRect(W * 0.08, 36, W * 0.84, 150);
+  ctx.beginPath(); ctx.arc(W / 2, 186, 44, 0, Math.PI); ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(gx1, 34, gw, 64);
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)'; ctx.lineWidth = 1;
+  for (let nx = gx1 + 14; nx < gx2; nx += 14) { ctx.beginPath(); ctx.moveTo(nx, 34); ctx.lineTo(nx, 98); ctx.stroke(); }
+  for (let ny = 48; ny < 98; ny += 14) { ctx.beginPath(); ctx.moveTo(gx1, ny); ctx.lineTo(gx2, ny); ctx.stroke(); }
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.strokeRect(gx1, 34, gw, 64);
+
+  // Keeper with gloves
+  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(keeperX - 24, 72, 48, 22, 8); ctx.fill();
+  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(keeperX, 68, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(keeperX - 27, 82, 6, 0, Math.PI * 2); ctx.arc(keeperX + 27, 82, 6, 0, Math.PI * 2); ctx.fill();
+
+  // Penalty spot + ball shadow + soccer ball
+  ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.beginPath(); ctx.arc(W / 2, H - 56, 4, 0, Math.PI * 2); ctx.fill();
+  const r = 14 * ball.scale;
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.beginPath(); ctx.ellipse(ball.x, ball.y + r * 0.8, r * 0.8, r * 0.35, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2); ctx.fill();
   ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(ball.x, ball.y, r * 0.35, 0, Math.PI * 2); ctx.fill();
+
+  if (msgLife > 0) {
+    ctx.globalAlpha = Math.min(1, msgLife * 2);
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(msgPop, W / 2, H * 0.48);
+    ctx.globalAlpha = 1;
+  }
   requestAnimationFrame(step);
 }
 canvas.addEventListener('pointerdown', e => {
@@ -94,9 +124,14 @@ canvas.addEventListener('pointerdown', e => {
   shoot(e.clientX - rect.left);
 });
 S.watchCanvas(canvas, () => { resize(); keeperX = Math.min(Math.max(40, keeperX || W / 2), W - 40); resetBall(); });
+S.setGoal({
+  target: TARGET_PTS,
+  autoWin: true,
+  customProgress: () => ({ cur: Math.min(TARGET_GOALS, goals), max: TARGET_GOALS, ar: `سجّل ${TARGET_GOALS} أهداف`, en: `Score ${TARGET_GOALS} goals` }),
+});
 S.start(() => {
-  resize(); keeperX = W / 2; goals = 0;
-  document.getElementById('goalsEl').textContent = 0;
+  resize(); keeperX = W / 2; goals = 0; msgLife = 0;
+  document.getElementById('goalsEl').textContent = `0/${TARGET_GOALS}`;
   resetBall();
 });
 requestAnimationFrame(step);

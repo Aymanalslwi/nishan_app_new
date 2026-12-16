@@ -6,9 +6,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">القفز</small><strong id="jmpEl">2x</strong></div>
+      <div class="pill"><small id="l3">القفز المزدوج</small><strong id="jmpEl">2x</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏃</span></div>
   </div>
@@ -19,19 +19,20 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">المس الشاشة للقفز (يدعم القفز المزدوج!)</div>
+    <div class="hint" id="hint">المس الشاشة للقفز المزدوج • اجمع 100 نقطة للفوز بالمرحلة</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l1').textContent = 'Stage Pts';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Jumps';
-  document.getElementById('hint').textContent = 'Tap to jump & double-jump over spikes!';
+  document.getElementById('hint').textContent = 'Tap to double-jump spikes • Reach 100 pts to win';
 }
+const TARGET_PTS = 100;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, player, obs = [], spawnT = 0, lastTs = 0;
+let W = 320, H = 400, player, obs = [], sparks = [], spawnT = 0, floorOff = 0, lastTs = 0;
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -42,38 +43,36 @@ function resize() {
 }
 function jump() {
   if (S.isEnded() || player.jumps <= 0) return;
-  player.vy = -410;
-  player.jumps--;
+  player.vy = -415; player.jumps--;
   document.getElementById('jmpEl').textContent = player.jumps + 'x';
   S.beep(480, 0.05);
+  for (let i = 0; i < 5; i++) sparks.push({ x: player.x + 12, y: player.y, vx: -40 - Math.random() * 50, vy: -10 - Math.random() * 30, col: '#e879f9', life: 0.3 });
 }
 function step(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
   const groundY = H - 54;
   if (!S.isEnded()) {
-    player.vy += 1180 * dt;
-    player.y += player.vy * dt;
+    player.vy += 1180 * dt; player.y += player.vy * dt;
     if (player.y >= groundY) {
       player.y = groundY; player.vy = 0; player.jumps = 2;
       document.getElementById('jmpEl').textContent = '2x';
     }
+    const speed = 225 + Math.min(165, S.getElapsed() * 5);
+    floorOff = (floorOff + speed * dt) % 36;
     spawnT += dt;
-    if (spawnT > Math.max(0.75, 1.3 - S.getElapsed() * 0.01)) {
+    if (spawnT > Math.max(0.76, 1.32 - S.getElapsed() * 0.01)) {
       spawnT = 0;
-      if (Math.random() < 0.45) {
-        obs.push({ x: W + 20, y: groundY - 76, kind: 'coin', r: 12 });
-      }
-      obs.push({ x: W + 20, y: groundY, kind: 'spike', w: 24, h: 30 });
+      if (Math.random() < 0.52) obs.push({ x: W + 24, y: groundY - 78, kind: 'coin', r: 13 });
+      obs.push({ x: W + 24, y: groundY, kind: 'spike', w: 26, h: 32 });
     }
-    const speed = 220 + Math.min(160, S.getElapsed() * 5);
     for (let i = obs.length - 1; i >= 0; i--) {
-      const o = obs[i];
-      o.x -= speed * dt;
+      const o = obs[i]; o.x -= speed * dt;
       if (o.kind === 'coin') {
-        if (Math.hypot(o.x - (player.x + 14), o.y - (player.y - 18)) < 26) {
-          S.addScore(10); S.beep(720, 0.06); obs.splice(i, 1); continue;
+        if (Math.hypot(o.x - (player.x + 14), o.y - (player.y - 18)) < 28) {
+          S.addScore(10); S.beep(720, 0.06);
+          for (let k = 0; k < 6; k++) sparks.push({ x: o.x, y: o.y, vx: (Math.random() - 0.5) * 120, vy: (Math.random() - 0.5) * 120, col: '#fbbf24', life: 0.3 });
+          obs.splice(i, 1); continue;
         }
       } else {
         if (player.x + 24 > o.x && player.x + 4 < o.x + o.w && player.y > o.y - o.h + 4) {
@@ -82,30 +81,52 @@ function step(ts) {
       }
       if (o.x < -40) obs.splice(i, 1);
     }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      sparks[i].x += sparks[i].vx * dt; sparks[i].y += sparks[i].vy * dt; sparks[i].life -= dt;
+      if (sparks[i].life <= 0) sparks.splice(i, 1);
+    }
   }
   ctx.clearRect(0, 0, W, H);
-  ctx.fillStyle = '#334155'; ctx.fillRect(0, groundY, W, H - groundY);
+  // Track + glowing floor strip
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(0, groundY, W, H - groundY);
+  ctx.fillStyle = '#d946ef'; ctx.fillRect(0, groundY, W, 3);
+  ctx.strokeStyle = 'rgba(217, 70, 239, 0.25)'; ctx.lineWidth = 2;
+  for (let x = -floorOff; x < W; x += 36) {
+    ctx.beginPath(); ctx.moveTo(x, groundY + 3); ctx.lineTo(x - 18, H); ctx.stroke();
+  }
   obs.forEach(o => {
     if (o.kind === 'coin') {
+      ctx.fillStyle = 'rgba(251, 191, 36, 0.25)'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r + 5, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', o.x, o.y + 1);
     } else {
       ctx.fillStyle = '#ef4444';
       ctx.beginPath(); ctx.moveTo(o.x, o.y); ctx.lineTo(o.x + o.w / 2, o.y - o.h); ctx.lineTo(o.x + o.w, o.y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fca5a5';
+      ctx.beginPath(); ctx.moveTo(o.x + 6, o.y); ctx.lineTo(o.x + o.w / 2, o.y - o.h + 8); ctx.lineTo(o.x + o.w / 2, o.y); ctx.closePath(); ctx.fill();
     }
   });
-  ctx.fillStyle = '#d946ef';
-  ctx.beginPath(); ctx.roundRect(player.x, player.y - 34, 28, 34, 8); ctx.fill();
+  sparks.forEach(s => {
+    ctx.globalAlpha = Math.max(0, s.life * 3); ctx.fillStyle = s.col;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  // Neon cube hero
+  const cg = ctx.createLinearGradient(player.x, player.y - 34, player.x, player.y);
+  cg.addColorStop(0, '#f0abfc'); cg.addColorStop(1, '#c026d3');
+  ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(player.x, player.y - 34, 28, 34, 8); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(player.x + 15, player.y - 25, 7, 7);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(player.x + 18, player.y - 23, 3, 4);
   requestAnimationFrame(step);
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false });
 canvas.addEventListener('mousedown', jump);
 S.watchCanvas(canvas, () => { resize(); if (player && player.jumps === 2) player.y = H - 54; });
+S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
 S.start(() => {
-  resize();
-  player = { x: 46, y: H - 54, vy: 0, jumps: 2 };
-  obs = []; spawnT = 0.6;
+  resize(); player = { x: 46, y: H - 54, vy: 0, jumps: 2 }; obs = []; sparks = []; spawnT = 0.5;
   document.getElementById('jmpEl').textContent = '2x';
-}, () => { S.addScore(1); });
+}, () => { S.addScore(2); });
 requestAnimationFrame(step);
 </script>
 </body>

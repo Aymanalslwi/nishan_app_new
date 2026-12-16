@@ -1,306 +1,169 @@
 <!DOCTYPE html>
-<!-- MIT License | Nishan Offline Game: Brick Breaker -->
+<!-- MIT License | Nishan Game: Brick Breaker (nishan-sdk) -->
 <html lang="ar">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Brick Breaker</title>
-<style>
-  :root {
-    --bg: #071124; --surface: #0f1d36; --text: #f8fafc; --muted: #94a3b8;
-    --good: #10b981; --accent: #3b82f6;
-  }
-  html.light, body.light {
-    --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569;
-    --good: #059669; --accent: #2563eb;
-  }
-  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    touch-action: none;
-  }
-  .wrap {
-    max-width: 440px; height: 100%; margin: 0 auto; padding: 12px 14px 16px;
-    display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pill {
-    background: var(--surface); border: 1px solid rgba(148,163,184,0.18);
-    border-radius: 14px; padding: 8px; text-align: center;
-  }
-  .pill small { display: block; font-size: 11px; color: var(--muted); }
-  .pill strong { font-size: 17px; font-weight: 800; }
-  .goal-bar {
-    background: var(--surface); border: 1px solid rgba(59,130,246,0.3);
-    border-radius: 14px; padding: 7px 12px; display: flex; justify-content: space-between;
-    font-size: 12px; font-weight: 700; margin-top: 8px;
-  }
-  .goal-bar.ready { border-color: var(--good); color: var(--good); }
-  .stage {
-    flex: 1; margin: 10px 0; position: relative; border-radius: 18px; overflow: hidden;
-    background: linear-gradient(180deg, rgba(15,29,54,0.9), rgba(7,17,36,0.95));
-    border: 1px solid rgba(148,163,184,0.2);
-  }
-  html.light .stage, body.light .stage { background: linear-gradient(180deg, #e2e8f0, #f8fafc); }
-  canvas { width: 100%; height: 100%; display: block; }
-  .controls { display: flex; gap: 10px; }
-  .btn {
-    flex: 1; border: none; border-radius: 14px; padding: 11px;
-    font-size: 13px; font-weight: 800; cursor: pointer;
-    background: var(--surface); color: var(--text); border: 1px solid rgba(148,163,184,0.22);
-  }
-  .btn.primary { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; border: none; }
-  .btn:disabled { opacity: 0.45; }
-</style>
-</head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Brick Breaker</title></head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="lblScore">النقاط</small><strong id="score">0</strong></div>
-      <div class="pill"><small id="lblTime">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="lblLives">القلوب</small><strong id="lives">❤️❤️❤️</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
     </div>
-    <div class="goal-bar" id="goalBar">
-      <span id="goalText">الهدف: 20 نقطة + 15 ثانية</span>
-      <span id="goalBadge">🧱</span>
-    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
   </div>
-
   <div class="stage"><canvas id="c"></canvas></div>
-
-  <div class="controls">
-    <button class="btn" id="muteBtn" onclick="toggleMute()">🔊 صوت</button>
-    <button class="btn" id="restartBtn" onclick="resetGame()">🔄 إعادة</button>
-    <button class="btn primary" id="claimBtn" onclick="claimNow()" disabled>🎁 فتح الصندوق</button>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">حرّك المضرب يساراً ويميناً • حطّم 15 طوبة للفوز بالمرحلة</div>
   </div>
 </div>
-
 <script>
-const cfg = window.__NISHAN_CFG__ || {};
-const params = new URLSearchParams(location.search);
-const isAr = (cfg.lang || params.get('lang') || 'ar') === 'ar';
-const minSeconds = Math.max(12, parseInt(cfg.minSeconds || params.get('minSeconds') || '15', 10));
-const minScore = Math.max(10, parseInt(cfg.minScore || params.get('minScore') || '20', 10));
-if ((cfg.theme || params.get('theme')) === 'light') document.body.classList.add('light');
-document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-
-if (!isAr) {
-  document.getElementById('lblScore').textContent = 'Score';
-  document.getElementById('lblTime').textContent = 'Time';
-  document.getElementById('lblLives').textContent = 'Lives';
-  document.getElementById('restartBtn').textContent = '🔄 Restart';
-  document.getElementById('claimBtn').textContent = '🎁 Claim Box';
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Lives';
+  document.getElementById('hint').textContent = 'Slide paddle left & right • Break 15 bricks to win';
 }
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, lives = 3, bricks = [], sparks = [], trail = [], lastTs = 0;
+let paddle = { x: 115, w: 92, h: 14 }, ball = { x: 160, y: 260, vx: 195, vy: -255, r: 8 };
+const TARGET_BRICKS = 15, TARGET_PTS = 150;
+const PALETTE = [['#ef4444','#b91c1c'], ['#f59e0b','#d97706'], ['#10b981','#059669'], ['#3b82f6','#1d4ed8'], ['#a855f7','#7e22ce']];
 
-const canvas = document.getElementById('c');
-const ctx2d = canvas.getContext('2d');
-let W = 320, H = 420;
-let score = 0, lives = 3, elapsed = 0, ended = false, muted = false;
-let paddle = { x: 120, w: 86, h: 14 }, ball = { x: 160, y: 280, vx: 210, vy: -240, r: 8 };
-let bricks = [], lastTs = 0, timerId = null, audioCtx = null;
-const COLORS = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
-
-function beep(freq, dur = 0.05) {
-  if (muted) return;
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch (_) {}
-}
-
-function toggleMute() {
-  muted = !muted;
-  document.getElementById('muteBtn').textContent = muted
-    ? (isAr ? '🔇 صامت' : '🔇 Muted')
-    : (isAr ? '🔊 صوت' : '🔊 Sound');
-}
-
-function postToFlutter(payload) {
-  if (window.NishanGameChannel && window.NishanGameChannel.postMessage) {
-    window.NishanGameChannel.postMessage(JSON.stringify(payload));
-  }
-}
-
-if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
-  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
-    let r = typeof radii === 'number' ? radii : (Array.isArray(radii) && radii.length ? (radii[0] || 0) : 0);
-    r = Math.min(Math.max(0, r), Math.abs(w) / 2, Math.abs(h) / 2);
-    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
-    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
-  };
-}
 function resize() {
-  const rect = canvas.parentElement.getBoundingClientRect();
+  const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, rect.width || 320); H = Math.max(240, rect.height || 420);
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
-  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
-  paddle.w = Math.max(76, W * 0.25);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  paddle.w = Math.max(82, W * 0.27);
   paddle.x = Math.min(Math.max(0, paddle.x), W - paddle.w);
 }
-
 function buildBricks() {
   bricks = [];
-  const cols = 6, rows = 5, pad = 6, topOff = 26;
-  const bw = (W - pad * (cols + 1)) / cols, bh = 20;
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      bricks.push({ x: pad + c * (bw + pad), y: topOff + r * (bh + pad), w: bw, h: bh, alive: true, color: COLORS[r % COLORS.length] });
-    }
+  const cols = 6, rows = 5, pad = 6, topOff = 24;
+  const bw = (W - pad * (cols + 1)) / cols, bh = 21;
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    bricks.push({ x: pad + c * (bw + pad), y: topOff + r * (bh + pad), w: bw, h: bh, alive: true, c: PALETTE[r % PALETTE.length] });
   }
 }
-
-function goalReady() {
-  return score >= minScore && elapsed >= minSeconds;
-}
-
-function updateHud() {
-  document.getElementById('score').textContent = score;
-  document.getElementById('timer').textContent = elapsed + 's';
-  document.getElementById('lives').textContent = '❤️'.repeat(Math.max(0, lives));
-  const bar = document.getElementById('goalBar');
-  const txt = document.getElementById('goalText');
-  const btn = document.getElementById('claimBtn');
-  if (goalReady()) {
-    bar.classList.add('ready');
-    txt.textContent = isAr ? 'الصندوق جاهز! اضغط فتح الصندوق أو حطّم البقية' : 'Box unlocked! Claim or keep breaking';
-    btn.disabled = false;
-  } else {
-    bar.classList.remove('ready');
-    txt.textContent = isAr
-      ? `المتبقي: ${Math.max(0, minScore - score)} نقطة • ${Math.max(0, minSeconds - elapsed)} ثانية`
-      : `Left: ${Math.max(0, minScore - score)} pts • ${Math.max(0, minSeconds - elapsed)}s`;
-    btn.disabled = true;
-  }
-}
-
 function resetBall() {
-  ball.x = W / 2;
-  ball.y = H - 56;
-  const dir = Math.random() < 0.5 ? 1 : -1;
-  ball.vx = dir * (175 + Math.random() * 45);
-  ball.vy = -255;
+  ball.x = W / 2; ball.y = H - 56;
+  ball.vx = (Math.random() < 0.5 ? 1 : -1) * (185 + Math.random() * 45);
+  ball.vy = -265; trail = [];
 }
-
-function resetGame() {
-  resize();
-  score = 0; lives = 3; elapsed = 0; ended = false;
-  paddle.x = (W - paddle.w) / 2;
-  buildBricks();
-  resetBall();
-  updateHud();
-  clearInterval(timerId);
-  timerId = setInterval(() => { if (!ended) { elapsed++; updateHud(); } }, 1000);
+function addBurst(x, y, col) {
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
+    sparks.push({ x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, col, life: 0.35 });
+  }
 }
-
-function claimNow() {
-  if (ended || !goalReady()) return;
-  ended = true; clearInterval(timerId);
-  beep(700, 0.12);
-  postToFlutter({ type: 'round_end', won: true, score, elapsed });
-}
-
 function step(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
+  if (!S.isEnded()) {
+    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
+    trail.push({ x: ball.x, y: ball.y });
+    if (trail.length > 7) trail.shift();
 
-  if (!ended) {
-    ball.x += ball.vx * dt;
-    ball.y += ball.vy * dt;
+    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(310, 0.03); }
+    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(310, 0.03); }
+    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); S.beep(340, 0.03); }
 
-    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); beep(300, 0.03); }
-    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); beep(300, 0.03); }
-    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); beep(300, 0.03); }
-
-    const py = H - 28;
-    if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + paddle.h && ball.x >= paddle.x - 4 && ball.x <= paddle.x + paddle.w + 4) {
-      const hit = ((ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2));
-      ball.vx = hit * 280;
-      ball.vy = -Math.min(370, Math.abs(ball.vy) * 1.02 + 2);
+    const py = H - 30;
+    if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + paddle.h && ball.x >= paddle.x - 5 && ball.x <= paddle.x + paddle.w + 5) {
+      const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
+      const speed = Math.min(430, Math.hypot(ball.vx, ball.vy) * 1.015);
+      const angle = hit * (Math.PI / 3);
+      ball.vx = speed * Math.sin(angle);
+      ball.vy = -Math.abs(speed * Math.cos(angle));
       ball.y = py - ball.r;
-      beep(420, 0.05);
+      S.beep(480, 0.05);
     }
 
-    let aliveCount = 0;
     for (const b of bricks) {
       if (!b.alive) continue;
-      aliveCount++;
       if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-        b.alive = false;
-        aliveCount--;
-        score += 10;
-        ball.vy = -ball.vy;
-        beep(540, 0.05);
-        updateHud();
+        b.alive = false; ball.vy = -ball.vy;
+        S.addScore(10); S.beep(620, 0.05);
+        addBurst(b.x + b.w / 2, b.y + b.h / 2, b.c[0]);
         break;
       }
     }
-
-    if (aliveCount === 0) {
-      ended = true; clearInterval(timerId);
-      const waitMs = elapsed < minSeconds ? (minSeconds - elapsed) * 1000 : 250;
-      setTimeout(() => {
-        elapsed = Math.max(elapsed, minSeconds);
-        postToFlutter({ type: 'round_end', won: true, score, elapsed });
-      }, waitMs);
-    } else if (ball.y - ball.r > H) {
-      lives--;
-      updateHud();
-      beep(190, 0.14);
-      if (lives <= 0) {
-        ended = true; clearInterval(timerId);
-        postToFlutter({ type: 'round_end', won: goalReady(), score, elapsed });
-      } else {
-        resetBall();
-      }
+    if (bricks.every(b => !b.alive)) { S.finishWithWait(true); }
+    if (ball.y - ball.r > H) {
+      lives--; S.beep(190, 0.12);
+      document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+      if (lives <= 0) S.endRound(S.goalReady());
+      else resetBall();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0) sparks.splice(i, 1);
     }
   }
-
-  ctx2d.clearRect(0, 0, W, H);
-  for (const b of bricks) {
-    if (!b.alive) continue;
-    ctx2d.fillStyle = b.color;
-    ctx2d.beginPath();
-    ctx2d.roundRect(b.x, b.y, b.w, b.h, 6);
-    ctx2d.fill();
-  }
-  ctx2d.fillStyle = '#38bdf8';
-  ctx2d.beginPath();
-  ctx2d.roundRect(paddle.x, H - 28, paddle.w, paddle.h, 7);
-  ctx2d.fill();
-
-  ctx2d.fillStyle = '#fbbf24';
-  ctx2d.beginPath();
-  ctx2d.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
-  ctx2d.fill();
-
+  ctx.clearRect(0, 0, W, H);
+  bricks.forEach(b => {
+    if (!b.alive) return;
+    const gr = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
+    gr.addColorStop(0, b.c[0]); gr.addColorStop(1, b.c[1]);
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(b.x + 4, b.y + 3, b.w - 8, 3);
+  });
+  sparks.forEach(s => {
+    ctx.globalAlpha = Math.max(0, s.life * 2.5);
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3.2, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  trail.forEach((p, idx) => {
+    ctx.globalAlpha = (idx + 1) / (trail.length * 3);
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * 0.78, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  const pg = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
+  pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#f8fafc'); pg.addColorStop(1, '#3b82f6');
+  ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(paddle.x, H - 30, paddle.w, paddle.h, 7); ctx.fill();
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x - 2, ball.y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
   requestAnimationFrame(step);
 }
-
-function movePaddle(clientX) {
-  const rect = canvas.getBoundingClientRect();
-  const x = clientX - rect.left - paddle.w / 2;
-  paddle.x = Math.min(Math.max(0, x), W - paddle.w);
+function movePaddle(cx) {
+  const r = canvas.getBoundingClientRect();
+  paddle.x = Math.min(Math.max(0, cx - r.left - paddle.w / 2), W - paddle.w);
 }
 canvas.addEventListener('touchstart', e => movePaddle(e.touches[0].clientX), { passive: true });
 canvas.addEventListener('touchmove', e => movePaddle(e.touches[0].clientX), { passive: true });
 canvas.addEventListener('mousemove', e => { if (e.buttons) movePaddle(e.clientX); });
-window.addEventListener('resize', resize);
-if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
-  new ResizeObserver(resize).observe(canvas.parentElement);
-}
-requestAnimationFrame(resize);
-setTimeout(resize, 100);
-window.resetNishanGame = resetGame;
-resetGame();
+S.watchCanvas(canvas, () => {
+  const prevAlives = bricks.map(b => b.alive);
+  resize();
+  if (bricks.length === 30) {
+    buildBricks();
+    bricks.forEach((b, i) => { b.alive = prevAlives[i]; });
+  }
+});
+S.setGoal({
+  target: TARGET_PTS,
+  autoWin: true,
+  customProgress: (sc) => ({
+    cur: Math.min(TARGET_BRICKS, Math.floor(sc / 10)),
+    max: TARGET_BRICKS,
+    ar: `حطّم ${TARGET_BRICKS} طوبة`,
+    en: `Break ${TARGET_BRICKS} bricks`,
+  }),
+});
+S.start(() => {
+  resize(); lives = 3; sparks = [];
+  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+  paddle.x = (W - paddle.w) / 2;
+  buildBricks(); resetBall();
+});
 requestAnimationFrame(step);
 </script>
 </body>

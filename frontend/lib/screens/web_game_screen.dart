@@ -263,19 +263,41 @@ class _WebGameScreenState extends State<WebGameScreen> {
                     const SizedBox(height: 8),
                     Text(
                       isAr
-                          ? 'النتيجة: $score نقطة • المدة: $elapsed ثانية'
-                          : 'Score: $score • Duration: ${elapsed}s',
-                      style: TextStyle(color: mutedCol, fontSize: 13),
+                          ? 'نتيجة المرحلة: $score • المدة: $elapsed ثانية'
+                          : 'Stage Score: $score • Duration: ${elapsed}s',
+                      style: TextStyle(color: mutedCol, fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
-                    if (canClaimBox)
+                    if (canClaimBox) ...[
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
+                        ),
+                        child: Text(
+                          isAr
+                              ? '🎁 صندوق نيشان يمنحك +1 إلى +5 نقاط محفظة حقيقية (تُستخدم لشحن ألعابك مجاناً)'
+                              : '🎁 Grants +1 to +5 real Nishan Wallet points for free game topups',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Color(0xFFF59E0B),
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.bold,
+                            height: 1.35,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       Text(
                         isAr
-                            ? 'شاهد إعلان فيديو قصير لفتح الصندوق وكشف جائزتك المضمونة (بدون تذاكر).'
+                            ? 'شاهد إعلاناً قصيراً لفتح الصندوق وكشف جائزتك المضمونة فوراً.'
                             : 'Watch a short rewarded video to open your guaranteed point box.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: mutedCol, fontSize: 13, height: 1.4),
-                      )
+                        style: TextStyle(color: mutedCol, fontSize: 12.5, height: 1.4),
+                      ),
+                    ]
                     else
                       Text(
                         auth.isGuest

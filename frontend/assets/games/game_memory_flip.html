@@ -1,132 +1,68 @@
 <!DOCTYPE html>
-<!-- MIT License | Nishan Offline Game: Memory Flip -->
+<!-- MIT License | Nishan Game: Memory Flip (nishan-sdk) -->
 <html lang="ar">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Memory Flip</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Memory Flip</title>
 <style>
-  :root {
-    --bg: #071124; --surface: #0f1d36; --cardBack: #1e3358; --cardFront: #13284b;
-    --text: #f8fafc; --muted: #94a3b8; --accent: #8b5cf6; --good: #10b981;
-  }
-  html.light, body.light {
-    --bg: #f1f5f9; --surface: #ffffff; --cardBack: #e2e8f0; --cardFront: #ffffff;
-    --text: #0f172a; --muted: #475569; --accent: #7c3aed; --good: #059669;
-  }
-  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    touch-action: manipulation;
-  }
-  .wrap {
-    max-width: 440px; height: 100%; margin: 0 auto; padding: 14px 16px 18px;
-    display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pill {
-    background: var(--surface); border: 1px solid rgba(148,163,184,0.18);
-    border-radius: 14px; padding: 8px 10px; text-align: center;
-  }
-  .pill small { display: block; font-size: 11px; color: var(--muted); }
-  .pill strong { font-size: 18px; font-weight: 800; }
-  .goal-bar {
-    background: var(--surface); border: 1px solid rgba(139,92,246,0.35);
-    border-radius: 14px; padding: 8px 12px; display: flex; justify-content: space-between;
-    font-size: 12px; font-weight: 700; margin-top: 8px;
-  }
-  .grid {
-    width: 100%; aspect-ratio: 1 / 1; max-height: 58vh; margin: auto 0;
-    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 10px;
-  }
+  .stage { padding: 12px; }
+  .grid { width: 100%; max-width: 336px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; direction: ltr; }
   .card {
-    position: relative; border-radius: 14px; cursor: pointer;
-    background: var(--cardBack); border: 2px solid rgba(148,163,184,0.18);
+    background: linear-gradient(145deg, #1d3566, #112244); border: 1.5px solid rgba(139, 92, 246, 0.38);
+    border-radius: 16px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative; font-size: 28px;
+    box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  html.light .card, body.light .card {
+    background: linear-gradient(145deg, #ede9fe, #ddd6fe); border-color: rgba(124, 58, 237, 0.35);
+    box-shadow: 0 4px 10px rgba(124, 58, 237, 0.12);
+  }
+  .card:active { transform: scale(0.93); }
+  .card .back {
+    font-size: 16px; font-weight: 900; color: rgba(167, 139, 250, 0.85);
+    width: 32px; height: 32px; border-radius: 10px; border: 1.5px dashed rgba(167, 139, 250, 0.45);
     display: flex; align-items: center; justify-content: center;
-    font-size: 30px; transition: transform 0.25s ease, background 0.2s ease, border-color 0.2s ease;
   }
-  .card.flipped { background: var(--cardFront); border-color: var(--accent); transform: scale(1.03); }
-  .card.matched { background: rgba(16,185,129,0.18); border-color: var(--good); transform: scale(0.96); }
-  .card .front { display: none; font-size: 30px; }
-  .card.flipped .front, .card.matched .front { display: block; }
+  html.light .card .back, body.light .card .back { color: #6d28d9; border-color: rgba(109, 40, 217, 0.35); }
+  .card .front { display: none; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }
+  .card.flipped { background: var(--surface); border-color: #a855f7; transform: rotateY(4deg) scale(1.02); }
+  .card.matched {
+    background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.14));
+    border-color: var(--good); box-shadow: 0 0 16px rgba(16, 185, 129, 0.32);
+  }
   .card.flipped .back, .card.matched .back { display: none; }
-  .card .back { font-size: 20px; font-weight: 900; color: var(--muted); }
-  .controls { display: flex; gap: 10px; }
-  .btn {
-    flex: 1; border: none; border-radius: 14px; padding: 12px;
-    font-size: 14px; font-weight: 800; cursor: pointer;
-    background: var(--surface); color: var(--text); border: 1px solid rgba(148,163,184,0.22);
-  }
+  .card.flipped .front, .card.matched .front { display: block; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="lblPairs">الأزواج</small><strong id="pairs">0/8</strong></div>
-      <div class="pill"><small id="lblTime">المتبقي</small><strong id="timeLeft">65s</strong></div>
-      <div class="pill"><small id="lblMoves">الحركات</small><strong id="moves">0</strong></div>
+      <div class="pill"><small id="l1">الأزواج</small><strong id="pairsEl">0/8</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">العد التنازلي</small><strong id="leftEl">65s</strong></div>
     </div>
-    <div class="goal-bar">
-      <span id="goalText">طابق الـ 8 أزواج قبل نفاد الوقت لفتح الصندوق</span>
-      <span>🧠</span>
-    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🃏</span></div>
   </div>
-
-  <div class="grid" id="grid"></div>
-
-  <div class="controls">
-    <button class="btn" id="muteBtn" onclick="toggleMute()">🔊 صوت</button>
-    <button class="btn" id="restartBtn" onclick="resetGame()">🔄 إعادة التحدي</button>
+  <div class="stage"><div class="grid" id="grid"></div></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">طابق جميع الأزواج الـ 8 قبل انتهاء الـ 65 ثانية</div>
   </div>
 </div>
-
 <script>
-const cfg = window.__NISHAN_CFG__ || {};
-const params = new URLSearchParams(location.search);
-const isAr = (cfg.lang || params.get('lang') || 'ar') === 'ar';
-const minSeconds = Math.max(10, parseInt(cfg.minSeconds || params.get('minSeconds') || '12', 10));
-if ((cfg.theme || params.get('theme')) === 'light') document.body.classList.add('light');
-document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-
-if (!isAr) {
-  document.getElementById('lblPairs').textContent = 'Pairs';
-  document.getElementById('lblTime').textContent = 'Time Left';
-  document.getElementById('lblMoves').textContent = 'Moves';
-  document.getElementById('goalText').textContent = 'Match all 8 pairs before time runs out!';
-  document.getElementById('restartBtn').textContent = '🔄 Restart';
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Pairs';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Countdown';
+  document.getElementById('hint').textContent = 'Match all 8 pairs before the 65s countdown ends';
 }
-
 const ICONS = ['💎', '🚀', '🏆', '⚡', '🛡️', '🎯', '👑', '🔥'];
-let cards = [], firstIdx = null, lock = false, matched = 0, moves = 0, timeLeft = 65, elapsed = 0, muted = false, ended = false;
-let timerId = null, ctx = null;
-
-function beep(freq, dur = 0.06) {
-  if (muted) return;
-  try {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = ctx.createOscillator(), g = ctx.createGain();
-    o.type = 'triangle'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.06, ctx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-    o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + dur);
-  } catch (_) {}
-}
-
-function toggleMute() {
-  muted = !muted;
-  document.getElementById('muteBtn').textContent = muted
-    ? (isAr ? '🔇 صامت' : '🔇 Muted')
-    : (isAr ? '🔊 صوت' : '🔊 Sound');
-}
-
-function postToFlutter(payload) {
-  if (window.NishanGameChannel && window.NishanGameChannel.postMessage) {
-    window.NishanGameChannel.postMessage(JSON.stringify(payload));
-  }
-}
+let cards = [], firstIdx = null, lock = false, matched = 0, moves = 0, timeLeft = 65;
 
 function shuffle(arr) {
   for (let i = arr.length - 1; i > 0; i--) {
@@ -135,91 +71,64 @@ function shuffle(arr) {
   }
   return arr;
 }
-
-function updateHud() {
-  document.getElementById('pairs').textContent = `${matched}/8`;
-  document.getElementById('timeLeft').textContent = `${timeLeft}s`;
-  document.getElementById('moves').textContent = moves;
-}
-
-function tapCard(i) {
-  if (ended || lock) return;
-  const c = cards[i];
-  if (c.flipped || c.matched) return;
-  c.flipped = true;
-  beep(420, 0.04);
-  render();
-
-  if (firstIdx === null) {
-    firstIdx = i;
-    return;
-  }
-
-  moves++;
-  const prev = cards[firstIdx];
-  if (prev.icon === c.icon) {
-    prev.matched = true; c.matched = true;
-    matched++; firstIdx = null;
-    beep(620, 0.09);
-    render();
-    if (matched === 8) {
-      ended = true;
-      clearInterval(timerId);
-      const score = Math.max(10, timeLeft * 2 + 40 - moves);
-      const waitMs = elapsed < minSeconds ? (minSeconds - elapsed) * 1000 : 350;
-      setTimeout(() => {
-        elapsed = Math.max(elapsed, minSeconds);
-        postToFlutter({ type: 'round_end', won: true, score, elapsed });
-      }, waitMs);
-    }
-  } else {
-    lock = true;
-    const prevI = firstIdx;
-    firstIdx = null;
-    setTimeout(() => {
-      cards[prevI].flipped = false;
-      cards[i].flipped = false;
-      lock = false;
-      render();
-    }, 520);
-  }
-  updateHud();
-}
-
 function render() {
   const grid = document.getElementById('grid');
   grid.innerHTML = '';
   cards.forEach((c, idx) => {
     const el = document.createElement('div');
     el.className = 'card' + (c.matched ? ' matched' : c.flipped ? ' flipped' : '');
-    el.innerHTML = `<span class="back">N</span><span class="front">${c.icon}</span>`;
+    el.innerHTML = `<span class="back">✦</span><span class="front">${c.icon}</span>`;
     el.onclick = () => tapCard(idx);
     grid.appendChild(el);
   });
-  updateHud();
+  document.getElementById('pairsEl').textContent = `${matched}/8`;
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
 }
-
-function resetGame() {
-  const pool = shuffle([...ICONS, ...ICONS]);
-  cards = pool.map(icon => ({ icon, flipped: false, matched: false }));
-  firstIdx = null; lock = false; matched = 0; moves = 0; timeLeft = 65; elapsed = 0; ended = false;
-  clearInterval(timerId);
-  timerId = setInterval(() => {
-    if (ended) return;
-    elapsed++;
-    timeLeft--;
-    updateHud();
-    if (timeLeft <= 0) {
-      ended = true;
-      clearInterval(timerId);
-      postToFlutter({ type: 'round_end', won: false, score: matched * 5, elapsed });
+function tapCard(i) {
+  if (S.isEnded() || lock) return;
+  const c = cards[i];
+  if (c.flipped || c.matched) return;
+  c.flipped = true; S.beep(420, 0.04); render();
+  if (firstIdx === null) { firstIdx = i; return; }
+  moves++;
+  const prev = cards[firstIdx];
+  if (prev.icon === c.icon) {
+    prev.matched = true; c.matched = true;
+    matched++; firstIdx = null;
+    S.addScore(15); S.beep(640, 0.09); render();
+    if (matched === 8) {
+      const bonusScore = Math.max(S.getScore(), timeLeft * 2 + 40 - moves);
+      S.finishWithWait(true, bonusScore);
     }
-  }, 1000);
-  render();
+  } else {
+    lock = true;
+    const prevI = firstIdx; firstIdx = null;
+    setTimeout(() => {
+      if (cards[prevI]) cards[prevI].flipped = false;
+      if (cards[i]) cards[i].flipped = false;
+      lock = false; render();
+    }, 480);
+  }
 }
 
-window.resetNishanGame = resetGame;
-resetGame();
+S.setGoal({
+  target: 120,
+  autoWin: false,
+  customProgress: () => ({
+    cur: matched, max: 8,
+    ar: 'طابق كل الـ 8 أزواج',
+    en: 'Match all 8 pairs',
+  }),
+});
+S.start(() => {
+  cards = shuffle([...ICONS, ...ICONS]).map(icon => ({ icon, flipped: false, matched: false }));
+  firstIdx = null; lock = false; matched = 0; moves = 0; timeLeft = 65;
+  render();
+}, () => {
+  timeLeft = Math.max(0, timeLeft - 1);
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
+  if (timeLeft <= 0) S.endRound(matched === 8 || S.goalReady(), S.getScore());
+});
 </script>
 </body>
 </html>

@@ -1,306 +1,159 @@
 <!DOCTYPE html>
-<!-- MIT License | Nishan Offline Game: Turbo Dodge -->
+<!-- MIT License | Nishan Game: Turbo Dodge (nishan-sdk) -->
 <html lang="ar">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Turbo Dodge</title>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Turbo Dodge</title>
 <style>
-  :root {
-    --bg: #071124; --surface: #0f1d36; --text: #f8fafc; --muted: #94a3b8;
-    --good: #10b981; --accent: #10b981;
-  }
-  html.light, body.light {
-    --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569;
-    --good: #059669; --accent: #059669;
-  }
-  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
-  html, body {
-    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-    background: var(--bg); color: var(--text);
-    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-    touch-action: none;
-  }
-  .wrap {
-    max-width: 440px; height: 100%; margin: 0 auto; padding: 12px 14px 16px;
-    display: flex; flex-direction: column; justify-content: space-between;
-  }
-  .hud { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .pill {
-    background: var(--surface); border: 1px solid rgba(148,163,184,0.18);
-    border-radius: 14px; padding: 8px; text-align: center;
-  }
-  .pill small { display: block; font-size: 11px; color: var(--muted); }
-  .pill strong { font-size: 17px; font-weight: 800; }
-  .goal-bar {
-    background: var(--surface); border: 1px solid rgba(16,185,129,0.3);
-    border-radius: 14px; padding: 7px 12px; display: flex; justify-content: space-between;
-    font-size: 12px; font-weight: 700; margin-top: 8px;
-  }
-  .goal-bar.ready { border-color: var(--good); color: var(--good); }
-  .stage {
-    flex: 1; margin: 10px 0; position: relative; border-radius: 18px; overflow: hidden;
-    background: #0b162c; border: 1px solid rgba(148,163,184,0.2);
-  }
-  html.light .stage, body.light .stage { background: #1e293b; }
-  canvas { width: 100%; height: 100%; display: block; }
-  .controls { display: flex; gap: 10px; }
-  .btn {
-    flex: 1; border: none; border-radius: 14px; padding: 11px;
-    font-size: 13px; font-weight: 800; cursor: pointer;
-    background: var(--surface); color: var(--text); border: 1px solid rgba(148,163,184,0.22);
-  }
-  .btn.primary { background: linear-gradient(135deg, #10b981, #059669); color: #fff; border: none; }
-  .btn:disabled { opacity: 0.45; }
-  .hint { text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .stage { background: linear-gradient(180deg, #0b162c, #111c33); }
+  html.light .stage, body.light .stage { background: linear-gradient(180deg, #1e293b, #0f172a); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="lblScore">النقاط</small><strong id="score">0</strong></div>
-      <div class="pill"><small id="lblTime">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="lblShield">الدرع</small><strong id="lives">🛡️🛡️</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الدرع</small><strong id="livesEl">🛡️🛡️</strong></div>
     </div>
-    <div class="goal-bar" id="goalBar">
-      <span id="goalText">الهدف: 15 نقطة + 15 ثانية</span>
-      <span>🏎️</span>
-    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏎️</span></div>
   </div>
-
   <div class="stage"><canvas id="c"></canvas></div>
-
   <div>
     <div class="controls">
-      <button class="btn" id="muteBtn" onclick="toggleMute()">🔊 صوت</button>
-      <button class="btn" id="restartBtn" onclick="resetGame()">🔄 إعادة</button>
-      <button class="btn primary" id="claimBtn" onclick="claimNow()" disabled>🎁 فتح الصندوق</button>
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hintText">المس يميناً أو يساراً (أو اسحب) لتفادي الحواجز</div>
+    <div class="hint" id="hint">اسحب أو اضغط يساراً/يميناً • اجمع 100 نقطة وتجنب الحواجز</div>
   </div>
 </div>
-
 <script>
-const cfg = window.__NISHAN_CFG__ || {};
-const params = new URLSearchParams(location.search);
-const isAr = (cfg.lang || params.get('lang') || 'ar') === 'ar';
-const minSeconds = Math.max(12, parseInt(cfg.minSeconds || params.get('minSeconds') || '15', 10));
-const minScore = Math.max(10, parseInt(cfg.minScore || params.get('minScore') || '15', 10));
-if ((cfg.theme || params.get('theme')) === 'light') document.body.classList.add('light');
-document.documentElement.dir = isAr ? 'rtl' : 'ltr';
-
-if (!isAr) {
-  document.getElementById('lblScore').textContent = 'Score';
-  document.getElementById('lblTime').textContent = 'Time';
-  document.getElementById('lblShield').textContent = 'Shields';
-  document.getElementById('restartBtn').textContent = '🔄 Restart';
-  document.getElementById('claimBtn').textContent = '🎁 Claim Box';
-  document.getElementById('hintText').textContent = 'Tap left/right side or swipe to switch lanes';
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Shield';
+  document.getElementById('hint').textContent = 'Swipe or tap left/right • Reach 100 pts on track';
 }
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, lane = 1, visualX = 160, lives = 2, items = [], sparks = [], spawnT = 0, roadOffset = 0, invuln = 0, lastTs = 0;
+const TARGET_PTS = 100;
 
-const canvas = document.getElementById('c');
-const ctx = canvas.getContext('2d');
-let W = 320, H = 420;
-let lane = 1, visualX = 160, score = 0, lives = 2, elapsed = 0, ended = false, muted = false;
-let items = [], spawnTimer = 0, roadOffset = 0, lastTs = 0, timerId = null, audioCtx = null, invuln = 0;
-
-function beep(freq, dur = 0.05) {
-  if (muted) return;
-  try {
-    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = 'sine'; o.frequency.value = freq;
-    g.gain.setValueAtTime(0.05, audioCtx.currentTime);
-    g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-    o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
-  } catch (_) {}
-}
-
-function toggleMute() {
-  muted = !muted;
-  document.getElementById('muteBtn').textContent = muted
-    ? (isAr ? '🔇 صامت' : '🔇 Muted')
-    : (isAr ? '🔊 صوت' : '🔊 Sound');
-}
-
-function postToFlutter(payload) {
-  if (window.NishanGameChannel && window.NishanGameChannel.postMessage) {
-    window.NishanGameChannel.postMessage(JSON.stringify(payload));
-  }
-}
-
-if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
-  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
-    let r = typeof radii === 'number' ? radii : (Array.isArray(radii) && radii.length ? (radii[0] || 0) : 0);
-    r = Math.min(Math.max(0, r), Math.abs(w) / 2, Math.abs(h) / 2);
-    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
-    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
-  };
-}
+function laneCenter(l) { return (W / 3) * (l + 0.5); }
 function resize() {
-  const rect = canvas.parentElement.getBoundingClientRect();
+  const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, rect.width || 320); H = Math.max(240, rect.height || 420);
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   visualX = laneCenter(lane);
 }
-
-function laneCenter(l) { return (W / 3) * (l + 0.5); }
-function goalReady() { return score >= minScore && elapsed >= minSeconds; }
-
-function updateHud() {
-  document.getElementById('score').textContent = score;
-  document.getElementById('timer').textContent = elapsed + 's';
-  document.getElementById('lives').textContent = '🛡️'.repeat(Math.max(0, lives));
-  const bar = document.getElementById('goalBar');
-  const txt = document.getElementById('goalText');
-  const btn = document.getElementById('claimBtn');
-  if (goalReady()) {
-    bar.classList.add('ready');
-    txt.textContent = isAr ? 'الصندوق جاهز! استلمه أو حقق رقماً أعلى' : 'Box unlocked! Claim or keep racing';
-    btn.disabled = false;
-  } else {
-    bar.classList.remove('ready');
-    txt.textContent = isAr
-      ? `المتبقي: ${Math.max(0, minScore - score)} نقطة • ${Math.max(0, minSeconds - elapsed)} ثانية`
-      : `Left: ${Math.max(0, minScore - score)} pts • ${Math.max(0, minSeconds - elapsed)}s`;
-    btn.disabled = true;
+function spawnItem() {
+  const l = Math.floor(Math.random() * 3);
+  const kind = Math.random() < 0.34 ? 'coin' : 'barrier';
+  items.push({ lane: l, y: -32, kind });
+  if (kind === 'barrier' && Math.random() < 0.45) {
+    items.push({ lane: (l + 1 + Math.floor(Math.random() * 2)) % 3, y: -32, kind: 'coin' });
   }
 }
-
-function claimNow() {
-  if (ended || !goalReady()) return;
-  ended = true; clearInterval(timerId);
-  beep(700, 0.12);
-  postToFlutter({ type: 'round_end', won: true, score, elapsed });
-}
-
-function resetGame() {
-  resize();
-  lane = 1; visualX = laneCenter(1); score = 0; lives = 2; elapsed = 0; ended = false;
-  items = []; spawnTimer = 0; invuln = 0;
-  updateHud();
-  clearInterval(timerId);
-  timerId = setInterval(() => {
-    if (!ended) {
-      elapsed++;
-      score += 1;
-      updateHud();
-    }
-  }, 1000);
-}
-
-function spawnWave() {
-  const starLane = Math.floor(Math.random() * 3);
-  const blockLane1 = (starLane + 1) % 3;
-  items.push({ lane: blockLane1, y: -36, kind: 'block' });
-  if (Math.random() < 0.55) {
-    items.push({ lane: (starLane + 2) % 3, y: -36, kind: 'block' });
-  }
-  if (Math.random() < 0.75) {
-    items.push({ lane: starLane, y: -36, kind: 'star' });
+function burst(x, y, col) {
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8;
+    sparks.push({ x, y, vx: Math.cos(a) * 100, vy: Math.sin(a) * 100, col, life: 0.3 });
   }
 }
-
 function step(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-
-  const speed = 225 + Math.min(180, elapsed * 5);
-  if (!ended) {
-    roadOffset = (roadOffset + speed * dt) % 48;
-    if (invuln > 0) invuln -= dt;
-    spawnTimer += dt;
-    const interval = Math.max(0.55, 1.05 - elapsed * 0.012);
-    if (spawnTimer >= interval) {
-      spawnTimer = 0;
-      spawnWave();
-    }
-
-    const targetX = laneCenter(lane);
-    visualX += (targetX - visualX) * Math.min(1, dt * 15);
-    const carY = H - 64;
+  if (!S.isEnded()) {
+    const speed = 225 + Math.min(180, S.getElapsed() * 6);
+    roadOffset = (roadOffset + speed * dt) % 44;
+    spawnT -= dt;
+    if (spawnT <= 0) { spawnItem(); spawnT = Math.max(0.42, 0.85 - S.getElapsed() * 0.014); }
+    visualX += (laneCenter(lane) - visualX) * Math.min(1, dt * 16);
+    if (invuln > 0) invuln = Math.max(0, invuln - dt);
 
     for (let i = items.length - 1; i >= 0; i--) {
       const it = items[i];
       it.y += speed * dt;
       const ix = laneCenter(it.lane);
-      if (Math.abs(ix - visualX) < (W / 3) * 0.38 && Math.abs(it.y - carY) < 34) {
-        if (it.kind === 'star') {
-          score += 5;
-          beep(640, 0.07);
-          items.splice(i, 1);
-          updateHud();
-          continue;
+      if (Math.abs(ix - visualX) < W * 0.14 && it.y > H - 94 && it.y < H - 30) {
+        if (it.kind === 'coin') {
+          S.addScore(10); S.beep(720, 0.06); burst(ix, it.y, '#fbbf24');
+          items.splice(i, 1); continue;
         } else if (invuln <= 0) {
-          lives--;
-          invuln = 1.0;
-          beep(170, 0.14);
+          lives--; invuln = 1.1; S.beep(170, 0.14); burst(visualX, H - 62, '#ef4444');
+          document.getElementById('livesEl').textContent = '🛡️'.repeat(Math.max(0, lives)) || '💥';
           items.splice(i, 1);
-          updateHud();
-          if (lives <= 0) {
-            ended = true; clearInterval(timerId);
-            postToFlutter({ type: 'round_end', won: goalReady(), score, elapsed });
-          }
+          if (lives <= 0) { S.endRound(S.goalReady()); break; }
           continue;
         }
       }
-      if (it.y > H + 50) items.splice(i, 1);
+      if (it.y > H + 40) items.splice(i, 1);
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0) sparks.splice(i, 1);
     }
   }
 
   ctx.clearRect(0, 0, W, H);
-  // Lane dividers
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = 3;
-  ctx.setLineDash([22, 26]);
-  ctx.lineDashOffset = -roadOffset;
-  for (let l = 1; l <= 2; l++) {
-    ctx.beginPath(); ctx.moveTo((W / 3) * l, 0); ctx.lineTo((W / 3) * l, H); ctx.stroke();
+  // Curbs & Lane lines
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(16,185,129,0.22)'; ctx.fillRect(0, 0, 5, H); ctx.fillRect(W - 5, 0, 5, H);
+  ctx.strokeStyle = 'rgba(148,163,184,0.3)'; ctx.lineWidth = 3; ctx.setLineDash([22, 22]); ctx.lineDashOffset = -roadOffset;
+  for (let i = 1; i <= 2; i++) {
+    const x = (W / 3) * i;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
   }
   ctx.setLineDash([]);
 
-  for (const it of items) {
+  items.forEach(it => {
     const x = laneCenter(it.lane);
-    if (it.kind === 'star') {
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath(); ctx.arc(x, it.y, 13, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#0f172a'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('★', x, it.y + 5);
+    if (it.kind === 'coin') {
+      ctx.fillStyle = 'rgba(251,191,36,0.22)'; ctx.beginPath(); ctx.arc(x, it.y, 17, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(x, it.y, 12, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('★', x, it.y + 1);
     } else {
-      ctx.fillStyle = '#ef4444';
-      ctx.beginPath(); ctx.roundRect(x - 24, it.y - 14, 48, 28, 8); ctx.fill();
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.roundRect(x - 25, it.y - 14, 50, 28, 7); ctx.fill();
+      ctx.fillStyle = '#fecaca'; ctx.fillRect(x - 19, it.y - 4, 14, 8); ctx.fillRect(x + 5, it.y - 4, 14, 8);
     }
+  });
+  sparks.forEach(s => {
+    ctx.globalAlpha = Math.max(0, s.life * 3);
+    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  if (!(invuln > 0 && Math.floor(invuln * 12) % 2 === 0)) {
+    // Headlights cone
+    const hl = ctx.createLinearGradient(visualX, H - 92, visualX, H - 150);
+    hl.addColorStop(0, 'rgba(254,240,138,0.28)'); hl.addColorStop(1, 'rgba(254,240,138,0)');
+    ctx.fillStyle = hl;
+    ctx.beginPath(); ctx.moveTo(visualX - 12, H - 88); ctx.lineTo(visualX - 30, H - 148); ctx.lineTo(visualX + 30, H - 148); ctx.lineTo(visualX + 12, H - 88); ctx.closePath(); ctx.fill();
+    // Wheels
+    ctx.fillStyle = '#020617';
+    ctx.fillRect(visualX - 21, H - 80, 5, 13); ctx.fillRect(visualX + 16, H - 80, 5, 13);
+    ctx.fillRect(visualX - 21, H - 52, 5, 13); ctx.fillRect(visualX + 16, H - 52, 5, 13);
+    // Supercar body
+    const cg = ctx.createLinearGradient(visualX, H - 90, visualX, H - 34);
+    cg.addColorStop(0, '#34d399'); cg.addColorStop(1, '#059669');
+    ctx.fillStyle = cg; ctx.beginPath(); ctx.roundRect(visualX - 18, H - 88, 36, 54, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(visualX - 3, H - 85, 6, 48);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(visualX - 12, H - 74, 24, 15, 4); ctx.fill();
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(visualX - 14, H - 37, 8, 3); ctx.fillRect(visualX + 6, H - 37, 8, 3);
   }
-
-  // Player Racer
-  ctx.globalAlpha = invuln > 0 && Math.floor(invuln * 12) % 2 === 0 ? 0.45 : 1.0;
-  ctx.fillStyle = '#38bdf8';
-  ctx.beginPath(); ctx.roundRect(visualX - 18, H - 86, 36, 52, 10); ctx.fill();
-  ctx.fillStyle = '#0f172a';
-  ctx.beginPath(); ctx.roundRect(visualX - 12, H - 72, 24, 16, 4); ctx.fill();
-  ctx.globalAlpha = 1.0;
-
   requestAnimationFrame(step);
 }
-
 let sx = null;
-canvas.addEventListener('touchstart', e => {
-  sx = e.touches[0].clientX;
-}, { passive: true });
+canvas.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
 canvas.addEventListener('touchend', e => {
   if (sx === null) return;
-  const ex = e.changedTouches[0].clientX;
-  const dx = ex - sx;
-  if (Math.abs(dx) > 22) {
-    lane = dx > 0 ? Math.min(2, lane + 1) : Math.max(0, lane - 1);
-  } else {
-    const rect = canvas.getBoundingClientRect();
-    if (ex - rect.left < W / 2) lane = Math.max(0, lane - 1);
-    else lane = Math.min(2, lane + 1);
+  const dx = e.changedTouches[0].clientX - sx;
+  if (Math.abs(dx) > 22) lane = dx > 0 ? Math.min(2, lane + 1) : Math.max(0, lane - 1);
+  else {
+    const r = canvas.getBoundingClientRect();
+    lane = e.changedTouches[0].clientX - r.left < W / 2 ? Math.max(0, lane - 1) : Math.min(2, lane + 1);
   }
   sx = null;
 }, { passive: true });
@@ -308,14 +161,12 @@ window.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') lane = Math.max(0, lane - 1);
   else if (e.key === 'ArrowRight') lane = Math.min(2, lane + 1);
 });
-window.addEventListener('resize', resize);
-if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
-  new ResizeObserver(resize).observe(canvas.parentElement);
-}
-requestAnimationFrame(resize);
-setTimeout(resize, 100);
-window.resetNishanGame = resetGame;
-resetGame();
+S.watchCanvas(canvas, resize);
+S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
+S.start(() => {
+  resize(); lane = 1; visualX = laneCenter(1); lives = 2; items = []; sparks = []; spawnT = 0.25; invuln = 0;
+  document.getElementById('livesEl').textContent = '🛡️🛡️';
+}, () => { S.addScore(4); });
 requestAnimationFrame(step);
 </script>
 </body>

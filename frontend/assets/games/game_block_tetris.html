@@ -3,15 +3,15 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Block Drop</title>
 <style>
-  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 8px; }
-  .pad .btn { padding: 12px 4px; font-size: 16px; }
+  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; direction: ltr; }
+  .pad .btn { padding: 12px 4px; font-size: 17px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
       <div class="pill"><small id="l3">الأسطر</small><strong id="linesEl">0</strong></div>
     </div>
@@ -35,15 +35,14 @@
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l1').textContent = 'Stage Pts';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Lines';
 }
+const TARGET_PTS = 80;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const WCOLS = 10, HROWS = 16;
-const SHAPES = [
-  [[1,1,1,1]], [[1,1],[1,1]], [[0,1,0],[1,1,1]], [[1,0,0],[1,1,1]], [[0,0,1],[1,1,1]], [[0,1,1],[1,1,0]], [[1,1,0],[0,1,1]]
-];
+const SHAPES = [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];
 const COLS = ['#06b6d4','#eab308','#a855f7','#f97316','#3b82f6','#22c55e','#ef4444'];
 let board, cur, lines, cell = 18, loop = null;
 
@@ -82,31 +81,34 @@ function merge() {
     }
   }
   if (cleared > 0) {
-    lines += cleared;
-    S.addScore(cleared * 20);
-    S.beep(660, 0.08);
+    lines += cleared; S.addScore(cleared * 25); S.beep(680, 0.09);
     document.getElementById('linesEl').textContent = lines;
   } else {
     S.addScore(5);
   }
   newPiece();
 }
+function drawCell(cx, cy, col, ghost) {
+  ctx.fillStyle = ghost ? 'rgba(148,163,184,0.22)' : col;
+  ctx.beginPath(); ctx.roundRect(cx * cell + 1, cy * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
+  if (!ghost) {
+    ctx.fillStyle = 'rgba(255,255,255,0.25)';
+    ctx.fillRect(cx * cell + 3, cy * cell + 2, cell - 6, 3);
+  }
+}
 function draw() {
+  if (!board) return;
   ctx.clearRect(0, 0, WCOLS * cell, HROWS * cell);
   for (let r = 0; r < HROWS; r++) for (let c = 0; c < WCOLS; c++) {
-    ctx.strokeStyle = 'rgba(148,163,184,0.1)';
-    ctx.strokeRect(c * cell, r * cell, cell, cell);
-    if (board[r][c]) {
-      ctx.fillStyle = board[r][c];
-      ctx.beginPath(); ctx.roundRect(c * cell + 1, r * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
-    }
+    ctx.strokeStyle = 'rgba(148,163,184,0.09)'; ctx.strokeRect(c * cell, r * cell, cell, cell);
+    if (board[r][c]) drawCell(c, r, board[r][c], false);
   }
-  if (cur) cur.m.forEach((row, r) => row.forEach((v, c) => {
-    if (v) {
-      ctx.fillStyle = cur.c;
-      ctx.beginPath(); ctx.roundRect((cur.x + c) * cell + 1, (cur.y + r) * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
-    }
-  }));
+  if (cur) {
+    let gy = cur.y;
+    while (!collide(cur.m, cur.x, gy + 1)) gy++;
+    cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawCell(cur.x + c, gy + r, cur.c, true); }));
+    cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawCell(cur.x + c, cur.y + r, cur.c, false); }));
+  }
 }
 window.shift = function (dx) {
   if (S.isEnded()) return;
@@ -122,7 +124,8 @@ window.drop = function () {
   while (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
   merge(); draw();
 };
-S.watchCanvas(canvas, () => { resize(); if (board) draw(); });
+S.watchCanvas(canvas, () => { resize(); draw(); });
+S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
 S.start(() => {
   resize();
   board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));

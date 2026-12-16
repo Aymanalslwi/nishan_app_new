@@ -6,9 +6,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">البوابات</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">البوابات</small><strong id="gatesEl">0</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="gatesEl">0/8</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🪽</span></div>
   </div>
@@ -19,19 +19,20 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">المس الشاشة للقفز وتجاوز الأعمدة</div>
+    <div class="hint" id="hint">المس الشاشة للقفز • اعبر 8 بوابات للفوز بالمرحلة</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l1').textContent = 'Gates';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Gates';
-  document.getElementById('hint').textContent = 'Tap anywhere on the stage to flap';
+  document.getElementById('l3').textContent = 'Target';
+  document.getElementById('hint').textContent = 'Tap anywhere to flap • Pass 8 gates to win';
 }
+const TARGET_GATES = 8;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, bird, pipes, spawnT, gates, started, lastTs = 0;
+let W = 320, H = 400, bird, pipes = [], clouds = [], spawnT = 0, gates = 0, started = false, wingAng = 0, lastTs = 0;
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -42,32 +43,27 @@ function resize() {
 }
 function flap() {
   if (S.isEnded()) return;
-  started = true;
-  bird.vy = -290;
-  S.beep(480, 0.04);
+  started = true; bird.vy = -288; wingAng = -0.6; S.beep(480, 0.04);
 }
 function step(ts) {
-  if (!lastTs) lastTs = ts;
-  const dt = Math.min(0.032, (ts - lastTs) / 1000);
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
+  wingAng = Math.max(-0.5, wingAng + dt * 3);
+  clouds.forEach(cl => { cl.x -= cl.sp * dt; if (cl.x < -70) cl.x = W + 50; });
 
   if (!S.isEnded() && started) {
-    bird.vy += 820 * dt;
-    bird.y += bird.vy * dt;
-    spawnT += dt;
-    if (spawnT > 1.45) {
+    bird.vy += 810 * dt; bird.y += bird.vy * dt; spawnT += dt;
+    if (spawnT > 1.48) {
       spawnT = 0;
-      const gap = 128;
-      const top = 50 + Math.random() * (H - gap - 100);
-      pipes.push({ x: W + 20, top, gap, passed: false, w: 50 });
+      const gap = 132, top = 48 + Math.random() * Math.max(40, H - gap - 108);
+      pipes.push({ x: W + 20, top, gap, passed: false, w: 54 });
     }
     for (let i = pipes.length - 1; i >= 0; i--) {
-      const p = pipes[i];
-      p.x -= 148 * dt;
+      const p = pipes[i]; p.x -= 146 * dt;
       if (!p.passed && p.x + p.w < bird.x) {
         p.passed = true; gates++;
-        S.addScore(1); S.beep(640, 0.06);
-        document.getElementById('gatesEl').textContent = gates;
+        S.addScore(1); S.beep(660, 0.06);
+        document.getElementById('gatesEl').textContent = `${gates}/${TARGET_GATES}`;
       }
       const hitX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + p.w;
       const hitY = bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap;
@@ -78,29 +74,58 @@ function step(ts) {
   }
 
   ctx.clearRect(0, 0, W, H);
+  // Sky gradient + clouds
+  const sg = ctx.createLinearGradient(0, 0, 0, H);
+  if (S.isLight) { sg.addColorStop(0, '#bae6fd'); sg.addColorStop(1, '#e0f2fe'); }
+  else { sg.addColorStop(0, '#082f49'); sg.addColorStop(1, '#0f172a'); }
+  ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = S.isLight ? 'rgba(255,255,255,0.65)' : 'rgba(148,163,184,0.12)';
+  clouds.forEach(cl => {
+    ctx.beginPath(); ctx.arc(cl.x, cl.y, 18, 0, Math.PI * 2); ctx.arc(cl.x + 16, cl.y - 6, 22, 0, Math.PI * 2); ctx.arc(cl.x + 34, cl.y, 16, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // 3D Flared Pipes
   for (const p of pipes) {
-    ctx.fillStyle = '#0ea5e9';
-    ctx.beginPath(); ctx.roundRect(p.x, 0, p.w, p.top, [0, 0, 8, 8]); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(p.x, p.top + p.gap, p.w, H - (p.top + p.gap), [8, 8, 0, 0]); ctx.fill();
+    const pg = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+    pg.addColorStop(0, '#0284c7'); pg.addColorStop(0.35, '#38bdf8'); pg.addColorStop(1, '#0369a1');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.roundRect(p.x, 0, p.w, p.top, [0, 0, 6, 6]); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(p.x - 4, Math.max(0, p.top - 16), p.w + 8, 16, 5); ctx.fill();
+    const by = p.top + p.gap;
+    ctx.beginPath(); ctx.roundRect(p.x, by, p.w, H - by, [6, 6, 0, 0]); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(p.x - 4, by, p.w + 8, 16, 5); ctx.fill();
   }
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath(); ctx.arc(bird.x, bird.y, bird.r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(bird.x + 5, bird.y - 3, 2.5, 0, Math.PI * 2); ctx.fill();
+
+  // Stylized Bird
+  ctx.save(); ctx.translate(bird.x, bird.y);
+  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(-3, 2, 7, 5, Math.sin(wingAng) * 0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4, 4.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(6.5, -4, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(bird.r - 1, -2); ctx.lineTo(bird.r + 8, 2); ctx.lineTo(bird.r - 1, 5); ctx.closePath(); ctx.fill();
+  ctx.restore();
+
   if (!started && !S.isEnded()) {
     ctx.fillStyle = S.isLight ? '#0f172a' : '#f8fafc';
-    ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(S.isAr ? 'المس للانطلاق!' : 'Tap to fly!', W / 2, H / 2 - 42);
+    ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(S.isAr ? '👆 المس الشاشة للانطلاق' : '👆 Tap to start flying!', W / 2, H / 2 - 48);
   }
   requestAnimationFrame(step);
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { passive: false });
 canvas.addEventListener('mousedown', flap);
 S.watchCanvas(canvas, resize);
+S.setGoal({
+  target: TARGET_GATES,
+  autoWin: true,
+  customProgress: () => ({ cur: Math.min(TARGET_GATES, gates), max: TARGET_GATES, ar: `اعبر ${TARGET_GATES} أعمدة`, en: `Clear ${TARGET_GATES} gates` }),
+});
 S.start(() => {
   resize();
-  bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: 13 };
-  pipes = []; spawnT = 0.8; gates = 0; started = false;
-  document.getElementById('gatesEl').textContent = 0;
+  bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: 14 };
+  pipes = []; spawnT = 0.85; gates = 0; started = false;
+  clouds = [{ x: 40, y: 65, sp: 18 }, { x: 180, y: 110, sp: 14 }, { x: 290, y: 55, sp: 20 }];
+  document.getElementById('gatesEl').textContent = `0/${TARGET_GATES}`;
 });
 requestAnimationFrame(step);
 </script>

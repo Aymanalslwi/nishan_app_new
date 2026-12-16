@@ -3,9 +3,14 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Pop</title>
 <style>
-  .bgrid { width: 100%; max-width: 340px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px; }
-  .bub { border-radius: 50%; cursor: pointer; transition: transform 0.12s; box-shadow: inset -3px -3px 6px rgba(0,0,0,0.28); }
-  .bub:active { transform: scale(0.85); }
+  .stage { padding: 10px; }
+  .bgrid { width: 100%; max-width: 332px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 6px; direction: ltr; }
+  .bub {
+    border-radius: 50%; cursor: pointer; position: relative;
+    transition: transform 0.12s ease;
+    box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.28), inset 3px 3px 6px rgba(255, 255, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.2);
+  }
+  .bub:active { transform: scale(0.82); }
   .bub.empty { opacity: 0; pointer-events: none; }
 </style>
 </head>
@@ -13,9 +18,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">المتبقي</small><strong id="leftEl">56</strong></div>
+      <div class="pill"><small id="l3">حركات متاحة</small><strong id="pairsEl">0</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🫧</span></div>
   </div>
@@ -26,18 +31,26 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">اضغط على مجموعتين أو أكثر من نفس اللون لتفجيرها</div>
+    <div class="hint" id="hint">فجّر مجموعات الفقاعات المتشابهة حتى تصل 100 نقطة</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l1').textContent = 'Stage Pts';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Left';
-  document.getElementById('hint').textContent = 'Tap 2+ connected same-color bubbles to pop';
+  document.getElementById('l3').textContent = 'Clusters';
+  document.getElementById('hint').textContent = 'Pop 2+ matching connected bubbles to reach 100 pts';
 }
-const R = 8, C = 7, COLS = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#a855f7'];
+const TARGET_PTS = 100;
+const R = 8, C = 7;
+const COLS = [
+  'radial-gradient(circle at 30% 30%, #fca5a5, #ef4444)',
+  'radial-gradient(circle at 30% 30%, #93c5fd, #2563eb)',
+  'radial-gradient(circle at 30% 30%, #6ee7b7, #059669)',
+  'radial-gradient(circle at 30% 30%, #fde047, #d97706)',
+  'radial-gradient(circle at 30% 30%, #d8b4fe, #7c3aed)',
+];
 let g = [];
 
 function groupAt(r, c) {
@@ -52,9 +65,10 @@ function groupAt(r, c) {
   }
   return out;
 }
-function hasMoves() {
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (groupAt(r, c).length >= 2) return true;
-  return false;
+function countClusters() {
+  let n = 0;
+  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (groupAt(r, c).length >= 2) n++;
+  return n;
 }
 function collapse() {
   for (let c = 0; c < C; c++) {
@@ -66,19 +80,15 @@ function collapse() {
 function render() {
   const el = document.getElementById('grid');
   el.innerHTML = '';
-  let cnt = 0;
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     const v = g[r][c], b = document.createElement('div');
     if (v === null) { b.className = 'bub empty'; }
     else {
-      cnt++;
-      b.className = 'bub';
-      b.style.background = COLS[v];
-      b.onclick = () => tap(r, c);
+      b.className = 'bub'; b.style.background = COLS[v]; b.onclick = () => tap(r, c);
     }
     el.appendChild(b);
   }
-  document.getElementById('leftEl').textContent = cnt;
+  document.getElementById('pairsEl').textContent = countClusters();
 }
 function tap(r, c) {
   if (S.isEnded()) return;
@@ -88,11 +98,12 @@ function tap(r, c) {
   S.addScore(grp.length * grp.length);
   S.beep(380 + grp.length * 35, 0.06);
   collapse();
-  if (!hasMoves()) {
+  if (countClusters() === 0) {
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) g[i][j] = Math.floor(Math.random() * COLS.length);
   }
   render();
 }
+S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
 S.start(() => {
   g = Array.from({ length: R }, () => Array.from({ length: C }, () => Math.floor(Math.random() * COLS.length)));
   render();
