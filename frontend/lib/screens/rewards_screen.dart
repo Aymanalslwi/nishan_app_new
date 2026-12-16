@@ -6,10 +6,8 @@ import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
 import '../utils/ad_helper.dart';
 import '../utils/app_theme.dart';
-import '../utils/constants.dart';
+import '../utils/notifications.dart';
 import '../widgets/rewards/game_emblems.dart';
-import 'purchase_balance_screen.dart';
-import 'streak_details_screen.dart';
 import 'web_game_screen.dart';
 
 class RewardsScreen extends StatefulWidget {
@@ -22,11 +20,13 @@ class RewardsScreen extends StatefulWidget {
 class _RewardsScreenState extends State<RewardsScreen> {
   final TextEditingController _searchController = TextEditingController();
   bool _isLoading = true;
+  bool _isClaimingBonus = false;
   int _dailyClaims = 0;
-  int _maxDailyClaims = 18;
+  int _maxDailyClaims = 20;
   int _comboProgress = 0;
   bool _isNextCombo = false;
-  int _pointsPerUsd = AppConstants.pointsToConvert;
+  bool _bonus20Unlocked = false;
+  bool _bonus20Claimed = false;
   bool _adsSupportedCountry = true;
   String _selectedCategory = 'all';
   String _searchQuery = '';
@@ -34,144 +34,172 @@ class _RewardsScreenState extends State<RewardsScreen> {
 
   static const List<Map<String, dynamic>> _defaultGames = [
     {
+      'key': 'chess_blitz', 'category': 'classic',
+      'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
+      'desc_ar': 'تفوّق بقيمة القطع المأسورة أو كش مات', 'desc_en': 'Out-capture AI before timeout',
+      'goal_ar': 'تفوّق بالقطع (60-90ث)', 'goal_en': 'Rapid chess (60-90s)',
+      'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'accent': '#10B981',
+    },
+    {
+      'key': 'billiards_pro', 'category': 'classic',
+      'title_ar': 'بلياردو نيشان', 'title_en': 'Pro Billiards',
+      'desc_ar': 'صوّب بالعصا وأدخل الكرات قبل نفاد الضربات', 'desc_en': 'Cue shot angles & pocket balls',
+      'goal_ar': 'أدخل 4-6 كرات بالضربات', 'goal_en': 'Pocket 4-6 balls',
+      'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'accent': '#059669',
+    },
+    {
+      'key': 'carrom_king', 'category': 'classic',
+      'title_ar': 'كيرم نيشان', 'title_en': 'Royal Carrom',
+      'desc_ar': 'حرّك المضرب وأدخل الأقراص والملكة', 'desc_en': 'Flick striker & pocket Queen',
+      'goal_ar': 'اجمع النقاط ضمن الضربات', 'goal_en': 'Hit carrom target score',
+      'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'accent': '#EA580C',
+    },
+    {
+      'key': 'archery_pro', 'category': 'reflex',
+      'title_ar': 'رماية السهام', 'title_en': 'Bullseye Archery',
+      'desc_ar': 'واجه الرياح وصوّب نحو الهدف المتحرك', 'desc_en': 'Compensate wind on targets',
+      'goal_ar': 'احصد 45-75 نقطة بالأسهم', 'goal_en': 'Score 45-75 with arrows',
+      'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'accent': '#E11D48',
+    },
+    {
       'key': '2048_rush', 'category': 'puzzle',
       'title_ar': 'تحدي 2048', 'title_en': '2048 Rush',
-      'desc_ar': 'ادمج الأرقام المتشابهة', 'desc_en': 'Merge number tiles',
-      'goal_ar': 'صل للبلاطة 64 أو 120 نقطة', 'goal_en': 'Hit tile 64 or 120 pts',
-      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 24, 'accent': '#F59E0B',
+      'desc_ar': 'ادمج الأرقام قبل نفاد الحركات', 'desc_en': 'Merge tiles within move cap',
+      'goal_ar': 'صل لـ 64/128 قبل نفاد الحركات', 'goal_en': 'Reach 64/128 inside moves',
+      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#F59E0B',
     },
     {
       'key': 'brick_breaker', 'category': 'arcade',
       'title_ar': 'كاسر الطوب', 'title_en': 'Brick Breaker',
-      'desc_ar': 'حطّم الكتل بالكرة', 'desc_en': 'Smash blocks fast',
-      'goal_ar': 'حطّم 15 طوبة (150 نقطة)', 'goal_en': 'Break 15 bricks',
+      'desc_ar': 'حطّم الطوب المدرّع بالكرة السريعة', 'desc_en': 'Smash armored multi-hit bricks',
+      'goal_ar': 'حطّم 16-24 طوبة بقلبين', 'goal_en': 'Break 16-24 bricks',
       'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#3B82F6',
     },
     {
       'key': 'turbo_dodge', 'category': 'arcade',
       'title_ar': 'سباق التفادي', 'title_en': 'Turbo Dodge',
-      'desc_ar': 'تجاوز الحواجز واجمع النجوم', 'desc_en': 'Dodge lane barriers',
-      'goal_ar': 'اجمع 100 نقطة في الطريق', 'goal_en': 'Score 100 pts on track',
-      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 15, 'min_score': 10, 'accent': '#10B981',
+      'desc_ar': 'اصمد واجمع النجوم بين الحواجز', 'desc_en': 'Survive speed & grab stars',
+      'goal_ar': 'صمود 22-30ث + جمع النجوم', 'goal_en': 'Survive + collect stars',
+      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'accent': '#10B981',
     },
     {
       'key': 'memory_flip', 'category': 'puzzle',
       'title_ar': 'تطابق الذاكرة', 'title_en': 'Memory Flip',
-      'desc_ar': 'طابق البطاقات سريعاً', 'desc_en': 'Match 8 pairs fast',
-      'goal_ar': 'طابق الـ 8 أزواج كلها', 'goal_en': 'Match all 8 pairs',
+      'desc_ar': 'طابق كل الأزواج ضمن الوقت والحركات', 'desc_en': 'Match pairs under time & moves',
+      'goal_ar': 'طابق 8 أزواج بالمهلة', 'goal_en': 'Match 8 pairs under cap',
       'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'accent': '#8B5CF6',
     },
     {
       'key': 'neon_snake', 'category': 'classic',
       'title_ar': 'ثعبان النيون', 'title_en': 'Neon Snake',
-      'desc_ar': 'التهم الكرات المضيئة', 'desc_en': 'Collect glowing orbs',
-      'goal_ar': 'التهم 8 كرات (80 نقطة)', 'goal_en': 'Eat 8 orbs (80 pts)',
-      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#22C55E',
+      'desc_ar': 'التهم الكرات وتجنب الحواجز الحمراء', 'desc_en': 'Eat orbs & avoid walls',
+      'goal_ar': 'التهم 9-15 كرة مضيئة', 'goal_en': 'Eat 9-15 glowing orbs',
+      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'accent': '#22C55E',
     },
     {
       'key': 'flappy_hop', 'category': 'reflex',
       'title_ar': 'القفز الطائر', 'title_en': 'Flappy Hop',
-      'desc_ar': 'اعبر بين الأعمدة', 'desc_en': 'Glide through gates',
-      'goal_ar': 'اعبر 8 أعمدة بنجاح', 'goal_en': 'Pass 8 gates cleanly',
-      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 15, 'min_score': 5, 'accent': '#0EA5E9',
+      'desc_ar': 'اعبر بين الأعمدة الضيقة بتحكم دقيق', 'desc_en': 'Thread tight pillars cleanly',
+      'goal_ar': 'اعبر 4 / 8 / 12 عموداً', 'goal_en': 'Pass 4 / 8 / 12 gates',
+      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'accent': '#0EA5E9',
     },
     {
       'key': 'block_tetris', 'category': 'puzzle',
       'title_ar': 'مكعبات نيشان', 'title_en': 'Block Drop',
-      'desc_ar': 'رتّب القطع وأكمل الصفوف', 'desc_en': 'Clear falling lines',
-      'goal_ar': 'اجمع 80 نقطة أو أكمل الصفوف', 'goal_en': 'Score 80 pts or clear lines',
-      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#6366F1',
+      'desc_ar': 'رتّب القطع وأكمل صفوفاً أفقية كاملة', 'desc_en': 'Clear full horizontal rows',
+      'goal_ar': 'أكمل 3 / 4 / 5 صفوف', 'goal_en': 'Clear 3 / 4 / 5 rows',
+      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'accent': '#6366F1',
     },
     {
       'key': 'whack_spark', 'category': 'reflex',
       'title_ar': 'صائد الشرار', 'title_en': 'Whack Spark',
-      'desc_ar': 'التقط البرق وتجنب القنابل', 'desc_en': 'Tap bolts, dodge bombs',
-      'goal_ar': 'اجمع 100 نقطة من الشرارات', 'goal_en': 'Collect 100 pts',
-      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#EAB308',
+      'desc_ar': 'التقط الشرار بسرعة قبل انتهاء المؤقت', 'desc_en': 'Beat score before timer',
+      'goal_ar': 'اجمع النقاط قبل المؤقت', 'goal_en': 'Beat score before timeout',
+      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#EAB308',
     },
     {
       'key': 'color_switch_tap', 'category': 'reflex',
       'title_ar': 'تطابق الألوان', 'title_en': 'Color Catch',
-      'desc_ar': 'طابق لون القاعدة الساقطة', 'desc_en': 'Match orb colors',
-      'goal_ar': 'التقط 10 كرات مطابقة', 'goal_en': 'Catch 10 matching orbs',
-      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#EC4899',
+      'desc_ar': 'طابق الألوان المتساقطة بسرعة عالية', 'desc_en': 'Match rapid falling orbs',
+      'goal_ar': 'التقط 12-20 كرة مطابقة', 'goal_en': 'Catch 12-20 orbs',
+      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#EC4899',
     },
     {
       'key': 'bubble_pop', 'category': 'puzzle',
       'title_ar': 'فقاعات الألوان', 'title_en': 'Bubble Pop',
-      'desc_ar': 'فجّر الفقاعات المتشابهة', 'desc_en': 'Pop color groups',
-      'goal_ar': 'فجّر الفقاعات حتى 100 نقطة', 'goal_en': 'Reach 100 pts popping',
-      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#06B6D4',
+      'desc_ar': 'فجّر المجموعات الكبيرة قبل نفاد النقرات', 'desc_en': 'Pop big groups in limited taps',
+      'goal_ar': 'حقق الهدف ضمن النقرات', 'goal_en': 'Score inside tap limit',
+      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#06B6D4',
     },
     {
       'key': 'math_blitz', 'category': 'puzzle',
       'title_ar': 'سباق الحساب', 'title_en': 'Math Blitz',
-      'desc_ar': 'حل المسائل بسرعة عالية', 'desc_en': 'Rapid math duel',
-      'goal_ar': 'حل 8 مسائل حسابية صحيحة', 'goal_en': 'Solve 8 equations',
-      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#14B8A6',
+      'desc_ar': 'احسب المعادلات بسرعة خلال 6ث للسؤال', 'desc_en': 'Timed 6s math challenges',
+      'goal_ar': 'حل 9-13 مسألة ذكية', 'goal_en': 'Solve 9-13 equations',
+      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#14B8A6',
     },
     {
       'key': 'stack_tower', 'category': 'reflex',
       'title_ar': 'برج التوازن', 'title_en': 'Stack Tower',
-      'desc_ar': 'أسقط الكتل بدقة مثالية', 'desc_en': 'Stack blocks cleanly',
-      'goal_ar': 'ابنِ البرج حتى 8 طوابق', 'goal_en': 'Stack up to 8 floors',
-      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#F97316',
+      'desc_ar': 'أسقط الكتل بدقة نحو القمة المحددة', 'desc_en': 'Stack floors to summit height',
+      'goal_ar': 'ابنِ 8 / 10 / 12 طابقاً', 'goal_en': 'Build 8 / 10 / 12 floors',
+      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#F97316',
     },
     {
       'key': 'space_blaster', 'category': 'arcade',
       'title_ar': 'مدافع الفضاء', 'title_en': 'Space Blaster',
-      'desc_ar': 'دمّر أسراب النيازك', 'desc_en': 'Blast meteor waves',
-      'goal_ar': 'دمّر 10 نيازك في الفضاء', 'goal_en': 'Destroy 10 meteors',
+      'desc_ar': 'دمّر النيازك المدرّعة بدرعين فقط', 'desc_en': 'Blast armored meteor waves',
+      'goal_ar': 'دمّر 14-22 نيزكاً', 'goal_en': 'Destroy 14-22 meteors',
       'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#38BDF8',
     },
     {
       'key': 'simon_echo', 'category': 'puzzle',
       'title_ar': 'صدى الأضواء', 'title_en': 'Signal Echo',
-      'desc_ar': 'أعد تسلسل الألوان المضيئة', 'desc_en': 'Repeat light pattern',
-      'goal_ar': 'أكمل 4 تسلسلات مضيئة', 'goal_en': 'Complete 4 sequences',
+      'desc_ar': 'أعد تسلسل الألوان دون أي خطأ', 'desc_en': 'Repeat patterns error-free',
+      'goal_ar': 'أكمل 4 / 5 / 6 تسلسلات', 'goal_en': 'Clear 4 / 5 / 6 patterns',
       'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#A855F7',
     },
     {
       'key': 'tic_tac_pro', 'category': 'classic',
       'title_ar': 'تحدي X-O الذكي', 'title_en': 'Smart X vs O',
-      'desc_ar': 'جولات سريعة ضد AI', 'desc_en': 'Tactical AI rounds',
-      'goal_ar': 'اهزم AI أو اجمع 30 نقطة', 'goal_en': 'Score 30 pts vs AI',
-      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 10, 'accent': '#F43F5E',
+      'desc_ar': 'تغلب على AI التكتيكي في جولات حاسمة', 'desc_en': 'Outsmart tactical AI rounds',
+      'goal_ar': 'انتصر 2-3 مرات على AI', 'goal_en': 'Win 2-3 rounds vs AI',
+      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'accent': '#F43F5E',
     },
     {
       'key': 'penalty_kick', 'category': 'classic',
       'title_ar': 'ركلات الترجيح', 'title_en': 'Penalty Pro',
-      'desc_ar': 'سدد الأهداف وتجاوز الحارس', 'desc_en': 'Beat the keeper',
-      'goal_ar': 'سجّل 5 أهداف في المرمى', 'goal_en': 'Score 5 goals',
-      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#16A34A',
+      'desc_ar': 'سجّل الأهداف قبل نفاد الركلات المحدودة', 'desc_en': 'Score goals in limited kicks',
+      'goal_ar': 'سجّل 4-6 أهداف من الركلات', 'goal_en': 'Score 4-6 penalty goals',
+      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'accent': '#16A34A',
     },
     {
       'key': 'air_pong', 'category': 'classic',
       'title_ar': 'تنس النيون', 'title_en': 'Neon Pong',
-      'desc_ar': 'تحدي المضرب والسرعة', 'desc_en': 'Arcade paddle duel',
-      'goal_ar': 'اجمع 60 نقطة قبل الخصم', 'goal_en': 'Reach 60 pts before AI',
+      'desc_ar': 'مواجهة أهداف حقيقية ضد الخصم السريع', 'desc_en': 'Real goal match vs fast AI',
+      'goal_ar': 'سجّل 4 / 5 / 6 أهداف', 'goal_en': 'Score 4 / 5 / 6 goals',
       'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#2563EB',
     },
     {
       'key': 'fruit_slice', 'category': 'reflex',
       'title_ar': 'تقطيع الفواكه', 'title_en': 'Fruit Slash',
-      'desc_ar': 'اقطع الفواكه واحذر القنابل', 'desc_en': 'Slice flying fruits',
-      'goal_ar': 'قطّع 10 فواكه دون أخطاء', 'goal_en': 'Slice 10 fruits safely',
-      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#FB7185',
+      'desc_ar': 'قطّع الفواكه بالوقت المحدد واحذر القنابل', 'desc_en': 'Slice target fruits in time',
+      'goal_ar': 'قطّع 13-20 فاكهة بالوقت', 'goal_en': 'Slice 13-20 fruits on timer',
+      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#FB7185',
     },
     {
       'key': 'mines_safe', 'category': 'puzzle',
       'title_ar': 'كاسح الألغام', 'title_en': 'Safe Mines',
-      'desc_ar': 'اكشف الخلايا الآمنة بذكاء', 'desc_en': 'Reveal safe squares',
-      'goal_ar': 'اكشف 14 مربعاً آمناً', 'goal_en': 'Reveal 14 safe tiles',
-      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 25, 'accent': '#64748B',
+      'desc_ar': 'اكشف الخلايا الآمنة بين 7 ألغام مخفية', 'desc_en': 'Solve dense 7-mine field',
+      'goal_ar': 'اكشف 16-24 مربعاً آمناً', 'goal_en': 'Reveal 16-24 safe tiles',
+      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#64748B',
     },
     {
       'key': 'tap_jump_runner', 'category': 'arcade',
       'title_ar': 'العدّاء القافز', 'title_en': 'Dash Runner',
-      'desc_ar': 'اقفز فوق الأشواك واجمع الذهب', 'desc_en': 'Jump spikes & grab coins',
-      'goal_ar': 'اجمع 100 نقطة بالركض', 'goal_en': 'Reach 100 pts dashing',
-      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#D946EF',
+      'desc_ar': 'اصمد للمدة واجمع العملات فوق الأشواك', 'desc_en': 'Survive timer & collect coins',
+      'goal_ar': 'صمود 22-30ث + جمع عملات', 'goal_en': 'Survive + collect coins',
+      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'accent': '#D946EF',
     },
   ];
 
@@ -191,18 +219,37 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final defaultsByKey = {
       for (final g in _defaultGames) g['key'].toString(): g,
     };
-    return rawGames.map((e) {
-      final serverItem = Map<String, dynamic>.from(e as Map);
-      final k = serverItem['key']?.toString() ?? '';
-      final localItem = defaultsByKey[k];
-      if (localItem == null) return serverItem;
-      return {
-        ...localItem,
-        ...serverItem,
-        'goal_ar': (serverItem['goal_ar'] ?? localItem['goal_ar']).toString(),
-        'goal_en': (serverItem['goal_en'] ?? localItem['goal_en']).toString(),
-      };
-    }).toList();
+    final seen = <String>{};
+    final merged = <Map<String, dynamic>>[];
+
+    // Prioritize our curated order from _defaultGames first so newly added games appear cleanly
+    for (final localItem in _defaultGames) {
+      final k = localItem['key'].toString();
+      seen.add(k);
+      final serverMatch = rawGames.cast<Map>().firstWhere(
+        (m) => m['key']?.toString() == k,
+        orElse: () => <String, dynamic>{},
+      );
+      if (serverMatch.isNotEmpty) {
+        final sMap = Map<String, dynamic>.from(serverMatch);
+        merged.add({
+          ...localItem,
+          ...sMap,
+          'goal_ar': (sMap['goal_ar'] ?? localItem['goal_ar']).toString(),
+          'goal_en': (sMap['goal_en'] ?? localItem['goal_en']).toString(),
+        });
+      } else {
+        merged.add(localItem);
+      }
+    }
+    for (final e in rawGames) {
+      final sMap = Map<String, dynamic>.from(e as Map);
+      final k = sMap['key']?.toString() ?? '';
+      if (k.isNotEmpty && !seen.contains(k) && defaultsByKey[k] == null) {
+        merged.add(sMap);
+      }
+    }
+    return merged;
   }
 
   Future<void> _loadRewardsStatus() async {
@@ -228,12 +275,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
         final rawGames = res['games'];
         setState(() {
           _dailyClaims = (res['daily_claims'] ?? 0) as int;
-          _maxDailyClaims = (res['max_daily_claims'] ?? 18) as int;
+          _maxDailyClaims = (res['max_daily_claims'] ?? 20) as int;
           _comboProgress = (res['combo_progress'] ?? 0) as int;
           _isNextCombo = res['is_next_combo'] == true;
-          _pointsPerUsd = (res['points_per_usd'] ?? AppConstants.pointsToConvert) as int;
+          _bonus20Unlocked = res['bonus_20_unlocked'] == true;
+          _bonus20Claimed = res['bonus_20_claimed'] == true;
           _adsSupportedCountry = (res['ads_supported_country'] ?? true) == true && !blockedLocally;
-          if (rawGames is List && rawGames.length >= _defaultGames.length) {
+          if (rawGames is List && rawGames.isNotEmpty) {
             _games = _mergeGamesCatalog(rawGames);
           }
         });
@@ -241,6 +289,80 @@ class _RewardsScreenState extends State<RewardsScreen> {
         setState(() => _adsSupportedCountry = !blockedLocally);
       }
       setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _claimAdFreeBonusBox() async {
+    if (_isClaimingBonus) return;
+    final auth = Provider.of<AuthProvider>(context, listen: false);
+    final token = auth.token;
+    if (token == null || auth.isGuest) return;
+    final isAr = Localizations.localeOf(context).languageCode == 'ar';
+
+    setState(() => _isClaimingBonus = true);
+    final res = await ApiService.claimDaily20Bonus(token);
+    if (!mounted) return;
+    setState(() => _isClaimingBonus = false);
+
+    if (res['status'] == 'success') {
+      final pts = (res['points_won'] ?? 3) as int;
+      await auth.refreshProfile();
+      await _loadRewardsStatus();
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) {
+          final isDark = Provider.of<ThemeProvider>(ctx, listen: false).isDark;
+          return AlertDialog(
+            backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+            title: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(Icons.card_giftcard_rounded, color: AppColors.gold, size: 28),
+                const SizedBox(width: 8),
+                Text(
+                  isAr ? 'صندوق الهدية المجاني!' : 'Bonus Gift Box Opened!',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17),
+                ),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '+$pts ${isAr ? 'نقطة' : 'pts'}',
+                  style: const TextStyle(color: AppColors.gold, fontSize: 38, fontWeight: FontWeight.w900),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  isAr
+                      ? 'هدية إكمال الـ 20 صندوقاً اليومية (بدون إعلان).'
+                      : 'Ad-free milestone gift for completing 20 daily boxes!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontSize: 13),
+                ),
+              ],
+            ),
+            actions: [
+              ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: const Color(0xFF0F172A),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: Text(isAr ? 'تم' : 'Awesome', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ],
+          );
+        },
+      );
+    } else {
+      AppNotifications.showError(
+        context,
+        res['message']?.toString() ?? (isAr ? 'تعذر استلام الهدية الآن.' : 'Could not claim bonus.'),
+      );
     }
   }
 
@@ -312,190 +434,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
   }
 
-  void _showPointsGuideSheet(bool isDark, bool isAr) {
-    final surface = isDark ? AppColors.darkSurface : Colors.white;
-    final textCol = isDark ? Colors.white : AppColors.royalBlue;
-    final mutedCol = isDark ? Colors.white70 : AppColors.lightTextMuted;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (ctx) => Container(
-        decoration: BoxDecoration(
-          color: surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
-          border: Border.all(color: isDark ? Colors.white12 : AppColors.lightBorder),
-        ),
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 44,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.4),
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.gold.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: const Icon(Icons.auto_awesome_rounded, color: AppColors.gold, size: 24),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isAr ? 'نظام النقاط وفائدة الألعاب' : 'How Game Points & Rewards Work',
-                        style: TextStyle(color: textCol, fontSize: 17, fontWeight: FontWeight.w900),
-                      ),
-                      Text(
-                        isAr ? 'كل $_pointsPerUsd نقطة محفظة تساوي 1\$ رصيد شحن' : 'Every $_pointsPerUsd Wallet pts = \$1.00 Topup Value',
-                        style: const TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            _guideStepTile(
-              isDark: isDark,
-              numLabel: '1',
-              color: const Color(0xFF3B82F6),
-              title: isAr ? 'نقاط المرحلة داخل اللعبة (هدف الفوز)' : 'Stage Score Inside Games (Mission Goal)',
-              desc: isAr
-                  ? 'الأرقام التي تجمعها أثناء اللعب (مثل 100 نقطة أو 5 أهداف) هي مقياس لإتمام هدف المرحلة فقط، وليست رصيداً مباشراً في محفظتك.'
-                  : 'Scores earned inside a round (e.g., 100 pts or 5 goals) unlock the Reward Box — they measure stage completion rather than wallet balance.',
-            ),
-            const SizedBox(height: 10),
-            _guideStepTile(
-              isDark: isDark,
-              numLabel: '2',
-              color: AppColors.gold,
-              title: isAr ? 'صندوق نيشان المضمون (+1 إلى +5 نقاط محفظة)' : 'Guaranteed Nishan Box (+1 to +5 Wallet Pts)',
-              desc: isAr
-                  ? 'بمجرد إنهاء هدف اللعبة، تفتح الصندوق لتكسب نقاط نيشان الحقيقية! وكل 5 صناديق تفتح «صندوق الكومبو الذهبي» بمكافأة مضاعفة (بحد أقصى $_maxDailyClaims صندوقاً يومياً).'
-                  : 'Completing the stage goal unlocks a guaranteed Nishan Box! Every 5th claim upgrades to a Golden Combo Box (up to $_maxDailyClaims boxes/day).',
-            ),
-            const SizedBox(height: 10),
-            _guideStepTile(
-              isDark: isDark,
-              numLabel: '3',
-              color: const Color(0xFF10B981),
-              title: isAr ? 'ما الفائدة من نقاط نيشان؟' : 'What Can You Do With Nishan Points?',
-              desc: isAr
-                  ? 'تُستخدم نقاط محفظتك مباشرة في متجر نيشان لشحن الألعاب (فري فاير، ببجي، عملات تيك توك، والبطاقات الرقمية) مجاناً! كل $_pointsPerUsd نقطة = 1 دولار.'
-                  : 'Redeem your Wallet Points directly in the Nishan Store for Free Fire diamonds, PUBG UC, TikTok coins, and digital cards ($_pointsPerUsd pts = \$1.00).',
-            ),
-            const SizedBox(height: 18),
-            SizedBox(
-              width: double.infinity,
-              height: 48,
-              child: ElevatedButton.icon(
-                onPressed: () {
-                  Navigator.of(ctx).pop();
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const PurchaseBalanceScreen()),
-                  );
-                },
-                icon: const Icon(Icons.shopping_bag_rounded, color: Colors.white),
-                label: Text(
-                  isAr ? 'استبدال أو شحن النقاط' : 'Top Up / Manage Balance',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark ? AppColors.primary : AppColors.royalBlue,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 6),
-            Center(
-              child: Text(
-                isAr ? 'النظام شفاف 100% ومجاني بلا تذاكر' : '100% Free-to-Play • No Tickets Required',
-                style: TextStyle(color: mutedCol, fontSize: 11.5),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _guideStepTile({
-    required bool isDark,
-    required String numLabel,
-    required Color color,
-    required String title,
-    required String desc,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: isDark ? AppColors.darkElevated.withValues(alpha: 0.7) : AppColors.lightSurface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 28,
-            height: 28,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: Text(
-              numLabel,
-              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 13),
-            ),
-          ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : AppColors.royalBlue,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  desc,
-                  style: TextStyle(
-                    color: isDark ? Colors.white70 : AppColors.lightTextMuted,
-                    fontSize: 11.8,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDark;
@@ -519,14 +457,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 children: [
                   _buildVaultHeader(isDark, isAr, auth.user?.points ?? 0, remaining),
                   const SizedBox(height: 12),
-                  _buildSystemFlowCard(isDark, isAr),
-                  const SizedBox(height: 12),
+                  _buildDaily20GiftCard(isDark, isAr),
                   if (!_adsSupportedCountry) ...[
-                    _buildFunModeBanner(isDark, isAr),
                     const SizedBox(height: 12),
+                    _buildFunModeBanner(isDark, isAr),
                   ],
-                  _buildQuickActionsRow(isDark, isAr),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -559,7 +495,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                           border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.3)),
                         ),
                         child: Text(
-                          isAr ? 'أوفلاين • بدون تذاكر' : 'Offline • Free',
+                          isAr ? 'أوفلاين • لعب مباشر' : 'Offline • Direct Play',
                           style: const TextStyle(color: Color(0xFF10B981), fontSize: 11, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -589,7 +525,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                         crossAxisCount: 2,
                         mainAxisSpacing: 12,
                         crossAxisSpacing: 12,
-                        childAspectRatio: 0.72,
+                        childAspectRatio: 0.78,
                       ),
                       itemBuilder: (_, idx) => _buildGameTile(filtered[idx], isDark, isAr),
                     ),
@@ -600,7 +536,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
   }
 
   Widget _buildVaultHeader(bool isDark, bool isAr, int totalPoints, int remaining) {
-    final dollarWorth = (totalPoints / (_pointsPerUsd > 0 ? _pointsPerUsd : 2000)).toStringAsFixed(2);
     final activeStep = _isNextCombo ? 4 : _comboProgress;
 
     return Container(
@@ -640,10 +575,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: const EdgeInsets.all(11),
                       decoration: BoxDecoration(
                         gradient: AppColors.primaryGradient,
                         borderRadius: BorderRadius.circular(14),
@@ -663,7 +598,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            isAr ? 'محفظة نقاط نيشان' : 'Nishan Wallet Vault',
+                            isAr ? 'رصيد نقاطك' : 'Your Points Balance',
                             style: const TextStyle(color: Colors.white70, fontSize: 12, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 2),
@@ -673,101 +608,50 @@ class _RewardsScreenState extends State<RewardsScreen> {
                             children: [
                               Text(
                                 '$totalPoints',
-                                style: const TextStyle(color: Colors.white, fontSize: 27, fontWeight: FontWeight.w900),
+                                style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900),
                               ),
                               const SizedBox(width: 5),
                               Text(
                                 isAr ? 'نقطة' : 'pts',
-                                style: const TextStyle(color: Color(0xFFFDE047), fontSize: 13, fontWeight: FontWeight.w800),
+                                style: const TextStyle(color: Color(0xFFFDE047), fontSize: 13.5, fontWeight: FontWeight.w800),
                               ),
                             ],
-                          ),
-                          Text(
-                            isAr ? 'تعادل تقريباً \$$dollarWorth للشحن' : 'Worth ≈ \$$dollarWorth in Store',
-                            style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11.5, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.14),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.14),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            '$remaining / $_maxDailyClaims',
+                            style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w900),
                           ),
-                          child: Column(
-                            children: [
-                              Text(
-                                '$remaining / $_maxDailyClaims',
-                                style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
-                              ),
-                              Text(
-                                isAr ? 'صندوق اليوم' : 'Boxes left',
-                                style: const TextStyle(color: Colors.white70, fontSize: 9.5),
-                              ),
-                            ],
+                          Text(
+                            isAr ? 'صندوق اليوم' : 'Boxes left',
+                            style: const TextStyle(color: Colors.white70, fontSize: 10),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        InkWell(
-                          onTap: () => _showPointsGuideSheet(isDark, isAr),
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: AppColors.gold.withValues(alpha: 0.2),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const Icon(Icons.help_outline_rounded, color: Color(0xFFFDE047), size: 13),
-                                const SizedBox(width: 4),
-                                Text(
-                                  isAr ? 'كيف يعمل؟' : 'Guide',
-                                  style: const TextStyle(color: Color(0xFFFDE047), fontSize: 10.5, fontWeight: FontWeight.bold),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 14),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        _isNextCombo
-                            ? (isAr ? '🌟 الصندوق القادم مضاعف (صندوق الكومبو الذهبي)!' : '🌟 Next Box: Golden Combo Multiplier!')
-                            : (isAr
-                                ? 'مسار الكومبو الذهبي ($_comboProgress من 5 صناديق)'
-                                : 'Golden Combo Track ($_comboProgress of 5)'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: Colors.white, fontSize: 11.8, fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFDE047).withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        isAr ? '$_pointsPerUsd = 1\$' : '$_pointsPerUsd = \$1',
-                        style: const TextStyle(color: Color(0xFFFDE047), fontSize: 11, fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ],
+                Text(
+                  _isNextCombo
+                      ? (isAr ? '🌟 الصندوق القادم: صندوق الكومبو الذهبي!' : '🌟 Next Box: Golden Combo Box!')
+                      : (isAr
+                          ? 'مسار الكومبو الذهبي ($_comboProgress من 5 صناديق)'
+                          : 'Golden Combo Track ($_comboProgress of 5)'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 10),
                 _buildComboStepper(activeStep),
@@ -826,107 +710,98 @@ class _RewardsScreenState extends State<RewardsScreen> {
     );
   }
 
-  Widget _buildSystemFlowCard(bool isDark, bool isAr) {
+  Widget _buildDaily20GiftCard(bool isDark, bool isAr) {
     final bg = isDark ? AppColors.darkSurface : Colors.white;
-    final border = isDark ? AppColors.darkBorder : AppColors.lightBorder;
-    return InkWell(
-      onTap: () => _showPointsGuideSheet(isDark, isAr),
-      borderRadius: BorderRadius.circular(18),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: bg,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: border),
-          boxShadow: [
-            if (!isDark)
-              BoxShadow(
-                color: AppColors.royalBlue.withValues(alpha: 0.05),
-                blurRadius: 12,
-                offset: const Offset(0, 4),
-              ),
-          ],
-        ),
-        child: Row(
-          children: [
-            _flowNode(
-              isDark: isDark,
-              icon: Icons.flag_rounded,
-              color: const Color(0xFF3B82F6),
-              title: isAr ? '1. حقّق الهدف' : '1. Hit Goal',
-              sub: isAr ? 'نقاط المرحلة' : 'Stage target',
-            ),
-            Icon(
-              isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-              size: 18,
-              color: isDark ? Colors.white38 : Colors.black26,
-            ),
-            _flowNode(
-              isDark: isDark,
-              icon: Icons.card_giftcard_rounded,
-              color: AppColors.gold,
-              title: isAr ? '2. افتح الصندوق' : '2. Open Box',
-              sub: isAr ? '+1 إلى +5 محفظة' : '+1..+5 wallet',
-            ),
-            Icon(
-              isAr ? Icons.chevron_left_rounded : Icons.chevron_right_rounded,
-              size: 18,
-              color: isDark ? Colors.white38 : Colors.black26,
-            ),
-            _flowNode(
-              isDark: isDark,
-              icon: Icons.bolt_rounded,
-              color: const Color(0xFF10B981),
-              title: isAr ? '3. اشحن مجاناً' : '3. Free Topup',
-              sub: isAr ? '$_pointsPerUsd = 1\$' : '$_pointsPerUsd = \$1',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+    final progress = (_dailyClaims / (_maxDailyClaims > 0 ? _maxDailyClaims : 20)).clamp(0.0, 1.0);
+    final unlocked = _bonus20Unlocked;
+    final claimed = _bonus20Claimed;
 
-  Widget _flowNode({
-    required bool isDark,
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String sub,
-  }) {
-    return Expanded(
-      child: Column(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: unlocked
+              ? AppColors.gold
+              : (claimed ? const Color(0xFF10B981).withValues(alpha: 0.45) : (isDark ? AppColors.darkBorder : AppColors.lightBorder)),
+          width: unlocked ? 1.5 : 1.0,
+        ),
+        boxShadow: [
+          if (unlocked)
+            BoxShadow(color: AppColors.gold.withValues(alpha: 0.22), blurRadius: 14, offset: const Offset(0, 4)),
+        ],
+      ),
+      child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(7),
+            padding: const EdgeInsets.all(9),
             decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.14),
-              shape: BoxShape.circle,
+              gradient: unlocked
+                  ? AppColors.primaryGradient
+                  : (claimed
+                      ? const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)])
+                      : LinearGradient(colors: [Colors.amber.withValues(alpha: 0.22), Colors.amber.withValues(alpha: 0.1)])),
+              borderRadius: BorderRadius.circular(13),
             ),
-            child: Icon(icon, color: color, size: 17),
-          ),
-          const SizedBox(height: 5),
-          Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isDark ? Colors.white : AppColors.royalBlue,
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
+            child: Icon(
+              claimed ? Icons.verified_rounded : Icons.redeem_rounded,
+              color: (unlocked || claimed) ? Colors.white : AppColors.gold,
+              size: 22,
             ),
           ),
-          Text(
-            sub,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              color: isDark ? Colors.white54 : AppColors.lightTextFaint,
-              fontSize: 9.8,
-              fontWeight: FontWeight.w600,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  claimed
+                      ? (isAr ? 'تم استلام صندوق الهدية اليومي!' : 'Daily Bonus Gift Claimed!')
+                      : unlocked
+                          ? (isAr ? '🎁 صندوق الهدية جاهز (بدون إعلان!)' : '🎁 Ad-Free Bonus Gift Unlocked!')
+                          : (isAr
+                              ? 'صندوق الهدية المجاني بدون إعلان ($_dailyClaims / $_maxDailyClaims)'
+                              : 'Ad-Free Gift Box ($_dailyClaims / $_maxDailyClaims)'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.royalBlue,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    backgroundColor: isDark ? Colors.white12 : AppColors.lightBorder,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      claimed ? const Color(0xFF10B981) : AppColors.gold,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          if (unlocked && !claimed) ...[
+            const SizedBox(width: 10),
+            ElevatedButton(
+              onPressed: _isClaimingBonus ? null : _claimAdFreeBonusBox,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.gold,
+                foregroundColor: const Color(0xFF0F172A),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                minimumSize: const Size(0, 36),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+              ),
+              child: _isClaimingBonus
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(isAr ? 'افتح الهدية' : 'Claim', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900)),
+            ),
+          ],
         ],
       ),
     );
@@ -947,130 +822,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
           Expanded(
             child: Text(
               isAr
-                  ? 'وضع الترفيه مفعّل بمنطقتك — استمتع بالتحديات واكسب النقاط عبر المتجر.'
-                  : 'Fun Mode active in your region — play freely and earn via Store.',
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, fontSize: 11.8),
+                  ? 'وضع الترفيه مفعّل بمنطقتك — استمتع بالتحديات والألعاب مجاناً.'
+                  : 'Fun Mode active in your region — enjoy all arcade challenges freely.',
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, fontSize: 12),
             ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const PurchaseBalanceScreen())),
-            child: Text(isAr ? 'النقاط' : 'Points', style: const TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
-    );
-  }
-
-  Widget _buildQuickActionsRow(bool isDark, bool isAr) {
-    final bg = isDark ? AppColors.darkSurface : Colors.white;
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
-            onTap: () {
-              Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StreakDetailsScreen())).then((_) {
-                _loadRewardsStatus();
-              });
-            },
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: Colors.orange.withValues(alpha: 0.35)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFFF97316), Color(0xFFEF4444)]),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.local_fire_department_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isAr ? 'الاستريك اليومي' : 'Daily Streak',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : AppColors.royalBlue,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        Text(
-                          isAr ? 'مكافآت يومية' : 'Daily bonus',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: InkWell(
-            onTap: () => _showPointsGuideSheet(isDark, isAr),
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppColors.gold.withValues(alpha: 0.38)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFD97706)]),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(Icons.menu_book_rounded, color: Colors.white, size: 20),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          isAr ? 'دليل المكافآت' : 'Rewards Guide',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: isDark ? Colors.white : AppColors.royalBlue,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                        Text(
-                          isAr ? 'فائدة النقاط' : 'Point benefits',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: isDark ? Colors.white60 : Colors.black54, fontSize: 11),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 
@@ -1110,10 +868,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
   Widget _buildCategoryChips(bool isDark, bool isAr) {
     final cats = [
       {'id': 'all', 'ar': 'الكل (${_games.length})', 'en': 'All (${_games.length})', 'icon': Icons.apps_rounded},
+      {'id': 'classic', 'ar': 'لوحية ورياضة', 'en': 'Classic', 'icon': Icons.emoji_events_rounded},
       {'id': 'arcade', 'ar': 'أركيد', 'en': 'Arcade', 'icon': Icons.sports_esports_rounded},
       {'id': 'puzzle', 'ar': 'ذكاء وألغاز', 'en': 'Puzzle', 'icon': Icons.extension_rounded},
       {'id': 'reflex', 'ar': 'سرعة', 'en': 'Reflex', 'icon': Icons.bolt_rounded},
-      {'id': 'classic', 'ar': 'كلاسيك', 'en': 'Classic', 'icon': Icons.emoji_events_rounded},
     ];
     return SizedBox(
       height: 38,
@@ -1189,9 +947,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Upper showcase strip with SVG Emblem & Category Pill
               Container(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 10),
+                padding: const EdgeInsets.fromLTRB(12, 11, 12, 9),
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
@@ -1206,7 +963,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    GameEmblemBadge(gameKey: key, accentColor: color, size: 52),
+                    GameEmblemBadge(gameKey: key, accentColor: color, size: 50),
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3.5),
                       decoration: BoxDecoration(
@@ -1223,7 +980,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
               ),
               Expanded(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(12, 2, 12, 11),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1237,14 +994,14 @@ class _RewardsScreenState extends State<RewardsScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: isDark ? Colors.white : AppColors.royalBlue,
-                              fontSize: 14.5,
+                              fontSize: 14,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
                           const SizedBox(height: 5),
                           Container(
                             width: double.infinity,
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4.5),
                             decoration: BoxDecoration(
                               color: color.withValues(alpha: isDark ? 0.12 : 0.08),
                               borderRadius: BorderRadius.circular(10),
@@ -1256,9 +1013,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: isDark ? Colors.white70 : AppColors.royalBlue.withValues(alpha: 0.85),
-                                fontSize: 10.8,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w700,
-                                height: 1.25,
+                                height: 1.2,
                               ),
                             ),
                           ),
@@ -1266,12 +1023,12 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       ),
                       Container(
                         width: double.infinity,
-                        padding: const EdgeInsets.symmetric(vertical: 7),
+                        padding: const EdgeInsets.symmetric(vertical: 6.5),
                         decoration: BoxDecoration(
                           gradient: LinearGradient(
                             colors: [color, color.withValues(alpha: 0.82)],
                           ),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(11),
                           boxShadow: [
                             BoxShadow(
                               color: color.withValues(alpha: 0.25),
@@ -1283,11 +1040,11 @@ class _RewardsScreenState extends State<RewardsScreen> {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 17),
+                            const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 16),
                             const SizedBox(width: 4),
                             Text(
                               isAr ? 'ابدأ التحدي' : 'Start Mission',
-                              style: const TextStyle(color: Colors.white, fontSize: 11.8, fontWeight: FontWeight.w900),
+                              style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
                             ),
                           ],
                         ),

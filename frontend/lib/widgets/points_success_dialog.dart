@@ -273,7 +273,7 @@ class _PointsSuccessDialogState extends State<PointsSuccessDialog>
         if (mounted) {
           setState(() => _isLoadingAd = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
+            const SnackBar(content: Text('يمكنك متابعة الألعاب والمهام للحصول على النقاط بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
           );
         }
       }

@@ -548,6 +548,20 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> claimDaily20Bonus(String token) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/rewards/claim-daily-bonus'),
+            headers: await _authHeaders(token: token),
+          )
+          .timeout(const Duration(seconds: 15));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
   static Future<void> trackInterstitialAd(String token) async {
     try {
       await http

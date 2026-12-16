@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Bullseye Archery (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bullseye Archery</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الرياح 🌬️</small><strong id="windEl">0</strong></div>
+      <div class="pill"><small id="l3">الأسهم</small><strong id="arrEl">8</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏹</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب من القوس للتصويب نحو اللوحة المتحركة مع مراعاة اتجاه الرياح!</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Wind 🌬️';
+  document.getElementById('l3').textContent = 'Arrows';
+  document.getElementById('hint').textContent = 'Drag to aim & draw bow against moving target and crosswind!';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let W = 320, H = 400, targetX = 160, targetY = 85, targetDir = 1, wind = 0, arrowsLeft = 8, arrow = null, stuck = [], aim = null, msgPop = '', msgLife = 0, mission = { pts: 60, arr: 8 }, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(240, r.width || 320); H = Math.max(260, r.height || 400);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+function nextWind() {
+  wind = Math.round((Math.random() * 2 - 1) * 55);
+  const arrowTxt = wind > 5 ? `➡ +${wind}` : wind < -5 ? `⬅ ${wind}` : '0';
+  document.getElementById('windEl').textContent = arrowTxt;
+}
+function step(ts) {
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  if (msgLife > 0) msgLife = Math.max(0, msgLife - dt);
+
+  if (!S.isEnded()) {
+    const moveSpd = 68 + Math.min(60, S.getElapsed() * 2);
+    targetX += targetDir * moveSpd * dt;
+    if (targetX < 52) { targetX = 52; targetDir = 1; }
+    if (targetX > W - 52) { targetX = W - 52; targetDir = -1; }
+
+    if (arrow && arrow.flying) {
+      arrow.vx += wind * dt;
+      arrow.x += arrow.vx * dt;
+      arrow.y += arrow.vy * dt;
+      if (arrow.y <= targetY + 6) {
+        arrow.flying = false;
+        const dist = Math.abs(arrow.x - targetX);
+        let pts = 0;
+        if (dist <= 9) { pts = 15; msgPop = S.isAr ? '🎯 إصابة مثالية! +15' : '🎯 BULLSEYE! +15'; }
+        else if (dist <= 20) { pts = 10; msgPop = '+10'; }
+        else if (dist <= 32) { pts = 5; msgPop = '+5'; }
+        else { msgPop = S.isAr ? 'أخطأت الهدف!' : 'Missed!'; }
+        msgLife = 0.75;
+        if (pts > 0) {
+          S.addScore(pts); S.beep(pts === 15 ? 840 : 620, 0.09);
+          stuck.push({ dx: arrow.x - targetX, y: targetY });
+        } else S.beep(190, 0.12);
+
+        arrow = null;
+        if (S.getScore() >= mission.pts) {
+          S.finishWithWait(true, S.getScore());
+        } else if (arrowsLeft <= 0) {
+          S.endRound(false, S.getScore());
+        } else {
+          nextWind();
+        }
+      } else if (arrow.x < -20 || arrow.x > W + 20 || arrow.y < -20) {
+        arrow = null;
+        if (arrowsLeft <= 0) S.endRound(false, S.getScore());
+        else nextWind();
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  // Scenic range sky
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  if (S.isLight) { bg.addColorStop(0, '#bae6fd'); bg.addColorStop(1, '#dcfce7'); }
+  else { bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#064e3b'); }
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+  // Moving concentric target board
+  const RINGS = [[34,'#ffffff'], [25,'#3b82f6'], [17,'#ef4444'], [9,'#facc15']];
+  RINGS.forEach(([rr, col]) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(targetX, targetY, rr, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.18)'; ctx.lineWidth = 1; ctx.stroke();
+  });
+  stuck.forEach(st => {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(targetX + st.dx, st.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
+
+  // Bow at bottom
+  const bx = W / 2, by = H - 54;
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(bx, by + 24, 34, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
+
+  if (aim && !arrow && !S.isEnded()) {
+    const dx = bx - aim.x, dy = by - aim.y, d = Math.min(95, Math.hypot(dx, dy));
+    if (d > 10) {
+      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + nx * 160, by + ny * 160); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  if (arrow) {
+    ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(arrow.x, arrow.y); ctx.lineTo(arrow.x - arrow.vx * 0.04, arrow.y - arrow.vy * 0.04); ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(arrow.x, arrow.y, 4, 0, Math.PI * 2); ctx.fill();
+  }
+  if (msgLife > 0) {
+    ctx.fillStyle = '#fef08a'; ctx.font = 'bold 18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(msgPop, W / 2, H * 0.52);
+  }
+  requestAnimationFrame(step);
+}
+function pt(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+function down(e) { if (!S.isEnded() && !arrow && arrowsLeft > 0) aim = pt(e); }
+function move(e) { if (aim) aim = pt(e); }
+function up() {
+  if (!aim || arrow || arrowsLeft <= 0 || S.isEnded()) { aim = null; return; }
+  const bx = W / 2, by = H - 54, dx = bx - aim.x, dy = by - aim.y, len = Math.hypot(dx, dy);
+  aim = null;
+  if (len < 12 || dy > -8) return;
+  const spd = 520 + Math.min(95, len) * 2.4;
+  arrow = { x: bx, y: by, vx: (dx / len) * spd, vy: (dy / len) * spd, flying: true };
+  arrowsLeft--;
+  document.getElementById('arrEl').textContent = arrowsLeft;
+  S.beep(480, 0.05);
+}
+canvas.addEventListener('touchstart', e => { e.preventDefault(); down(e); }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); move(e); }, { passive: false });
+canvas.addEventListener('touchend', up);
+canvas.addEventListener('mousedown', down);
+window.addEventListener('mousemove', move);
+window.addEventListener('mouseup', up);
+
+S.watchCanvas(canvas, resize);
+S.setGoal({
+  target: 60,
+  autoWin: false,
+  customProgress: (sc) => ({
+    cur: Math.min(mission.pts, sc),
+    max: mission.pts,
+    ar: `اجمع ${mission.pts} نقطة (${arrowsLeft} أسهم)`,
+    en: `Reach ${mission.pts} pts (${arrowsLeft} arrows)`,
+    readyToWin: sc >= mission.pts,
+  }),
+});
+S.start(() => {
+  mission = S.pickMission([{ pts: 45, arr: 7 }, { pts: 60, arr: 8 }, { pts: 75, arr: 9 }]);
+  arrowsLeft = mission.arr; arrow = null; stuck = []; aim = null; msgLife = 0;
+  resize(); targetX = W / 2; nextWind();
+  document.getElementById('arrEl').textContent = arrowsLeft;
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

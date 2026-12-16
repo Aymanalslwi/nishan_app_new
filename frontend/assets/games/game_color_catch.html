@@ -4,10 +4,7 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Color Catch</title>
 <style>
   .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; direction: ltr; }
-  .cbtn {
-    height: 48px; border: 3px solid transparent; border-radius: 15px; cursor: pointer;
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.1s ease, border-color 0.12s ease;
-  }
+  .cbtn { height: 48px; border: 3px solid transparent; border-radius: 15px; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.1s ease; }
   .cbtn.active { border-color: #ffffff; transform: translateY(-2px) scale(1.04); box-shadow: 0 0 18px rgba(255,255,255,0.4); }
 </style>
 </head>
@@ -15,9 +12,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🎨</span></div>
   </div>
@@ -34,18 +31,17 @@
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Progress';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Lives';
 }
-const TARGET_PTS = 100;
 const PAL = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 360, sel = 0, orbs = [], rings = [], lives = 3, spawnT = 0, lastTs = 0;
+let W = 320, H = 360, sel = 0, orbs = [], rings = [], lives = 2, caught = 0, spawnT = 0, lastTs = 0;
+let mission = { orbs: 16 };
 
 function buildColorPad() {
-  const row = document.getElementById('colorBtns');
-  row.innerHTML = '';
+  const row = document.getElementById('colorBtns'); row.innerHTML = '';
   PAL.forEach((col, idx) => {
     const b = document.createElement('button');
     b.className = 'cbtn' + (sel === idx ? ' active' : '');
@@ -66,60 +62,53 @@ function step(ts) {
   lastTs = ts;
   if (!S.isEnded()) {
     spawnT += dt;
-    if (spawnT > 1.1) {
+    if (spawnT > Math.max(0.68, 0.98 - S.getElapsed() * 0.012)) {
       spawnT = 0;
-      orbs.push({ y: -16, c: Math.floor(Math.random() * 4), sp: 145 + Math.min(130, S.getElapsed() * 3) });
+      orbs.push({ y: -16, c: Math.floor(Math.random() * 4), sp: 185 + Math.min(165, S.getElapsed() * 5) });
     }
     const baseY = H - 40;
     for (let i = orbs.length - 1; i >= 0; i--) {
-      const o = orbs[i];
-      o.y += o.sp * dt;
+      const o = orbs[i]; o.y += o.sp * dt;
       if (o.y + 16 >= baseY) {
         if (o.c === sel) {
-          S.addScore(10); S.beep(620, 0.06);
+          caught++; S.addScore(10); S.beep(620, 0.06);
           rings.push({ x: W / 2, y: baseY, r: 22, col: PAL[o.c], life: 0.35 });
         } else {
-          lives--; S.beep(190, 0.12);
+          lives--; S.beep(190, 0.14);
           document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
-          if (lives <= 0) S.endRound(S.goalReady());
+          if (lives <= 0) S.endRound(false, S.getScore());
         }
         orbs.splice(i, 1);
       }
     }
-    for (let i = rings.length - 1; i >= 0; i--) {
-      rings[i].r += 110 * dt; rings[i].life -= dt;
-      if (rings[i].life <= 0) rings.splice(i, 1);
-    }
+    for (let i = rings.length - 1; i >= 0; i--) { rings[i].r += 110 * dt; rings[i].life -= dt; if (rings[i].life <= 0) rings.splice(i, 1); }
   }
   ctx.clearRect(0, 0, W, H);
-  // Subtle center laser guide
   ctx.strokeStyle = 'rgba(148,163,184,0.16)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
-  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H - 44); ctx.stroke();
-  ctx.setLineDash([]);
-
-  for (const r of rings) {
-    ctx.globalAlpha = Math.max(0, r.life * 2.4);
-    ctx.strokeStyle = r.col; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke();
-  }
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H - 44); ctx.stroke(); ctx.setLineDash([]);
+  for (const r of rings) { ctx.globalAlpha = Math.max(0, r.life * 2.4); ctx.strokeStyle = r.col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2); ctx.stroke(); }
   ctx.globalAlpha = 1;
   for (const o of orbs) {
-    ctx.fillStyle = PAL[o.c];
-    ctx.beginPath(); ctx.arc(W / 2, o.y, 19, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.4)';
-    ctx.beginPath(); ctx.arc(W / 2 - 5, o.y - 5, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PAL[o.c]; ctx.beginPath(); ctx.arc(W / 2, o.y, 19, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.beginPath(); ctx.arc(W / 2 - 5, o.y - 5, 5, 0, Math.PI * 2); ctx.fill();
   }
-  ctx.fillStyle = PAL[sel];
-  ctx.beginPath(); ctx.roundRect(W / 2 - 56, H - 40, 112, 22, 11); ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.28)';
-  ctx.beginPath(); ctx.roundRect(W / 2 - 46, H - 36, 92, 5, 3); ctx.fill();
+  ctx.fillStyle = PAL[sel]; ctx.beginPath(); ctx.roundRect(W / 2 - 56, H - 40, 112, 22, 11); ctx.fill();
   requestAnimationFrame(step);
 }
 S.watchCanvas(canvas, resize);
-S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `التقط 10 كرات (${TARGET_PTS} نقطة)`, en: `Catch 10 orbs (${TARGET_PTS} pts)` });
+S.setGoal({
+  target: 160,
+  autoWin: true,
+  customProgress: () => ({
+    cur: Math.min(mission.orbs, caught), max: mission.orbs,
+    ar: `التقط ${mission.orbs} كرة مطابقة`, en: `Catch ${mission.orbs} matching orbs`,
+    readyToWin: caught >= mission.orbs,
+  }),
+});
 S.start(() => {
-  resize(); sel = 0; orbs = []; rings = []; lives = 3; spawnT = 0.6;
-  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+  mission = S.pickMission([{ orbs: 12 }, { orbs: 16 }, { orbs: 20 }]);
+  resize(); sel = 0; orbs = []; rings = []; lives = 2; caught = 0; spawnT = 0.6;
+  document.getElementById('livesEl').textContent = '❤️❤️';
   buildColorPad();
 });
 requestAnimationFrame(step);

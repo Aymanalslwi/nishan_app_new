@@ -7,23 +7,19 @@
   .pads { width: 100%; max-width: 296px; aspect-ratio: 1/1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; direction: ltr; }
   .pad {
     border-radius: 26px; opacity: 0.42; cursor: pointer; border: 2px solid rgba(255,255,255,0.18);
-    transition: opacity 0.14s, transform 0.1s, box-shadow 0.14s;
-    box-shadow: inset 0 6px 12px rgba(255,255,255,0.25);
+    transition: opacity 0.14s, transform 0.1s; box-shadow: inset 0 6px 12px rgba(255,255,255,0.25);
   }
-  .pad.lit { opacity: 1; transform: scale(1.05); box-shadow: 0 0 28px currentColor, inset 0 6px 12px rgba(255,255,255,0.45); border-color: #fff; }
-  .status {
-    text-align: center; font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 12px;
-    background: var(--surface2); border: 1px solid var(--border);
-  }
+  .pad.lit { opacity: 1; transform: scale(1.05); box-shadow: 0 0 28px currentColor; border-color: #fff; }
+  .status { text-align: center; font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">التسلسل</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">المستوى</small><strong id="lvlEl">1</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="lvlEl">1/5</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>💡</span></div>
   </div>
@@ -42,33 +38,31 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">أكمل 4 تسلسلات صحيحة (60 نقطة) للفوز بالمرحلة</div>
+    <div class="hint" id="hint">أي خطأ ينهي المحاولة! احفظ وأعد جميع التسلسلات حتى الهدف</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Progress';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Level';
-  document.getElementById('hint').textContent = 'Repeat 4 light sequences (60 pts) to win';
+  document.getElementById('l3').textContent = 'Target';
+  document.getElementById('hint').textContent = 'One mistake ends the round! Repeat all target sequences';
 }
-const TARGET_ROUNDS = 4, TARGET_PTS = 60;
 const FREQS = [330, 440, 554, 659];
-let seq = [], idx = 0, playing = false, runId = 0;
+let seq = [], idx = 0, cleared = 0, playing = false, runId = 0, mission = { rds: 5 };
 
 function flash(p) {
   const btns = document.querySelectorAll('.pad');
   if (!btns[p]) return;
-  btns[p].classList.add('lit');
-  S.beep(FREQS[p], 0.14);
-  setTimeout(() => { if (btns[p]) btns[p].classList.remove('lit'); }, 260);
+  btns[p].classList.add('lit'); S.beep(FREQS[p], 0.14);
+  setTimeout(() => { if (btns[p]) btns[p].classList.remove('lit'); }, 230);
 }
 function nextStep() {
   const curRun = runId;
   seq.push(Math.floor(Math.random() * 4));
   idx = 0; playing = true;
-  document.getElementById('lvlEl').textContent = seq.length;
+  document.getElementById('lvlEl').textContent = `${cleared}/${mission.rds}`;
   document.getElementById('st').textContent = S.isAr ? '👀 راقب التسلسل...' : '👀 Watch pattern...';
   seq.forEach((p, k) => {
     setTimeout(() => {
@@ -79,9 +73,9 @@ function nextStep() {
           if (runId !== curRun || S.isEnded()) return;
           playing = false;
           document.getElementById('st').textContent = S.isAr ? '👆 دورك الآن!' : '👆 Your turn!';
-        }, 320);
+        }, 280);
       }
-    }, 440 * (k + 1));
+    }, 390 * (k + 1));
   });
 }
 window.tapPad = function (p) {
@@ -90,27 +84,27 @@ window.tapPad = function (p) {
   if (p === seq[idx]) {
     idx++;
     if (idx === seq.length) {
-      S.addScore(15);
-      playing = true;
-      if (S.getScore() >= TARGET_PTS) { S.finishWithWait(true); return; }
-      setTimeout(nextStep, 520);
+      cleared++; S.addScore(15); playing = true;
+      document.getElementById('lvlEl').textContent = `${cleared}/${mission.rds}`;
+      if (cleared >= mission.rds) { S.finishWithWait(true); return; }
+      setTimeout(nextStep, 480);
     }
   } else {
-    S.endRound(S.goalReady());
+    S.endRound(false, S.getScore());
   }
 };
 S.setGoal({
-  target: TARGET_PTS,
+  target: 75,
   autoWin: true,
-  customProgress: (sc) => ({
-    cur: Math.min(TARGET_ROUNDS, Math.floor(sc / 15)),
-    max: TARGET_ROUNDS,
-    ar: `أكمل ${TARGET_ROUNDS} جولات`,
-    en: `Clear ${TARGET_ROUNDS} sequences`,
+  customProgress: () => ({
+    cur: Math.min(mission.rds, cleared), max: mission.rds,
+    ar: `أكمل ${mission.rds} تسلسلات`, en: `Complete ${mission.rds} sequences`,
+    readyToWin: cleared >= mission.rds,
   }),
 });
 S.start(() => {
-  runId++; seq = []; idx = 0; playing = true; nextStep();
+  mission = S.pickMission([{ rds: 4 }, { rds: 5 }, { rds: 6 }]);
+  runId++; seq = []; idx = 0; cleared = 0; playing = true; nextStep();
 });
 </script>
 </body>

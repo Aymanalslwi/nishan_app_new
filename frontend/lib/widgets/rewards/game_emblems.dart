@@ -48,6 +48,50 @@ class GameEmblemBadge extends StatelessWidget {
 
   static String _svgForGame(String key) {
     switch (key) {
+      case 'chess_blitz':
+        return '''
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="8" width="24" height="24" rx="4" fill="#E7D8B9"/>
+  <rect x="32" y="8" width="24" height="24" rx="4" fill="#10B981"/>
+  <rect x="8" y="32" width="24" height="24" rx="4" fill="#10B981"/>
+  <rect x="32" y="32" width="24" height="24" rx="4" fill="#E7D8B9"/>
+  <path d="M26 48 H38 L35 28 H38 L36 18 L32 22 L28 18 L26 28 H29 Z" fill="#FFFFFF" stroke="#0F172A" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="22" y="48" width="20" height="5" rx="2.5" fill="#FBBF24" stroke="#0F172A" stroke-width="1.5"/>
+</svg>''';
+      case 'billiards_pro':
+        return '''
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect x="6" y="10" width="52" height="44" rx="10" fill="#065F46" stroke="#78350F" stroke-width="5"/>
+  <circle cx="12" cy="16" r="4" fill="#0F172A"/>
+  <circle cx="52" cy="16" r="4" fill="#0F172A"/>
+  <circle cx="12" cy="48" r="4" fill="#0F172A"/>
+  <circle cx="52" cy="48" r="4" fill="#0F172A"/>
+  <circle cx="32" cy="32" r="12" fill="#111827"/>
+  <circle cx="32" cy="32" r="6" fill="#FFFFFF"/>
+  <text x="32" y="35.5" text-anchor="middle" fill="#111827" font-family="sans-serif" font-weight="900" font-size="9">8</text>
+</svg>''';
+      case 'carrom_king':
+        return '''
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="8" width="48" height="48" rx="9" fill="#FEF3C7" stroke="#78350F" stroke-width="5"/>
+  <circle cx="14" cy="14" r="4" fill="#0F172A"/>
+  <circle cx="50" cy="14" r="4" fill="#0F172A"/>
+  <circle cx="14" cy="50" r="4" fill="#0F172A"/>
+  <circle cx="50" cy="50" r="4" fill="#0F172A"/>
+  <circle cx="32" cy="32" r="14" fill="none" stroke="#E11D48" stroke-width="2"/>
+  <circle cx="32" cy="32" r="6.5" fill="#E11D48"/>
+  <circle cx="24" cy="46" r="5" fill="#FDE047" stroke="#D97706" stroke-width="2"/>
+</svg>''';
+      case 'archery_pro':
+        return '''
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="24" fill="#FFFFFF"/>
+  <circle cx="32" cy="32" r="18" fill="#3B82F6"/>
+  <circle cx="32" cy="32" r="12" fill="#EF4444"/>
+  <circle cx="32" cy="32" r="6" fill="#FACC15"/>
+  <line x1="34" y1="30" x2="54" y2="10" stroke="#0F172A" stroke-width="3" stroke-linecap="round"/>
+  <polygon points="52,6 58,12 52,14" fill="#F59E0B"/>
+</svg>''';
       case '2048_rush':
         return '''
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">

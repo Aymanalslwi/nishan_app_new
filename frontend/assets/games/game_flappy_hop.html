@@ -6,7 +6,7 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">البوابات</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">الأعمدة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
       <div class="pill"><small id="l3">الهدف</small><strong id="gatesEl">0/8</strong></div>
     </div>
@@ -19,7 +19,7 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">المس الشاشة للقفز • اعبر 8 بوابات للفوز بالمرحلة</div>
+    <div class="hint" id="hint">تحكم دقيق • اعبر الأعمدة الضيقة المطلوبة بالكامل للفوز بالتحدي!</div>
   </div>
 </div>
 <script>
@@ -28,11 +28,11 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Gates';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Target';
-  document.getElementById('hint').textContent = 'Tap anywhere to flap • Pass 8 gates to win';
+  document.getElementById('hint').textContent = 'Pass every tight gate in the stage target to win!';
 }
-const TARGET_GATES = 8;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 let W = 320, H = 400, bird, pipes = [], clouds = [], spawnT = 0, gates = 0, started = false, wingAng = 0, lastTs = 0;
+let mission = { gates: 8 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -43,7 +43,7 @@ function resize() {
 }
 function flap() {
   if (S.isEnded()) return;
-  started = true; bird.vy = -288; wingAng = -0.6; S.beep(480, 0.04);
+  started = true; bird.vy = -295; wingAng = -0.6; S.beep(480, 0.04);
 }
 function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
@@ -52,39 +52,35 @@ function step(ts) {
   clouds.forEach(cl => { cl.x -= cl.sp * dt; if (cl.x < -70) cl.x = W + 50; });
 
   if (!S.isEnded() && started) {
-    bird.vy += 810 * dt; bird.y += bird.vy * dt; spawnT += dt;
+    bird.vy += 860 * dt; bird.y += bird.vy * dt; spawnT += dt;
     if (spawnT > 1.48) {
       spawnT = 0;
-      const gap = 132, top = 48 + Math.random() * Math.max(40, H - gap - 108);
+      const gap = 114, top = 46 + Math.random() * Math.max(40, H - gap - 102);
       pipes.push({ x: W + 20, top, gap, passed: false, w: 54 });
     }
     for (let i = pipes.length - 1; i >= 0; i--) {
-      const p = pipes[i]; p.x -= 146 * dt;
+      const p = pipes[i]; p.x -= 160 * dt;
       if (!p.passed && p.x + p.w < bird.x) {
         p.passed = true; gates++;
         S.addScore(1); S.beep(660, 0.06);
-        document.getElementById('gatesEl').textContent = `${gates}/${TARGET_GATES}`;
+        document.getElementById('gatesEl').textContent = `${gates}/${mission.gates}`;
       }
       const hitX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + p.w;
       const hitY = bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap;
-      if (hitX && hitY) { S.endRound(S.goalReady()); break; }
+      if (hitX && hitY) { S.endRound(false, gates); break; }
       if (p.x + p.w < -10) pipes.splice(i, 1);
     }
-    if (bird.y - bird.r < 0 || bird.y + bird.r > H) S.endRound(S.goalReady());
+    if (bird.y - bird.r < 0 || bird.y + bird.r > H) S.endRound(false, gates);
   }
 
   ctx.clearRect(0, 0, W, H);
-  // Sky gradient + clouds
   const sg = ctx.createLinearGradient(0, 0, 0, H);
   if (S.isLight) { sg.addColorStop(0, '#bae6fd'); sg.addColorStop(1, '#e0f2fe'); }
   else { sg.addColorStop(0, '#082f49'); sg.addColorStop(1, '#0f172a'); }
   ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = S.isLight ? 'rgba(255,255,255,0.65)' : 'rgba(148,163,184,0.12)';
-  clouds.forEach(cl => {
-    ctx.beginPath(); ctx.arc(cl.x, cl.y, 18, 0, Math.PI * 2); ctx.arc(cl.x + 16, cl.y - 6, 22, 0, Math.PI * 2); ctx.arc(cl.x + 34, cl.y, 16, 0, Math.PI * 2); ctx.fill();
-  });
+  clouds.forEach(cl => { ctx.beginPath(); ctx.arc(cl.x, cl.y, 18, 0, Math.PI * 2); ctx.arc(cl.x + 16, cl.y - 6, 22, 0, Math.PI * 2); ctx.arc(cl.x + 34, cl.y, 16, 0, Math.PI * 2); ctx.fill(); });
 
-  // 3D Flared Pipes
   for (const p of pipes) {
     const pg = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
     pg.addColorStop(0, '#0284c7'); pg.addColorStop(0.35, '#38bdf8'); pg.addColorStop(1, '#0369a1');
@@ -96,7 +92,6 @@ function step(ts) {
     ctx.beginPath(); ctx.roundRect(p.x - 4, by, p.w + 8, 16, 5); ctx.fill();
   }
 
-  // Stylized Bird
   ctx.save(); ctx.translate(bird.x, bird.y);
   ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(-3, 2, 7, 5, Math.sin(wingAng) * 0.4, 0, Math.PI * 2); ctx.fill();
@@ -108,7 +103,7 @@ function step(ts) {
   if (!started && !S.isEnded()) {
     ctx.fillStyle = S.isLight ? '#0f172a' : '#f8fafc';
     ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(S.isAr ? '👆 المس الشاشة للانطلاق' : '👆 Tap to start flying!', W / 2, H / 2 - 48);
+    ctx.fillText(S.isAr ? `👆 اعبر ${mission.gates} أعمدة للفوز!` : `👆 Pass ${mission.gates} gates to win!`, W / 2, H / 2 - 48);
   }
   requestAnimationFrame(step);
 }
@@ -116,16 +111,23 @@ canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { pa
 canvas.addEventListener('mousedown', flap);
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: TARGET_GATES,
+  target: 8,
   autoWin: true,
-  customProgress: () => ({ cur: Math.min(TARGET_GATES, gates), max: TARGET_GATES, ar: `اعبر ${TARGET_GATES} أعمدة`, en: `Clear ${TARGET_GATES} gates` }),
+  customProgress: () => ({
+    cur: Math.min(mission.gates, gates),
+    max: mission.gates,
+    ar: `اعبر ${mission.gates} أعمدة`,
+    en: `Pass ${mission.gates} gates`,
+    readyToWin: gates >= mission.gates,
+  }),
 });
 S.start(() => {
+  mission = S.pickMission([{ gates: 4 }, { gates: 8 }, { gates: 12 }]);
   resize();
   bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: 14 };
-  pipes = []; spawnT = 0.85; gates = 0; started = false;
+  pipes = []; spawnT = 0.95; gates = 0; started = false;
   clouds = [{ x: 40, y: 65, sp: 18 }, { x: 180, y: 110, sp: 14 }, { x: 290, y: 55, sp: 20 }];
-  document.getElementById('gatesEl').textContent = `0/${TARGET_GATES}`;
+  document.getElementById('gatesEl').textContent = `0/${mission.gates}`;
 });
 requestAnimationFrame(step);
 </script>

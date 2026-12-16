@@ -268,53 +268,31 @@ class _WebGameScreenState extends State<WebGameScreen> {
                       style: TextStyle(color: mutedCol, fontSize: 13, fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
-                    if (canClaimBox) ...[
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF59E0B).withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.3)),
-                        ),
-                        child: Text(
-                          isAr
-                              ? '🎁 صندوق نيشان يمنحك +1 إلى +5 نقاط محفظة حقيقية (تُستخدم لشحن ألعابك مجاناً)'
-                              : '🎁 Grants +1 to +5 real Nishan Wallet points for free game topups',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Color(0xFFF59E0B),
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.bold,
-                            height: 1.35,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 8),
+                    if (canClaimBox)
                       Text(
                         isAr
-                            ? 'شاهد إعلاناً قصيراً لفتح الصندوق وكشف جائزتك المضمونة فوراً.'
-                            : 'Watch a short rewarded video to open your guaranteed point box.',
+                            ? 'أتممت تحدي المرحلة بنجاح! شاهد إعلاناً قصيراً لفتح صندوق المكافأة وإضافة النقاط لرصيدك.'
+                            : 'Stage completed! Watch a short rewarded video to open your Reward Box.',
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: mutedCol, fontSize: 12.5, height: 1.4),
-                      ),
-                    ]
+                        style: TextStyle(color: mutedCol, fontSize: 12.8, height: 1.45),
+                      )
                     else
                       Text(
                         auth.isGuest
                             ? (isAr
                                 ? 'سجّل الدخول بحسابك لجمع النقاط من الصناديق.'
-                                : 'Sign in to earn points from mystery boxes.')
+                                : 'Sign in to earn points from reward boxes.')
                             : (!_adsSupported
                                 ? (isAr
-                                    ? 'أنت تلعب في وضع الترفيه المجاني؛ يمكنك كسب نقاط ولاء من طلبات الشحن في المتجر.'
-                                    : 'Playing in Fun Mode. Earn loyalty points on store topups.')
+                                    ? 'أنت تلعب في وضع الترفيه المجاني.'
+                                    : 'Playing in Fun Mode.')
                                 : (_remainingClaims <= 0
                                     ? (isAr
-                                        ? 'وصلت للحد اليومي لصناديق المكافآت. استمتع باللعب للترفيه وعد غداً!'
-                                        : 'Daily reward box cap reached. Enjoy free play or return tomorrow!')
+                                        ? 'وصلت للحد اليومي للصناديق (20 صندوقاً). استمتع باللعب للترفيه وعد غداً!'
+                                        : 'Daily limit (20 boxes) reached. Enjoy free play or return tomorrow!')
                                     : (isAr
-                                        ? 'حقّق هدف المرحلة والمدة المطلوبة لفتح صندوق النقاط.'
-                                        : 'Reach the stage score & duration target to unlock the box.'))),
+                                        ? 'يُفتح الصندوق عند إتمام هدف اللعبة بالكامل — حاول جولة جديدة!'
+                                        : 'Complete the full game objective to unlock the Reward Box — try again!'))),
                         textAlign: TextAlign.center,
                         style: TextStyle(color: mutedCol, fontSize: 12.5, height: 1.4),
                       ),

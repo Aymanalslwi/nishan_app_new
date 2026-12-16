@@ -6,9 +6,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">الطوب المحطم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
   </div>
@@ -19,22 +19,21 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">حرّك المضرب يساراً ويميناً • حطّم 15 طوبة للفوز بالمرحلة</div>
+    <div class="hint" id="hint">بعض الطوب العلوي مدرّع ويحتاج ضربتين! أكمل تحطيم العدد المطلوب بقلبين فقط</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Broken';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Lives';
-  document.getElementById('hint').textContent = 'Slide paddle left & right • Break 15 bricks to win';
+  document.getElementById('hint').textContent = 'Top steel bricks need 2 hits! Smash target count with 2 lives';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, lives = 3, bricks = [], sparks = [], trail = [], lastTs = 0;
-let paddle = { x: 115, w: 92, h: 14 }, ball = { x: 160, y: 260, vx: 195, vy: -255, r: 8 };
-const TARGET_BRICKS = 15, TARGET_PTS = 150;
-const PALETTE = [['#ef4444','#b91c1c'], ['#f59e0b','#d97706'], ['#10b981','#059669'], ['#3b82f6','#1d4ed8'], ['#a855f7','#7e22ce']];
+let W = 320, H = 400, lives = 2, broken = 0, bricks = [], sparks = [], trail = [], lastTs = 0;
+let paddle = { x: 115, w: 80, h: 14 }, ball = { x: 160, y: 260, vx: 215, vy: -285, r: 8 }, mission = { brk: 20 };
+const PALETTE = [['#94a3b8','#475569'], ['#f59e0b','#d97706'], ['#ef4444','#b91c1c'], ['#10b981','#059669'], ['#3b82f6','#1d4ed8']];
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -42,26 +41,27 @@ function resize() {
   W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  paddle.w = Math.max(82, W * 0.27);
+  paddle.w = Math.max(70, W * 0.24);
   paddle.x = Math.min(Math.max(0, paddle.x), W - paddle.w);
 }
 function buildBricks() {
   bricks = [];
-  const cols = 6, rows = 5, pad = 6, topOff = 24;
+  const cols = 6, rows = 5, pad = 6, topOff = 22;
   const bw = (W - pad * (cols + 1)) / cols, bh = 21;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    bricks.push({ x: pad + c * (bw + pad), y: topOff + r * (bh + pad), w: bw, h: bh, alive: true, c: PALETTE[r % PALETTE.length] });
+    const hp = r < 2 ? 2 : 1;
+    bricks.push({ x: pad + c * (bw + pad), y: topOff + r * (bh + pad), w: bw, h: bh, alive: true, hp, maxHp: hp, c: PALETTE[r] });
   }
 }
 function resetBall() {
   ball.x = W / 2; ball.y = H - 56;
-  ball.vx = (Math.random() < 0.5 ? 1 : -1) * (185 + Math.random() * 45);
-  ball.vy = -265; trail = [];
+  ball.vx = (Math.random() < 0.5 ? 1 : -1) * (205 + Math.random() * 55);
+  ball.vy = -285; trail = [];
 }
 function addBurst(x, y, col) {
   for (let i = 0; i < 8; i++) {
     const a = (Math.PI * 2 * i) / 8 + Math.random() * 0.4;
-    sparks.push({ x, y, vx: Math.cos(a) * 110, vy: Math.sin(a) * 110, col, life: 0.35 });
+    sparks.push({ x, y, vx: Math.cos(a) * 115, vy: Math.sin(a) * 115, col, life: 0.35 });
   }
 }
 function step(ts) {
@@ -71,7 +71,6 @@ function step(ts) {
     ball.x += ball.vx * dt; ball.y += ball.vy * dt;
     trail.push({ x: ball.x, y: ball.y });
     if (trail.length > 7) trail.shift();
-
     if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(310, 0.03); }
     if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(310, 0.03); }
     if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); S.beep(340, 0.03); }
@@ -79,33 +78,35 @@ function step(ts) {
     const py = H - 30;
     if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + paddle.h && ball.x >= paddle.x - 5 && ball.x <= paddle.x + paddle.w + 5) {
       const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
-      const speed = Math.min(430, Math.hypot(ball.vx, ball.vy) * 1.015);
-      const angle = hit * (Math.PI / 3);
-      ball.vx = speed * Math.sin(angle);
-      ball.vy = -Math.abs(speed * Math.cos(angle));
-      ball.y = py - ball.r;
-      S.beep(480, 0.05);
+      const speed = Math.min(460, Math.hypot(ball.vx, ball.vy) * 1.02);
+      const angle = hit * (Math.PI / 2.9);
+      ball.vx = speed * Math.sin(angle); ball.vy = -Math.abs(speed * Math.cos(angle));
+      ball.y = py - ball.r; S.beep(480, 0.05);
     }
 
     for (const b of bricks) {
       if (!b.alive) continue;
       if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-        b.alive = false; ball.vy = -ball.vy;
-        S.addScore(10); S.beep(620, 0.05);
-        addBurst(b.x + b.w / 2, b.y + b.h / 2, b.c[0]);
+        ball.vy = -ball.vy; b.hp--;
+        if (b.hp <= 0) {
+          b.alive = false; broken++; S.addScore(10); S.beep(640, 0.05);
+          addBurst(b.x + b.w / 2, b.y + b.h / 2, b.c[0]);
+          if (broken >= mission.brk) S.finishWithWait(true, Math.max(S.minScore, broken * 10));
+        } else {
+          S.beep(420, 0.04); addBurst(ball.x, ball.y, '#e2e8f0');
+        }
         break;
       }
     }
-    if (bricks.every(b => !b.alive)) { S.finishWithWait(true); }
     if (ball.y - ball.r > H) {
-      lives--; S.beep(190, 0.12);
+      lives--; S.beep(190, 0.14);
       document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
-      if (lives <= 0) S.endRound(S.goalReady());
+      if (lives <= 0) S.endRound(false, broken * 10);
       else resetBall();
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
-      const s = sparks[i]; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
-      if (s.life <= 0) sparks.splice(i, 1);
+      sparks[i].x += sparks[i].vx * dt; sparks[i].y += sparks[i].vy * dt; sparks[i].life -= dt;
+      if (sparks[i].life <= 0) sparks.splice(i, 1);
     }
   }
   ctx.clearRect(0, 0, W, H);
@@ -114,23 +115,20 @@ function step(ts) {
     const gr = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
     gr.addColorStop(0, b.c[0]); gr.addColorStop(1, b.c[1]);
     ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 6); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(b.x + 4, b.y + 3, b.w - 8, 3);
+    if (b.hp > 1) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke(); }
+    else if (b.maxHp > 1) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(b.x + 8, b.y + 4); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h - 4); ctx.stroke();
+    }
   });
-  sparks.forEach(s => {
-    ctx.globalAlpha = Math.max(0, s.life * 2.5);
-    ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3.2, 0, Math.PI * 2); ctx.fill();
-  });
+  sparks.forEach(s => { ctx.globalAlpha = Math.max(0, s.life * 2.5); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); });
   ctx.globalAlpha = 1;
-  trail.forEach((p, idx) => {
-    ctx.globalAlpha = (idx + 1) / (trail.length * 3);
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * 0.78, 0, Math.PI * 2); ctx.fill();
-  });
+  trail.forEach((p, idx) => { ctx.globalAlpha = (idx + 1) / (trail.length * 3); ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * 0.78, 0, Math.PI * 2); ctx.fill(); });
   ctx.globalAlpha = 1;
   const pg = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
   pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#f8fafc'); pg.addColorStop(1, '#3b82f6');
   ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(paddle.x, H - 30, paddle.w, paddle.h, 7); ctx.fill();
   ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x - 2, ball.y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
   requestAnimationFrame(step);
 }
 function movePaddle(cx) {
@@ -141,28 +139,26 @@ canvas.addEventListener('touchstart', e => movePaddle(e.touches[0].clientX), { p
 canvas.addEventListener('touchmove', e => movePaddle(e.touches[0].clientX), { passive: true });
 canvas.addEventListener('mousemove', e => { if (e.buttons) movePaddle(e.clientX); });
 S.watchCanvas(canvas, () => {
-  const prevAlives = bricks.map(b => b.alive);
+  const prev = bricks.map(b => ({ alive: b.alive, hp: b.hp }));
   resize();
-  if (bricks.length === 30) {
-    buildBricks();
-    bricks.forEach((b, i) => { b.alive = prevAlives[i]; });
-  }
+  if (bricks.length === 30) { buildBricks(); bricks.forEach((b, i) => { b.alive = prev[i].alive; b.hp = prev[i].hp; }); }
 });
 S.setGoal({
-  target: TARGET_PTS,
-  autoWin: true,
-  customProgress: (sc) => ({
-    cur: Math.min(TARGET_BRICKS, Math.floor(sc / 10)),
-    max: TARGET_BRICKS,
-    ar: `حطّم ${TARGET_BRICKS} طوبة`,
-    en: `Break ${TARGET_BRICKS} bricks`,
+  target: 200,
+  autoWin: false,
+  customProgress: () => ({
+    cur: Math.min(mission.brk, broken),
+    max: mission.brk,
+    ar: `حطّم ${mission.brk} طوبة`,
+    en: `Break ${mission.brk} bricks`,
+    readyToWin: broken >= mission.brk,
   }),
 });
 S.start(() => {
-  resize(); lives = 3; sparks = [];
-  document.getElementById('livesEl').textContent = '❤️❤️❤️';
-  paddle.x = (W - paddle.w) / 2;
-  buildBricks(); resetBall();
+  mission = S.pickMission([{ brk: 16 }, { brk: 20 }, { brk: 24 }]);
+  resize(); lives = 2; broken = 0; sparks = [];
+  document.getElementById('livesEl').textContent = '❤️❤️';
+  paddle.x = (W - paddle.w) / 2; buildBricks(); resetBall();
 });
 requestAnimationFrame(step);
 </script>

@@ -89,7 +89,7 @@ class _StreakDetailsScreenState extends State<StreakDetailsScreen>
         if (mounted) {
           setState(() => _isClaiming = false);
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('يمكنك تجربة العروض والمهام للحصول على نقاط وتذاكر بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
+            const SnackBar(content: Text('يمكنك متابعة اللعب وإنجاز المهام لربح النقاط بدلاً من الإعلانات التي قد لا تتوفر دائماً.')),
           );
         }
       }

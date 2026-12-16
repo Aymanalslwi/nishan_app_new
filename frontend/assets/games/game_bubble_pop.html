@@ -6,8 +6,7 @@
   .stage { padding: 10px; }
   .bgrid { width: 100%; max-width: 332px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 6px; direction: ltr; }
   .bub {
-    border-radius: 50%; cursor: pointer; position: relative;
-    transition: transform 0.12s ease;
+    border-radius: 50%; cursor: pointer; transition: transform 0.12s ease;
     box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.28), inset 3px 3px 6px rgba(255, 255, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.2);
   }
   .bub:active { transform: scale(0.82); }
@@ -18,9 +17,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">حركات متاحة</small><strong id="pairsEl">0</strong></div>
+      <div class="pill"><small id="l3">نقرات متبقية</small><strong id="tapsEl">16</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🫧</span></div>
   </div>
@@ -31,18 +30,17 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">فجّر مجموعات الفقاعات المتشابهة حتى تصل 100 نقطة</div>
+    <div class="hint" id="hint">اختر المجموعات الكبيرة من الفقاعات المتجاورة قبل نفاد عدد النقرات!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Score';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Clusters';
-  document.getElementById('hint').textContent = 'Pop 2+ matching connected bubbles to reach 100 pts';
+  document.getElementById('l3').textContent = 'Taps Left';
+  document.getElementById('hint').textContent = 'Pick the biggest color clusters before taps run out!';
 }
-const TARGET_PTS = 100;
 const R = 8, C = 7;
 const COLS = [
   'radial-gradient(circle at 30% 30%, #fca5a5, #ef4444)',
@@ -51,11 +49,10 @@ const COLS = [
   'radial-gradient(circle at 30% 30%, #fde047, #d97706)',
   'radial-gradient(circle at 30% 30%, #d8b4fe, #7c3aed)',
 ];
-let g = [];
+let g = [], tapsLeft = 16, mission = { pts: 160, taps: 16 };
 
 function groupAt(r, c) {
-  const color = g[r][c];
-  if (color === null) return [];
+  const color = g[r][c]; if (color === null) return [];
   const vis = new Set(), stack = [[r, c]], out = [];
   while (stack.length) {
     const [cr, cc] = stack.pop(), k = cr * 10 + cc;
@@ -66,9 +63,7 @@ function groupAt(r, c) {
   return out;
 }
 function countClusters() {
-  let n = 0;
-  for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (groupAt(r, c).length >= 2) n++;
-  return n;
+  let n = 0; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) if (groupAt(r, c).length >= 2) n++; return n;
 }
 function collapse() {
   for (let c = 0; c < C; c++) {
@@ -78,33 +73,40 @@ function collapse() {
   }
 }
 function render() {
-  const el = document.getElementById('grid');
-  el.innerHTML = '';
+  const el = document.getElementById('grid'); el.innerHTML = '';
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     const v = g[r][c], b = document.createElement('div');
-    if (v === null) { b.className = 'bub empty'; }
-    else {
-      b.className = 'bub'; b.style.background = COLS[v]; b.onclick = () => tap(r, c);
-    }
+    if (v === null) b.className = 'bub empty';
+    else { b.className = 'bub'; b.style.background = COLS[v]; b.onclick = () => tap(r, c); }
     el.appendChild(b);
   }
-  document.getElementById('pairsEl').textContent = countClusters();
+  document.getElementById('tapsEl').textContent = tapsLeft;
 }
 function tap(r, c) {
-  if (S.isEnded()) return;
+  if (S.isEnded() || tapsLeft <= 0) return;
   const grp = groupAt(r, c);
   if (grp.length < 2) return;
+  tapsLeft = Math.max(0, tapsLeft - 1);
   grp.forEach(([gr, gc]) => { g[gr][gc] = null; });
   S.addScore(grp.length * grp.length);
   S.beep(380 + grp.length * 35, 0.06);
   collapse();
-  if (countClusters() === 0) {
-    for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) g[i][j] = Math.floor(Math.random() * COLS.length);
-  }
+  if (countClusters() === 0) for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) g[i][j] = Math.floor(Math.random() * COLS.length);
   render();
+  if (tapsLeft <= 0 && S.getScore() < mission.pts) S.endRound(false, S.getScore());
 }
-S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
+S.setGoal({
+  target: 160,
+  autoWin: true,
+  customProgress: (sc) => ({
+    cur: Math.min(mission.pts, sc), max: mission.pts,
+    ar: `اجمع ${mission.pts} نقطة (${tapsLeft} نقرة)`, en: `Score ${mission.pts} pts (${tapsLeft} taps)`,
+    readyToWin: sc >= mission.pts,
+  }),
+});
 S.start(() => {
+  mission = S.pickMission([{ pts: 140, taps: 14 }, { pts: 170, taps: 16 }, { pts: 210, taps: 18 }]);
+  tapsLeft = mission.taps;
   g = Array.from({ length: R }, () => Array.from({ length: C }, () => Math.floor(Math.random() * COLS.length)));
   render();
 });

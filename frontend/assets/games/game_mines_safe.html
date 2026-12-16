@@ -24,7 +24,7 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
       <div class="pill"><small id="l3">الوضع</small><strong id="modeEl">⛏️</strong></div>
     </div>
@@ -38,30 +38,27 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">اكشف 14 مربعاً آمناً للفوز بالمرحلة وتجنب الألغام الـ 5</div>
+    <div class="hint" id="hint">حقل ألغام كثيف (7 ألغام)! استخدم الأرقام والعلم لكشف الخلايا المطلوبة</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Progress';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Mode';
   document.getElementById('flagBtn').textContent = '🚩 Flag';
-  document.getElementById('hint').textContent = 'Reveal 14 safe tiles to win and avoid 5 mines';
+  document.getElementById('hint').textContent = 'Dense 7-mine field! Read numbers & flag mines carefully';
 }
-const SZ = 6, MINES = 5, TARGET_SAFE = 14, TARGET_PTS = 70;
-let grid = [], flagMode = false, firstClick = true;
+const SZ = 6, MINES = 7;
+let grid = [], flagMode = false, firstClick = true, mission = { safe: 18 };
 
 function countSafeOpened() {
   let n = 0;
   for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) if (grid[r] && grid[r][c] && grid[r][c].o && !grid[r][c].m) n++;
   return n;
 }
-window.toggleFlag = function () {
-  flagMode = !flagMode;
-  document.getElementById('modeEl').textContent = flagMode ? '🚩' : '⛏️';
-};
+window.toggleFlag = function () { flagMode = !flagMode; document.getElementById('modeEl').textContent = flagMode ? '🚩' : '⛏️'; };
 function placeMines(safeR, safeC) {
   let placed = 0;
   while (placed < MINES) {
@@ -80,13 +77,10 @@ function placeMines(safeR, safeC) {
 }
 function reveal(r, c) {
   if (r < 0 || c < 0 || r >= SZ || c >= SZ) return;
-  const cell = grid[r][c];
-  if (cell.o || cell.f) return;
+  const cell = grid[r][c]; if (cell.o || cell.f) return;
   cell.o = true;
   if (!cell.m) S.addScore(5);
-  if (cell.n === 0 && !cell.m) {
-    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
-  }
+  if (cell.n === 0 && !cell.m) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
 }
 function clickCell(r, c) {
   if (S.isEnded()) return;
@@ -95,10 +89,10 @@ function clickCell(r, c) {
   if (cell.f || cell.o) return;
   if (firstClick) { firstClick = false; placeMines(r, c); }
   if (cell.m) {
-    cell.o = true; render(); S.endRound(S.goalReady()); return;
+    cell.o = true; render(); S.endRound(false, S.getScore()); return;
   }
   reveal(r, c); S.beep(520, 0.05); render();
-  if (countSafeOpened() >= TARGET_SAFE) S.finishWithWait(true);
+  if (countSafeOpened() >= mission.safe) S.finishWithWait(true);
 }
 function render() {
   const el = document.getElementById('grid'); el.innerHTML = '';
@@ -108,26 +102,23 @@ function render() {
     if (cell.o) {
       if (cell.m) d.textContent = '💣';
       else if (cell.n > 0) { d.textContent = cell.n; d.classList.add('n' + Math.min(4, cell.n)); }
-    } else if (cell.f) {
-      d.textContent = '🚩';
-    }
+    } else if (cell.f) d.textContent = '🚩';
     d.onclick = () => clickCell(r, c);
     el.appendChild(d);
   }
 }
 S.setGoal({
-  target: TARGET_PTS,
+  target: 90,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(TARGET_SAFE, countSafeOpened()),
-    max: TARGET_SAFE,
-    ar: `اكشف ${TARGET_SAFE} مربعاً آمناً`,
-    en: `Reveal ${TARGET_SAFE} safe tiles`,
+    cur: Math.min(mission.safe, countSafeOpened()), max: mission.safe,
+    ar: `اكشف ${mission.safe} مربعاً آمناً`, en: `Reveal ${mission.safe} safe tiles`,
+    readyToWin: countSafeOpened() >= mission.safe,
   }),
 });
 S.start(() => {
-  flagMode = false; firstClick = true;
-  document.getElementById('modeEl').textContent = '⛏️';
+  mission = S.pickMission([{ safe: 16 }, { safe: 20 }, { safe: 24 }]);
+  flagMode = false; firstClick = true; document.getElementById('modeEl').textContent = '⛏️';
   grid = Array.from({ length: SZ }, () => Array.from({ length: SZ }, () => ({ m: false, o: false, f: false, n: 0 })));
   render();
 });

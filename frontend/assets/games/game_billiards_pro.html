@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Pro Billiards 8-Ball (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Pro Billiards</title></head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">الكرات</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الضربات المتبقية</small><strong id="shotsEl">8</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🎱</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اسحب للخلف من الكرة البيضاء للتصويب والقوة ثم أفلت للضرب</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Potted';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Shots Left';
+  document.getElementById('hint').textContent = 'Pull back from the cue ball to aim & power, release to shoot!';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const BALL_COLS = ['#eab308','#2563eb','#dc2626','#7c3aed','#ea580c','#16a34a','#991b1b','#111827','#ca8a04'];
+let W = 320, H = 400, margin = 22, balls = [], pockets = [], aim = null, shotsLeft = 8, potted = 0, shotFired = false, mission = { pots: 5, shots: 9 }, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = Math.max(240, r.width || 320); H = Math.max(280, r.height || 400);
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  buildPockets();
+}
+function buildPockets() {
+  const x1 = margin, x2 = W - margin, y1 = margin, y2 = H - margin, my = (y1 + y2) / 2;
+  pockets = [
+    { x: x1 + 4, y: y1 + 4, r: 16 }, { x: x2 - 4, y: y1 + 4, r: 16 },
+    { x: x1 + 2, y: my, r: 14 },     { x: x2 - 2, y: my, r: 14 },
+    { x: x1 + 4, y: y2 - 4, r: 16 }, { x: x2 - 4, y: y2 - 4, r: 16 },
+  ];
+}
+function rackBalls() {
+  balls = [{ id: 0, x: W / 2, y: H * 0.74, vx: 0, vy: 0, r: 10.5, col: '#f8fafc', alive: true }];
+  const startY = H * 0.28, r = 10.5;
+  let idx = 0;
+  const rows = [1, 2, 3, 3];
+  for (let row = 0; row < rows.length; row++) {
+    const cnt = rows[row];
+    for (let col = 0; col < cnt; col++) {
+      if (idx >= BALL_COLS.length) break;
+      const bx = W / 2 + (col - (cnt - 1) / 2) * (r * 2.15);
+      const by = startY - row * (r * 1.9);
+      balls.push({ id: idx + 1, x: bx, y: by, vx: 0, vy: 0, r, col: BALL_COLS[idx], alive: true });
+      idx++;
+    }
+  }
+}
+function allStopped() {
+  return balls.every(b => !b.alive || (Math.abs(b.vx) < 3 && Math.abs(b.vy) < 3));
+}
+function step(ts) {
+  const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  const SUB = 4, sdt = dt / SUB;
+  const x1 = margin + 10.5, x2 = W - margin - 10.5, y1 = margin + 10.5, y2 = H - margin - 10.5;
+
+  if (!S.isEnded()) {
+    for (let s = 0; s < SUB; s++) {
+      for (const b of balls) {
+        if (!b.alive) continue;
+        b.x += b.vx * sdt; b.y += b.vy * sdt;
+        b.vx *= Math.pow(0.28, sdt); b.vy *= Math.pow(0.28, sdt);
+        if (Math.hypot(b.vx, b.vy) < 4) { b.vx = 0; b.vy = 0; }
+        if (b.x < x1) { b.x = x1; b.vx = Math.abs(b.vx) * 0.85; }
+        if (b.x > x2) { b.x = x2; b.vx = -Math.abs(b.vx) * 0.85; }
+        if (b.y < y1) { b.y = y1; b.vy = Math.abs(b.vy) * 0.85; }
+        if (b.y > y2) { b.y = y2; b.vy = -Math.abs(b.vy) * 0.85; }
+      }
+      for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
+        const a = balls[i], b = balls[j];
+        if (!a.alive || !b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.r + b.r;
+        if (d > 0 && d < minD) {
+          const nx = dx / d, ny = dy / d, overlap = minD - d;
+          a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+          b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+          const dvx = a.vx - b.vx, dvy = a.vy - b.vy, dot = dvx * nx + dvy * ny;
+          if (dot > 0) {
+            a.vx -= dot * nx * 0.94; a.vy -= dot * ny * 0.94;
+            b.vx += dot * nx * 0.94; b.vy += dot * ny * 0.94;
+            if (s === 0 && dot > 35) S.beep(520, 0.03);
+          }
+        }
+      }
+      for (const b of balls) {
+        if (!b.alive) continue;
+        for (const pk of pockets) {
+          if (Math.hypot(b.x - pk.x, b.y - pk.y) < pk.r) {
+            b.vx = 0; b.vy = 0;
+            if (b.id === 0) {
+              b.x = W / 2; b.y = H * 0.74;
+              shotsLeft = Math.max(0, shotsLeft - 1);
+              document.getElementById('shotsEl').textContent = shotsLeft;
+              S.beep(180, 0.14);
+            } else {
+              b.alive = false; potted++; S.addScore(1); S.beep(720, 0.08);
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (shotFired && allStopped()) {
+      shotFired = false;
+      if (potted >= mission.pots) {
+        S.finishWithWait(true, Math.max(S.minScore, potted * 5));
+      } else if (shotsLeft <= 0) {
+        S.endRound(false, potted);
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  // Mahogany rails & green velvet table
+  ctx.fillStyle = '#5c2d16'; ctx.beginPath(); ctx.roundRect(4, 4, W - 8, H - 8, 18); ctx.fill();
+  const felt = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.65);
+  felt.addColorStop(0, '#15803d'); felt.addColorStop(1, '#065f46');
+  ctx.fillStyle = felt; ctx.beginPath(); ctx.roundRect(margin, margin, W - margin * 2, H - margin * 2, 10); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(margin, H * 0.74); ctx.lineTo(W - margin, H * 0.74); ctx.stroke();
+
+  pockets.forEach(pk => {
+    ctx.fillStyle = '#78350f'; ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r + 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r - 1, 0, Math.PI * 2); ctx.fill();
+  });
+
+  balls.forEach(b => {
+    if (!b.alive) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.arc(b.x + 2, b.y + 3, b.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(b.x - 3, b.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+    if (b.id > 0) {
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(b.id, b.x, b.y + 0.5);
+    }
+  });
+
+  if (aim && balls[0] && allStopped() && !S.isEnded()) {
+    const cue = balls[0], dx = cue.x - aim.x, dy = cue.y - aim.y, d = Math.min(120, Math.hypot(dx, dy));
+    if (d > 8) {
+      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(cue.x + nx * 135, cue.y + ny * 135); ctx.stroke();
+      ctx.setLineDash([]);
+      // Animated cue stick
+      const pull = d * 0.4 + 16;
+      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(cue.x - nx * pull, cue.y - ny * pull);
+      ctx.lineTo(cue.x - nx * (pull + 90), cue.y - ny * (pull + 90)); ctx.stroke();
+    }
+  }
+  requestAnimationFrame(step);
+}
+function pt(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+function startAim(e) {
+  if (S.isEnded() || !allStopped()) return;
+  const p = pt(e);
+  if (balls[0] && Math.hypot(p.x - balls[0].x, p.y - balls[0].y) < 75) aim = p;
+}
+function moveAim(e) { if (aim) aim = pt(e); }
+function releaseAim() {
+  if (!aim || !balls[0] || !allStopped() || S.isEnded()) { aim = null; return; }
+  const cue = balls[0], dx = cue.x - aim.x, dy = cue.y - aim.y, len = Math.hypot(dx, dy);
+  aim = null;
+  if (len < 12) return;
+  const pwr = Math.min(120, len) / 120;
+  cue.vx = (dx / len) * (pwr * 640 + 110);
+  cue.vy = (dy / len) * (pwr * 640 + 110);
+  shotsLeft = Math.max(0, shotsLeft - 1);
+  shotFired = true;
+  document.getElementById('shotsEl').textContent = shotsLeft;
+  S.beep(320, 0.06);
+}
+canvas.addEventListener('touchstart', e => { e.preventDefault(); startAim(e); }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); moveAim(e); }, { passive: false });
+canvas.addEventListener('touchend', releaseAim);
+canvas.addEventListener('mousedown', startAim);
+window.addEventListener('mousemove', moveAim);
+window.addEventListener('mouseup', releaseAim);
+
+S.watchCanvas(canvas, () => { resize(); if (!balls.length) rackBalls(); });
+S.setGoal({
+  target: 5,
+  autoWin: false,
+  customProgress: () => ({
+    cur: Math.min(mission.pots, potted),
+    max: mission.pots,
+    ar: `أدخل ${mission.pots} كرات (${shotsLeft} ضربة متبقية)`,
+    en: `Pocket ${mission.pots} balls (${shotsLeft} shots left)`,
+    readyToWin: potted >= mission.pots,
+  }),
+});
+S.start(() => {
+  mission = S.pickMission([{ pots: 4, shots: 8 }, { pots: 5, shots: 9 }, { pots: 6, shots: 10 }]);
+  shotsLeft = mission.shots; potted = 0; shotFired = false; aim = null;
+  resize(); rackBalls();
+  document.getElementById('shotsEl').textContent = shotsLeft;
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

@@ -13,21 +13,18 @@
   }
   html.light .cell, body.light .cell { background: linear-gradient(145deg, #ffffff, #e2e8f0); }
   .cell:active { transform: scale(0.93); }
-  .cell.x { color: #38bdf8; text-shadow: 0 0 18px rgba(56, 189, 248, 0.45); border-color: rgba(56, 189, 248, 0.4); }
-  .cell.o { color: #f43f5e; text-shadow: 0 0 18px rgba(244, 63, 94, 0.45); border-color: rgba(244, 63, 94, 0.4); }
-  .msg {
-    text-align: center; font-size: 14px; font-weight: 800; padding: 7px 16px; border-radius: 12px;
-    background: var(--surface2); border: 1px solid var(--border);
-  }
+  .cell.x { color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
+  .cell.o { color: #f43f5e; border-color: rgba(244, 63, 94, 0.4); }
+  .msg { text-align: center; font-size: 14px; font-weight: 800; padding: 7px 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">انتصاراتك</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الانتصارات</small><strong id="winsEl">0</strong></div>
+      <div class="pill"><small id="l3">الذكاء الاصطناعي</small><strong id="aiWinsEl">0</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⭕</span></div>
   </div>
@@ -41,20 +38,19 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">فُز بجولتين (30 نقطة) أمام الذكاء الاصطناعي لإتمام المرحلة</div>
+    <div class="hint" id="hint">انتصر في العدد المطلوب قبل أن يسبقك الخصم الذكي!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Your Wins';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Wins';
-  document.getElementById('hint').textContent = 'Score 30 pts (2 wins) against smart AI to complete';
+  document.getElementById('l3').textContent = 'AI Wins';
+  document.getElementById('hint').textContent = 'Beat tactical AI to the target wins before AI gets ahead!';
 }
-const TARGET_PTS = 30;
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let b, lock, wins = 0;
+let b, lock, wins = 0, aiWins = 0, roundNo = 0, mission = { need: 2, aiMax: 2 };
 
 function winner(arr) {
   for (const [x,y,z] of LINES) if (arr[x] && arr[x] === arr[y] && arr[x] === arr[z]) return arr[x];
@@ -63,11 +59,21 @@ function winner(arr) {
 function aiPick() {
   for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'O'; if (winner(b) === 'O') { b[i] = ''; return i; } b[i] = ''; }
   for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'X'; if (winner(b) === 'X') { b[i] = ''; return i; } b[i] = ''; }
-  if (!b[4] && Math.random() < 0.7) return 4;
+  if (!b[4]) return 4;
+  const corners = [0,2,6,8].filter(i => !b[i]);
+  if (corners.length && Math.random() < 0.78) return corners[Math.floor(Math.random() * corners.length)];
   const emp = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
   return emp[Math.floor(Math.random() * emp.length)];
 }
-function resetBoard() { b = Array(9).fill(''); lock = false; render(); document.getElementById('msg').textContent = S.isAr ? 'دورك (X)' : 'Your turn (X)'; }
+function resetBoard() {
+  roundNo++; b = Array(9).fill(''); lock = false;
+  if (roundNo % 2 === 0) {
+    const first = aiPick();
+    if (first !== undefined) b[first] = 'O';
+  }
+  render();
+  document.getElementById('msg').textContent = S.isAr ? 'دورك (X)' : 'Your turn (X)';
+}
 function render() {
   const el = document.getElementById('board'); el.innerHTML = '';
   b.forEach((v, i) => {
@@ -80,17 +86,18 @@ function finishSub(w) {
   lock = true;
   if (w === 'X') {
     wins++; S.addScore(15); S.beep(660, 0.1);
-    document.getElementById('winsEl').textContent = wins;
-    document.getElementById('msg').textContent = S.isAr ? 'فزت بالجولة! +15' : 'Round Won! +15';
-  } else if (w === 'D') {
-    S.addScore(5); S.beep(440, 0.08);
-    document.getElementById('msg').textContent = S.isAr ? 'تعادل! +5' : 'Draw! +5';
+    document.getElementById('msg').textContent = S.isAr ? '🎉 فزت بهذه اللوحة!' : '🎉 Board Won!';
+  } else if (w === 'O') {
+    aiWins++; S.beep(200, 0.12);
+    document.getElementById('aiWinsEl').textContent = `${aiWins}/${mission.aiMax}`;
+    document.getElementById('msg').textContent = S.isAr ? 'نقطة للخصم!' : 'AI took this board!';
   } else {
-    S.beep(200, 0.12);
-    document.getElementById('msg').textContent = S.isAr ? 'تقدّم الخصم — جولة جديدة' : 'AI scored — next board!';
+    S.beep(440, 0.08);
+    document.getElementById('msg').textContent = S.isAr ? 'تعادل!' : 'Draw!';
   }
-  if (S.getScore() >= TARGET_PTS) { S.finishWithWait(true); return; }
-  setTimeout(() => { if (!S.isEnded()) resetBoard(); }, 720);
+  if (wins >= mission.need) { S.finishWithWait(true, Math.max(S.minScore, wins * 15)); return; }
+  if (aiWins >= mission.aiMax) { S.endRound(false, S.getScore()); return; }
+  setTimeout(() => { if (!S.isEnded()) resetBoard(); }, 680);
 }
 function play(i) {
   if (lock || b[i] || S.isEnded()) return;
@@ -106,11 +113,23 @@ function play(i) {
     const w2 = winner(b);
     if (w2) finishSub(w2);
     else lock = false;
-  }, 260);
+  }, 240);
 }
-S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Score ${TARGET_PTS} pts` });
+S.setGoal({
+  target: 30,
+  autoWin: true,
+  customProgress: () => ({
+    cur: Math.min(mission.need, wins), max: mission.need,
+    ar: `فُز ${mission.need} مرات (قبل ${mission.aiMax} للخصم)`,
+    en: `Win ${mission.need} boards (before AI hits ${mission.aiMax})`,
+    readyToWin: wins >= mission.need,
+  }),
+});
 S.start(() => {
-  wins = 0; document.getElementById('winsEl').textContent = 0; resetBoard();
+  mission = S.pickMission([{ need: 2, aiMax: 2 }, { need: 3, aiMax: 2 }]);
+  wins = 0; aiWins = 0; roundNo = 0;
+  document.getElementById('aiWinsEl').textContent = `0/${mission.aiMax}`;
+  resetBoard();
 });
 </script>
 </body>

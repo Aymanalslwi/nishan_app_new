@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Royal Carrom (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Royal Carrom</title>
+<style>
+  .slider-row {
+    width: 100%; display: flex; align-items: center; gap: 10px; padding: 4px 10px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; direction: ltr;
+  }
+  .slider-row input { flex: 1; accent-color: #f59e0b; height: 26px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">النقاط</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
+      <div class="pill"><small id="l3">الضربات</small><strong id="shotsEl">8</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🎯</span></div>
+  </div>
+  <div class="stage"><canvas id="c"></canvas></div>
+  <div class="slider-row">
+    <span style="font-size:13px">◀</span>
+    <input type="range" id="posSlider" min="22" max="78" value="50">
+    <span style="font-size:13px">▶</span>
+  </div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">حرّك شريط المضرب ثم اسحب من المضرب للخلف وأفلت للتسديد (الملكة الحمراء 25 نقطة!)</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Carrom Pts';
+  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l3').textContent = 'Strikes Left';
+  document.getElementById('hint').textContent = 'Slide striker below, then pull back & flick! Queen = 25 pts';
+}
+const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+let sz = 320, frame = 18, pucks = [], pockets = [], striker = null, aim = null, shotsLeft = 8, fired = false, sliderPct = 50, mission = { pts: 50, shots: 8 }, lastTs = 0;
+
+function resize() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  sz = Math.max(220, Math.min(r.width || 320, r.height || 320));
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.style.width = sz + 'px'; canvas.style.height = sz + 'px';
+  canvas.width = sz * dpr; canvas.height = sz * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const f = frame, pr = 15;
+  pockets = [
+    { x: f + pr, y: f + pr, r: pr }, { x: sz - f - pr, y: f + pr, r: pr },
+    { x: f + pr, y: sz - f - pr, r: pr }, { x: sz - f - pr, y: sz - f - pr, r: pr },
+  ];
+  if (striker && allStopped() && !fired) placeStriker();
+}
+function placeStriker() {
+  const y = sz - frame - 36;
+  const x = sz * (sliderPct / 100);
+  striker = { id: 0, x, y, vx: 0, vy: 0, r: 12.5, col: '#fef08a', ring: '#d97706', alive: true, pts: 0 };
+}
+function setupBoard() {
+  const cx = sz / 2, cy = sz / 2, r = 9.5;
+  pucks = [{ id: 99, x: cx, y: cy, vx: 0, vy: 0, r, col: '#e11d48', pts: 25, alive: true }];
+  for (let i = 0; i < 6; i++) {
+    const a = (Math.PI * 2 * i) / 6;
+    const isW = i % 2 === 0;
+    pucks.push({ id: i + 1, x: cx + Math.cos(a) * 22, y: cy + Math.sin(a) * 22, vx: 0, vy: 0, r, col: isW ? '#f8fafc' : '#1e293b', pts: isW ? 10 : 5, alive: true });
+  }
+  for (let i = 0; i < 8; i++) {
+    const a = (Math.PI * 2 * i) / 8 + 0.2;
+    const isW = i % 2 === 1;
+    pucks.push({ id: i + 10, x: cx + Math.cos(a) * 42, y: cy + Math.sin(a) * 42, vx: 0, vy: 0, r, col: isW ? '#f8fafc' : '#1e293b', pts: isW ? 10 : 5, alive: true });
+  }
+  placeStriker();
+}
+function allStopped() {
+  const all = striker ? [striker, ...pucks] : pucks;
+  return all.every(b => !b.alive || (Math.abs(b.vx) < 3 && Math.abs(b.vy) < 3));
+}
+function step(ts) {
+  const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  const SUB = 4, sdt = dt / SUB;
+  const all = striker ? [striker, ...pucks] : pucks;
+
+  if (!S.isEnded()) {
+    for (let s = 0; s < SUB; s++) {
+      for (const b of all) {
+        if (!b.alive) continue;
+        b.x += b.vx * sdt; b.y += b.vy * sdt;
+        b.vx *= Math.pow(0.24, sdt); b.vy *= Math.pow(0.24, sdt);
+        if (Math.hypot(b.vx, b.vy) < 4) { b.vx = 0; b.vy = 0; }
+        const minB = frame + b.r, maxB = sz - frame - b.r;
+        if (b.x < minB) { b.x = minB; b.vx = Math.abs(b.vx) * 0.86; }
+        if (b.x > maxB) { b.x = maxB; b.vx = -Math.abs(b.vx) * 0.86; }
+        if (b.y < minB) { b.y = minB; b.vy = Math.abs(b.vy) * 0.86; }
+        if (b.y > maxB) { b.y = maxB; b.vy = -Math.abs(b.vy) * 0.86; }
+      }
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+        const a = all[i], b = all[j];
+        if (!a.alive || !b.alive) continue;
+        const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), minD = a.r + b.r;
+        if (d > 0 && d < minD) {
+          const nx = dx / d, ny = dy / d, overlap = minD - d;
+          a.x -= nx * overlap * 0.5; a.y -= ny * overlap * 0.5;
+          b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
+          const dvx = a.vx - b.vx, dvy = a.vy - b.vy, dot = dvx * nx + dvy * ny;
+          if (dot > 0) {
+            a.vx -= dot * nx * 0.94; a.vy -= dot * ny * 0.94;
+            b.vx += dot * nx * 0.94; b.vy += dot * ny * 0.94;
+            if (s === 0 && dot > 35) S.beep(540, 0.03);
+          }
+        }
+      }
+      for (const b of all) {
+        if (!b.alive) continue;
+        for (const pk of pockets) {
+          if (Math.hypot(b.x - pk.x, b.y - pk.y) < pk.r) {
+            b.vx = 0; b.vy = 0;
+            if (b.id === 0) {
+              b.alive = false; S.setScore(Math.max(0, S.getScore() - 5)); S.beep(180, 0.14);
+            } else {
+              b.alive = false; S.addScore(b.pts); S.beep(b.id === 99 ? 880 : 680, 0.09);
+            }
+            break;
+          }
+        }
+      }
+    }
+    if (fired && allStopped()) {
+      fired = false;
+      placeStriker();
+      if (S.getScore() >= mission.pts) {
+        S.finishWithWait(true, Math.max(S.minScore, S.getScore()));
+      } else if (shotsLeft <= 0) {
+        S.endRound(false, S.getScore());
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, sz, sz);
+  // Rosewood frame & warm maple board
+  ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.roundRect(0, 0, sz, sz, 18); ctx.fill();
+  ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.roundRect(frame, frame, sz - frame * 2, sz - frame * 2, 10); ctx.fill();
+  // Decorative center circle + baseline rail
+  ctx.strokeStyle = 'rgba(225, 29, 72, 0.45)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(sz / 2, sz / 2, 46, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sz / 2, sz / 2, 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(180, 83, 9, 0.5)';
+  ctx.beginPath(); ctx.roundRect(sz * 0.2, sz - frame - 44, sz * 0.6, 16, 8); ctx.stroke();
+
+  pockets.forEach(pk => {
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r, 0, Math.PI * 2); ctx.fill();
+  });
+  pucks.forEach(b => {
+    if (!b.alive) return;
+    ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,0.28)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.arc(b.x, b.y, b.r * 0.55, 0, Math.PI * 2); ctx.stroke();
+  });
+  if (striker && striker.alive) {
+    ctx.fillStyle = striker.col; ctx.beginPath(); ctx.arc(striker.x, striker.y, striker.r, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = striker.ring; ctx.lineWidth = 3; ctx.stroke();
+  }
+  if (aim && striker && allStopped() && !S.isEnded()) {
+    const dx = striker.x - aim.x, dy = striker.y - aim.y, len = Math.min(115, Math.hypot(dx, dy));
+    if (len > 10) {
+      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
+      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
+      ctx.beginPath(); ctx.moveTo(striker.x, striker.y); ctx.lineTo(striker.x + nx * 130, striker.y + ny * 130); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  requestAnimationFrame(step);
+}
+
+const slider = document.getElementById('posSlider');
+if (slider) slider.oninput = () => {
+  sliderPct = parseInt(slider.value || '50', 10);
+  if (allStopped() && !fired && !S.isEnded()) placeStriker();
+};
+function pt(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}
+function startAim(e) {
+  if (S.isEnded() || !allStopped() || !striker) return;
+  const p = pt(e);
+  if (Math.hypot(p.x - striker.x, p.y - striker.y) < 75) aim = p;
+}
+function moveAim(e) { if (aim) aim = pt(e); }
+function releaseAim() {
+  if (!aim || !striker || !allStopped() || S.isEnded()) { aim = null; return; }
+  const dx = striker.x - aim.x, dy = striker.y - aim.y, len = Math.hypot(dx, dy);
+  aim = null;
+  if (len < 12) return;
+  const pwr = Math.min(115, len) / 115;
+  striker.vx = (dx / len) * (pwr * 680 + 130);
+  striker.vy = (dy / len) * (pwr * 680 + 130);
+  shotsLeft = Math.max(0, shotsLeft - 1);
+  fired = true;
+  document.getElementById('shotsEl').textContent = shotsLeft;
+  S.beep(350, 0.06);
+}
+canvas.addEventListener('touchstart', e => { e.preventDefault(); startAim(e); }, { passive: false });
+canvas.addEventListener('touchmove', e => { e.preventDefault(); moveAim(e); }, { passive: false });
+canvas.addEventListener('touchend', releaseAim);
+canvas.addEventListener('mousedown', startAim);
+window.addEventListener('mousemove', moveAim);
+window.addEventListener('mouseup', releaseAim);
+
+S.watchCanvas(canvas, resize);
+S.setGoal({
+  target: 50,
+  autoWin: false,
+  customProgress: (sc) => ({
+    cur: Math.min(mission.pts, sc),
+    max: mission.pts,
+    ar: `اجمع ${mission.pts} نقطة (${shotsLeft} ضربة متبقية)`,
+    en: `Score ${mission.pts} pts (${shotsLeft} shots left)`,
+    readyToWin: sc >= mission.pts,
+  }),
+});
+S.start(() => {
+  mission = S.pickMission([{ pts: 35, shots: 7 }, { pts: 50, shots: 8 }, { pts: 65, shots: 9 }]);
+  shotsLeft = mission.shots; fired = false; aim = null; sliderPct = 50;
+  if (slider) slider.value = 50;
+  resize(); setupBoard();
+  document.getElementById('shotsEl').textContent = shotsLeft;
+});
+requestAnimationFrame(step);
+</script>
+</body>
+</html>

@@ -8,33 +8,23 @@
   .hole {
     background: var(--surface2); border: 2px solid var(--border); border-radius: 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    font-size: 34px; cursor: pointer; position: relative;
-    box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.25);
-    transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+    font-size: 34px; cursor: pointer; box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.25);
+    transition: transform 0.1s ease;
   }
   .hole:active { transform: scale(0.92); }
-  .hole.bolt {
-    background: radial-gradient(circle, rgba(250, 204, 21, 0.28), rgba(234, 179, 8, 0.08));
-    border-color: #eab308; box-shadow: 0 0 18px rgba(234, 179, 8, 0.28);
-  }
-  .hole.gem {
-    background: radial-gradient(circle, rgba(56, 189, 248, 0.3), rgba(37, 99, 235, 0.1));
-    border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
-  }
-  .hole.bomb {
-    background: radial-gradient(circle, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.08));
-    border-color: #ef4444; box-shadow: 0 0 16px rgba(239, 68, 68, 0.25);
-  }
-  .hole small { font-size: 10px; font-weight: 900; opacity: 0.85; margin-top: 2px; }
+  .hole.bolt { background: radial-gradient(circle, rgba(250, 204, 21, 0.28), rgba(234, 179, 8, 0.08)); border-color: #eab308; }
+  .hole.gem { background: radial-gradient(circle, rgba(56, 189, 248, 0.3), rgba(37, 99, 235, 0.1)); border-color: #38bdf8; }
+  .hole.bomb { background: radial-gradient(circle, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.08)); border-color: #ef4444; }
+  .hole small { font-size: 10px; font-weight: 900; opacity: 0.85; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
-      <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
+      <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">30s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚡</span></div>
   </div>
@@ -45,27 +35,24 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">التقط البرق (+10) والماس (+20) حتى 100 نقطة وتجنب القنابل</div>
+    <div class="hint" id="hint">اصطد الشرار (+10) والماس (+20) للهدف قبل انتهاء العد التنازلي بقلبين فقط!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
-  document.getElementById('l2').textContent = 'Time';
+  document.getElementById('l1').textContent = 'Score';
+  document.getElementById('l2').textContent = 'Time Left';
   document.getElementById('l3').textContent = 'Lives';
-  document.getElementById('hint').textContent = 'Tap ⚡ (+10) & 💎 (+20) to reach 100 pts; dodge bombs!';
+  document.getElementById('hint').textContent = 'Tap sparks & gems to beat the goal before countdown ends!';
 }
-const TARGET_PTS = 100;
-let holes = Array(9).fill(''), lives = 3, loop = null;
+let holes = Array(9).fill(''), lives = 2, timeLeft = 30, loop = null, mission = { pts: 150, sec: 30 };
 
 function render() {
-  const g = document.getElementById('grid');
-  g.innerHTML = '';
+  const g = document.getElementById('grid'); g.innerHTML = '';
   holes.forEach((h, i) => {
     const d = document.createElement('div');
-    const cls = h === '⚡' ? ' bolt' : h === '💎' ? ' gem' : h === '💣' ? ' bomb' : '';
-    d.className = 'hole' + cls;
+    d.className = 'hole' + (h === '⚡' ? ' bolt' : h === '💎' ? ' gem' : h === '💣' ? ' bomb' : '');
     const pts = h === '⚡' ? '+10' : h === '💎' ? '+20' : '';
     d.innerHTML = h ? `<span>${h}</span>${pts ? `<small>${pts}</small>` : ''}` : '';
     d.onpointerdown = () => hit(i);
@@ -74,15 +61,14 @@ function render() {
 }
 function hit(i) {
   if (S.isEnded()) return;
-  const h = holes[i];
-  if (!h) return;
+  const h = holes[i]; if (!h) return;
   holes[i] = '';
   if (h === '⚡') { S.addScore(10); S.beep(660, 0.05); }
   else if (h === '💎') { S.addScore(20); S.beep(880, 0.07); }
   else if (h === '💣') {
     lives--; S.beep(180, 0.14);
     document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
-    if (lives <= 0) S.endRound(S.goalReady());
+    if (lives <= 0) S.endRound(false, S.getScore());
   }
   render();
 }
@@ -91,19 +77,32 @@ function spawn() {
   holes = Array(9).fill('');
   const count = 2 + Math.floor(Math.random() * 2);
   for (let k = 0; k < count; k++) {
-    const idx = Math.floor(Math.random() * 9);
-    const r = Math.random();
-    holes[idx] = r < 0.22 ? '💣' : r < 0.36 ? '💎' : '⚡';
+    const idx = Math.floor(Math.random() * 9), r = Math.random();
+    holes[idx] = r < 0.28 ? '💣' : r < 0.42 ? '💎' : '⚡';
   }
   render();
 }
-S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Score ${TARGET_PTS} pts` });
+S.setGoal({
+  target: 150,
+  autoWin: true,
+  customProgress: (sc) => ({
+    cur: Math.min(mission.pts, sc), max: mission.pts,
+    ar: `اجمع ${mission.pts} نقطة (${timeLeft}ث)`, en: `Score ${mission.pts} pts (${timeLeft}s)`,
+    readyToWin: sc >= mission.pts,
+  }),
+});
 S.start(() => {
-  lives = 3; holes = Array(9).fill('');
-  document.getElementById('livesEl').textContent = '❤️❤️❤️';
+  mission = S.pickMission([{ pts: 130, sec: 28 }, { pts: 160, sec: 30 }, { pts: 200, sec: 35 }]);
+  lives = 2; timeLeft = mission.sec; holes = Array(9).fill('');
+  document.getElementById('livesEl').textContent = '❤️❤️';
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
   spawn();
   if (loop) clearInterval(loop);
-  loop = setInterval(spawn, 860);
+  loop = setInterval(spawn, 690);
+}, () => {
+  timeLeft = Math.max(0, timeLeft - 1);
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
+  if (timeLeft <= 0 && S.getScore() < mission.pts) S.endRound(false, S.getScore());
 });
 </script>
 </body>

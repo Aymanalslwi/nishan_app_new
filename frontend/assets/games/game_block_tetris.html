@@ -11,9 +11,9 @@
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">الصفوف</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الأسطر</small><strong id="linesEl">0</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="linesEl">0/3</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
   </div>
@@ -35,16 +35,15 @@
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Rows Cleared';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Lines';
+  document.getElementById('l3').textContent = 'Target';
 }
-const TARGET_PTS = 80;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const WCOLS = 10, HROWS = 16;
 const SHAPES = [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];
 const COLS = ['#06b6d4','#eab308','#a855f7','#f97316','#3b82f6','#22c55e','#ef4444'];
-let board, cur, lines, cell = 18, loop = null;
+let board, cur, lines = 0, cell = 18, loop = null, mission = { rows: 3 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -59,7 +58,7 @@ function newPiece() {
   const idx = Math.floor(Math.random() * SHAPES.length);
   const m = SHAPES[idx].map(r => r.slice());
   cur = { m, x: Math.floor((WCOLS - m[0].length) / 2), y: 0, c: COLS[idx] };
-  if (collide(cur.m, cur.x, cur.y)) S.endRound(S.goalReady());
+  if (collide(cur.m, cur.x, cur.y)) S.endRound(false, lines);
 }
 function collide(m, px, py) {
   for (let r = 0; r < m.length; r++) for (let c = 0; c < m[r].length; c++) {
@@ -75,26 +74,18 @@ function merge() {
   }));
   let cleared = 0;
   for (let r = HROWS - 1; r >= 0; r--) {
-    if (board[r].every(Boolean)) {
-      board.splice(r, 1); board.unshift(Array(WCOLS).fill(null));
-      cleared++; r++;
-    }
+    if (board[r].every(Boolean)) { board.splice(r, 1); board.unshift(Array(WCOLS).fill(null)); cleared++; r++; }
   }
   if (cleared > 0) {
-    lines += cleared; S.addScore(cleared * 25); S.beep(680, 0.09);
-    document.getElementById('linesEl').textContent = lines;
-  } else {
-    S.addScore(5);
+    lines += cleared; S.addScore(cleared); S.beep(700, 0.09);
+    document.getElementById('linesEl').textContent = `${lines}/${mission.rows}`;
   }
   newPiece();
 }
 function drawCell(cx, cy, col, ghost) {
   ctx.fillStyle = ghost ? 'rgba(148,163,184,0.22)' : col;
   ctx.beginPath(); ctx.roundRect(cx * cell + 1, cy * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
-  if (!ghost) {
-    ctx.fillStyle = 'rgba(255,255,255,0.25)';
-    ctx.fillRect(cx * cell + 3, cy * cell + 2, cell - 6, 3);
-  }
+  if (!ghost) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(cx * cell + 3, cy * cell + 2, cell - 6, 3); }
 }
 function draw() {
   if (!board) return;
@@ -110,10 +101,7 @@ function draw() {
     cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawCell(cur.x + c, cur.y + r, cur.c, false); }));
   }
 }
-window.shift = function (dx) {
-  if (S.isEnded()) return;
-  if (!collide(cur.m, cur.x + dx, cur.y)) { cur.x += dx; S.beep(360, 0.03); draw(); }
-};
+window.shift = function (dx) { if (!S.isEnded() && !collide(cur.m, cur.x + dx, cur.y)) { cur.x += dx; S.beep(360, 0.03); draw(); } };
 window.rot = function () {
   if (S.isEnded()) return;
   const rm = cur.m[0].map((_, c) => cur.m.map(row => row[c]).reverse());
@@ -125,11 +113,19 @@ window.drop = function () {
   merge(); draw();
 };
 S.watchCanvas(canvas, () => { resize(); draw(); });
-S.setGoal({ target: TARGET_PTS, autoWin: true, ar: `اجمع ${TARGET_PTS} نقطة`, en: `Reach ${TARGET_PTS} pts` });
+S.setGoal({
+  target: 3,
+  autoWin: true,
+  customProgress: () => ({
+    cur: Math.min(mission.rows, lines), max: mission.rows,
+    ar: `أكمل ${mission.rows} صفوف أفقية`, en: `Clear ${mission.rows} full rows`,
+    readyToWin: lines >= mission.rows,
+  }),
+});
 S.start(() => {
-  resize();
-  board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));
-  lines = 0; document.getElementById('linesEl').textContent = 0;
+  mission = S.pickMission([{ rows: 3 }, { rows: 4 }, { rows: 5 }]);
+  resize(); board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));
+  lines = 0; document.getElementById('linesEl').textContent = `0/${mission.rows}`;
   newPiece(); draw();
   if (loop) clearInterval(loop);
   loop = setInterval(() => {
@@ -137,7 +133,7 @@ S.start(() => {
     if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
     else merge();
     draw();
-  }, 460);
+  }, 370);
 });
 </script>
 </body>

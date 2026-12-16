@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<!-- MIT License | Nishan Game: Blitz Chess (nishan-sdk) -->
+<html lang="ar">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Blitz Chess</title>
+<style>
+  .stage { flex-direction: column; padding: 10px; gap: 8px; }
+  .score-strip {
+    width: 100%; max-width: 344px; display: flex; justify-content: space-between; align-items: center;
+    padding: 6px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 800;
+  }
+  .board {
+    width: 100%; max-width: 344px; aspect-ratio: 1 / 1; display: grid;
+    grid-template-columns: repeat(8, 1fr); border-radius: 14px; overflow: hidden;
+    border: 3px solid #78350f; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); direction: ltr;
+  }
+  .sq {
+    display: flex; align-items: center; justify-content: center; position: relative;
+    cursor: pointer; font-size: 26px; line-height: 1;
+  }
+  .sq.l { background: #e7d8b9; }
+  .sq.d { background: #6b8e6e; }
+  .sq.sel { background: #facc15 !important; }
+  .sq.last { box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.75); }
+  .sq.mv::after {
+    content: ''; width: 30%; height: 30%; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.35); position: absolute;
+  }
+  .sq.cap::after {
+    content: ''; width: 82%; height: 82%; border-radius: 50%;
+    border: 3px solid rgba(239, 68, 68, 0.85); position: absolute;
+  }
+  .pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .pb { color: #111827; text-shadow: 0 1px 0 rgba(255,255,255,0.45); }
+  @media (max-width: 360px) { .sq { font-size: 22px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <div class="hud">
+      <div class="pill"><small id="l1">نقاط الأسْر</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l2">المتبقي</small><strong id="leftEl">75s</strong></div>
+      <div class="pill"><small id="l3">الخصم AI</small><strong id="aiEl">0</strong></div>
+    </div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>♟️</span></div>
+  </div>
+  <div class="stage">
+    <div class="score-strip">
+      <span id="turnEl">دورك (الأبيض)</span>
+      <span id="matEl" style="color:#fbbf24">♔ 0 : 0 ♚</span>
+    </div>
+    <div class="board" id="board"></div>
+  </div>
+  <div>
+    <div class="controls">
+      <button class="btn" id="muteBtn"></button>
+      <button class="btn" id="restartBtn"></button>
+      <button class="btn primary" id="claimBtn" disabled></button>
+    </div>
+    <div class="hint" id="hint">اكسب نقاطاً أكثر بأسر القطع الثمينة (الوزير 9 • القلعة 5 • الفيل/الحصان 3) أو كش مات!</div>
+  </div>
+</div>
+<script>
+const S = window.NishanSDK;
+if (!S.isAr) {
+  document.getElementById('l1').textContent = 'Your Captures';
+  document.getElementById('l2').textContent = 'Time Left';
+  document.getElementById('l3').textContent = 'AI Captures';
+  document.getElementById('hint').textContent = 'Capture higher value pieces (Q=9, R=5, B/N=3) or Checkmate to win!';
+}
+const GLYPH = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
+let B = [], sel = null, moves = [], lastMv = null, turn = 'w', myPts = 0, aiPts = 0, timeCap = 75, timeLeft = 75, mission = null;
+
+function isW(ch) { return ch && ch === ch.toUpperCase(); }
+function sideOf(ch) { return !ch ? null : (isW(ch) ? 'w' : 'b'); }
+
+function rawMoves(board, r, c) {
+  const ch = board[r][c]; if (!ch) return [];
+  const s = sideOf(ch), t = ch.toLowerCase(), out = [];
+  const add = (nr, nc) => {
+    if (nr < 0 || nc < 0 || nr > 7 || nc > 7) return false;
+    const dst = board[nr][nc];
+    if (!dst) { out.push([nr, nc]); return true; }
+    if (sideOf(dst) !== s) out.push([nr, nc]);
+    return false;
+  };
+  if (t === 'p') {
+    const d = s === 'w' ? -1 : 1, start = s === 'w' ? 6 : 1;
+    if (r + d >= 0 && r + d <= 7 && !board[r + d][c]) {
+      out.push([r + d, c]);
+      if (r === start && !board[r + 2 * d][c]) out.push([r + 2 * d, c]);
+    }
+    for (const dc of [-1, 1]) {
+      if (r + d >= 0 && r + d <= 7 && c + dc >= 0 && c + dc <= 7) {
+        const tg = board[r + d][c + dc];
+        if (tg && sideOf(tg) !== s) out.push([r + d, c + dc]);
+      }
+    }
+  } else if (t === 'n') {
+    for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r + dr, c + dc);
+  } else if (t === 'k') {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r + dr, c + dc);
+  } else {
+    const dirs = [];
+    if (t === 'r' || t === 'q') dirs.push([1,0],[-1,0],[0,1],[0,-1]);
+    if (t === 'b' || t === 'q') dirs.push([1,1],[1,-1],[-1,1],[-1,-1]);
+    for (const [dr, dc] of dirs) {
+      let nr = r + dr, nc = c + dc;
+      while (add(nr, nc)) { nr += dr; nc += dc; }
+    }
+  }
+  return out;
+}
+
+function inCheck(board, side) {
+  let kr = -1, kc = -1;
+  const kChar = side === 'w' ? 'K' : 'k';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === kChar) { kr = r; kc = c; }
+  if (kr < 0) return true;
+  const opp = side === 'w' ? 'b' : 'w';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (sideOf(board[r][c]) === opp) {
+      if (rawMoves(board, r, c).some(([mr, mc]) => mr === kr && mc === kc)) return true;
+    }
+  }
+  return false;
+}
+
+function legalMoves(board, r, c) {
+  const s = sideOf(board[r][c]); if (!s) return [];
+  return rawMoves(board, r, c).filter(([nr, nc]) => {
+    const cp = board.map(row => row.slice());
+    cp[nr][nc] = cp[r][c]; cp[r][c] = '';
+    return !inCheck(cp, s);
+  });
+}
+
+function allLegalFor(board, side) {
+  const res = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    if (sideOf(board[r][c]) === side) {
+      for (const [nr, nc] of legalMoves(board, r, c)) res.push({ fr: r, fc: c, tr: nr, tc: nc });
+    }
+  }
+  return res;
+}
+
+function applyMove(mv) {
+  const pc = B[mv.fr][mv.fc], cap = B[mv.tr][mv.tc];
+  B[mv.tr][mv.tc] = pc; B[mv.fr][mv.fc] = '';
+  if (pc === 'P' && mv.tr === 0) B[mv.tr][mv.tc] = 'Q';
+  if (pc === 'p' && mv.tr === 7) B[mv.tr][mv.tc] = 'q';
+  lastMv = mv;
+  if (cap) {
+    const pts = VAL[cap.toLowerCase()] || 1;
+    if (sideOf(pc) === 'w') { myPts += pts; S.setScore(myPts); S.beep(660, 0.08); }
+    else { aiPts += pts; S.beep(310, 0.08); }
+  } else S.beep(440, 0.03);
+  updateMaterialHud();
+}
+
+function updateMaterialHud() {
+  document.getElementById('aiEl').textContent = aiPts;
+  document.getElementById('matEl').textContent = `♔ ${myPts} : ${aiPts} ♚`;
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
+  S.refreshGoal();
+}
+
+function render() {
+  const el = document.getElementById('board'); el.innerHTML = '';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const sq = document.createElement('div');
+    const isSel = sel && sel[0] === r && sel[1] === c;
+    const isLast = lastMv && ((lastMv.fr === r && lastMv.fc === c) || (lastMv.tr === r && lastMv.tc === c));
+    const canMove = moves.some(([mr, mc]) => mr === r && mc === c);
+    const pc = B[r][c];
+    sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'l' : 'd') +
+      (isSel ? ' sel' : '') + (isLast ? ' last' : '') +
+      (canMove ? (pc ? ' cap' : ' mv') : '');
+    if (pc) sq.innerHTML = `<span class="${isW(pc) ? 'pw' : 'pb'}">${GLYPH[pc]}</span>`;
+    sq.onclick = () => tapSquare(r, c);
+    el.appendChild(sq);
+  }
+}
+
+function aiTurn() {
+  if (S.isEnded()) return;
+  const leg = allLegalFor(B, 'b');
+  if (!leg.length) {
+    if (inCheck(B, 'b')) { S.finishWithWait(true, Math.max(15, myPts + 20)); }
+    else { S.endRound(myPts > aiPts, myPts); }
+    return;
+  }
+  let best = leg[0], bestScore = -9999;
+  for (const mv of leg) {
+    let sc = Math.random() * 0.4;
+    const cap = B[mv.tr][mv.tc];
+    if (cap) sc += (VAL[cap.toLowerCase()] || 1) * 10;
+    const cp = B.map(r => r.slice());
+    cp[mv.tr][mv.tc] = cp[mv.fr][mv.fc]; cp[mv.fr][mv.fc] = '';
+    if (inCheck(cp, 'w')) sc += 4;
+    if (mv.tr >= 3 && mv.tr <= 4 && mv.tc >= 2 && mv.tc <= 5) sc += 1.2;
+    // Slight hanging penalty
+    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+      if (sideOf(cp[r][c]) === 'w' && rawMoves(cp, r, c).some(([ar, ac]) => ar === mv.tr && ac === mv.tc)) {
+        sc -= (VAL[cp[mv.tr][mv.tc].toLowerCase()] || 1) * 5.5;
+      }
+    }
+    if (sc > bestScore) { bestScore = sc; best = mv; }
+  }
+  applyMove(best);
+  turn = 'w';
+  document.getElementById('turnEl').textContent = S.isAr ? 'دورك (الأبيض)' : 'Your turn (White)';
+  render();
+  const wLeg = allLegalFor(B, 'w');
+  if (!wLeg.length) {
+    S.endRound(false, myPts);
+  }
+}
+
+function tapSquare(r, c) {
+  if (S.isEnded() || turn !== 'w') return;
+  if (sel && moves.some(([mr, mc]) => mr === r && mc === c)) {
+    applyMove({ fr: sel[0], fc: sel[1], tr: r, tc: c });
+    sel = null; moves = [];
+    turn = 'b';
+    document.getElementById('turnEl').textContent = S.isAr ? 'يفكر الخصم...' : 'AI thinking...';
+    render();
+    const oppMoves = allLegalFor(B, 'b');
+    if (!oppMoves.length && inCheck(B, 'b')) {
+      S.finishWithWait(true, Math.max(15, myPts + 20));
+      return;
+    }
+    setTimeout(aiTurn, 280);
+    return;
+  }
+  if (sideOf(B[r][c]) === 'w') {
+    sel = [r, c]; moves = legalMoves(B, r, c); render();
+  } else {
+    sel = null; moves = []; render();
+  }
+}
+
+function initBoard() {
+  B = [
+    ['r','n','b','q','k','b','n','r'],
+    ['p','p','p','p','p','p','p','p'],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['','','','','','','',''],
+    ['P','P','P','P','P','P','P','P'],
+    ['R','N','B','Q','K','B','N','R'],
+  ];
+}
+
+S.setGoal({
+  target: 999,
+  autoWin: false,
+  customProgress: () => ({
+    cur: timeCap - timeLeft,
+    max: timeCap,
+    ar: `صمود وتفوّق (${myPts}:${aiPts}) في ${timeCap}ث`,
+    en: `Outscore AI (${myPts}:${aiPts}) in ${timeCap}s`,
+    readyToWin: false,
+  }),
+});
+S.start(() => {
+  mission = S.pickMission([{ t: 60 }, { t: 75 }, { t: 90 }]);
+  timeCap = mission.t; timeLeft = timeCap;
+  initBoard(); sel = null; moves = []; lastMv = null; turn = 'w'; myPts = 0; aiPts = 0;
+  document.getElementById('turnEl').textContent = S.isAr ? 'دورك (الأبيض)' : 'Your turn (White)';
+  updateMaterialHud(); render();
+}, () => {
+  timeLeft = Math.max(0, timeLeft - 1);
+  document.getElementById('leftEl').textContent = `${timeLeft}s`;
+  S.refreshGoal();
+  if (timeLeft <= 0) {
+    if (myPts > aiPts) S.finishWithWait(true, Math.max(5, myPts));
+    else S.endRound(false, myPts);
+  }
+});
+</script>
+</body>
+</html>

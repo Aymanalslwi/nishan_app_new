@@ -578,6 +578,17 @@ def claim_game_session(request):
     return Response(result)
 
 @api_view(['POST'])
+def claim_daily_20_bonus(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    result = RewardsService.claim_daily_20_bonus(user)
+    if result.get('status') == 'error':
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+    return Response(result)
+
+@api_view(['POST'])
 def track_interstitial_ad(request):
     user = get_user_from_request(request)
     if not user:

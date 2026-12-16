@@ -16,12 +16,12 @@
     border-radius: 12px; display: flex; align-items: center; justify-content: center;
     font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums;
     background: rgba(148, 163, 184, 0.14); color: var(--text);
-    transition: transform 0.12s ease, background 0.14s ease;
+    transition: transform 0.12s ease;
     box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
   }
   html.light .tile, body.light .tile { background: #e2e8f0; }
-  .tile.pop { animation: popTile 0.16s ease-out; }
-  @keyframes popTile { 0% { transform: scale(0.8); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
+  .tile.pop { animation: popTile 0.15s ease-out; }
+  @keyframes popTile { 0% { transform: scale(0.82); } 70% { transform: scale(1.06); } 100% { transform: scale(1); } }
   .t-2 { background: linear-gradient(145deg,#334155,#1e293b); color: #f8fafc; }
   .t-4 { background: linear-gradient(145deg,#475569,#334155); color: #f8fafc; }
   html.light .t-2, body.light .t-2 { background: linear-gradient(145deg,#ffffff,#f1f5f9); color: #0f172a; }
@@ -31,18 +31,16 @@
   .t-32 { background: linear-gradient(145deg,#fb7185,#e11d48); color: #fff; }
   .t-64 { background: linear-gradient(145deg,#facc15,#d97706); color: #111827; box-shadow: 0 0 18px rgba(250,204,21,0.55); }
   .t-128 { background: linear-gradient(145deg,#34d399,#059669); color: #fff; font-size: 19px; box-shadow: 0 0 18px rgba(16,185,129,0.5); }
-  .t-256 { background: linear-gradient(145deg,#38bdf8,#0284c7); color: #fff; font-size: 19px; }
-  .t-512 { background: linear-gradient(145deg,#a78bfa,#7c3aed); color: #fff; font-size: 19px; }
-  .t-1024, .t-2048 { background: linear-gradient(145deg,#f472b6,#db2777); color: #fff; font-size: 16px; }
+  .t-256, .t-512, .t-1024, .t-2048 { background: linear-gradient(145deg,#38bdf8,#0284c7); color: #fff; font-size: 18px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط المرحلة</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">أعلى رقم</small><strong id="bestTile">2</strong></div>
+      <div class="pill"><small id="l3">حركات متبقية</small><strong id="mvEl">60</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🔢</span></div>
   </div>
@@ -53,20 +51,18 @@
       <button class="btn" id="restartBtn"></button>
       <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">اسحب بأي اتجاه • صل للبلاطة 64 أو 120 نقطة للفوز بالمرحلة</div>
+    <div class="hint" id="hint">ادمج البلاطات بذكاء قبل نفاد الحركات المتبقية!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
 if (!S.isAr) {
-  document.getElementById('l1').textContent = 'Stage Pts';
+  document.getElementById('l1').textContent = 'Score';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Max Tile';
-  document.getElementById('hint').textContent = 'Swipe anywhere • Reach tile 64 or 120 pts to win';
+  document.getElementById('l3').textContent = 'Moves Left';
+  document.getElementById('hint').textContent = 'Merge smartly to hit the target before running out of moves!';
 }
-let grid = [], best = 2;
-const TARGET_SCORE = 120;
-const TARGET_TILE = 64;
+let grid = [], best = 2, movesLeft = 60, mission = { tile: 128, pts: 300, mv: 75 };
 
 function getBestTile() {
   let m = 2;
@@ -78,30 +74,23 @@ function addTile() {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (grid[r][c] === 0) empty.push([r, c]);
   if (!empty.length) return;
   const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-  grid[r][c] = Math.random() < 0.88 ? 2 : 4;
+  grid[r][c] = Math.random() < 0.8 ? 2 : 4;
 }
 function render() {
-  const board = document.getElementById('board');
-  board.innerHTML = '';
+  const board = document.getElementById('board'); board.innerHTML = '';
   best = getBestTile();
-  document.getElementById('bestTile').textContent = best;
-  for (let r = 0; r < 4; r++) {
-    for (let c = 0; c < 4; c++) {
-      const v = grid[r][c];
-      const div = document.createElement('div');
-      div.className = 'tile' + (v ? ` t-${Math.min(v, 2048)} pop` : '');
-      div.textContent = v || '';
-      board.appendChild(div);
-    }
+  document.getElementById('mvEl').textContent = movesLeft;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
+    const v = grid[r][c], div = document.createElement('div');
+    div.className = 'tile' + (v ? ` t-${Math.min(v, 2048)} pop` : '');
+    div.textContent = v || ''; board.appendChild(div);
   }
 }
 function slideRow(row) {
   const vals = row.filter(v => v !== 0);
   let gained = 0;
   for (let i = 0; i < vals.length - 1; i++) {
-    if (vals[i] === vals[i + 1]) {
-      vals[i] *= 2; gained += vals[i]; vals.splice(i + 1, 1);
-    }
+    if (vals[i] === vals[i + 1]) { vals[i] *= 2; gained += vals[i]; vals.splice(i + 1, 1); }
   }
   while (vals.length < 4) vals.push(0);
   return { row: vals, gained };
@@ -121,31 +110,27 @@ function move(dir) {
   if (dir === 'left' || dir === 'right') {
     for (let r = 0; r < 4; r++) {
       const src = dir === 'left' ? grid[r] : [...grid[r]].reverse();
-      const res = slideRow(src);
-      gained += res.gained;
+      const res = slideRow(src); gained += res.gained;
       grid[r] = dir === 'left' ? res.row : res.row.reverse();
     }
   } else {
     for (let c = 0; c < 4; c++) {
       let col = [grid[0][c], grid[1][c], grid[2][c], grid[3][c]];
       if (dir === 'down') col = col.reverse();
-      const res = slideRow(col);
-      gained += res.gained;
+      const res = slideRow(col); gained += res.gained;
       const out = dir === 'up' ? res.row : res.row.reverse();
       for (let r = 0; r < 4; r++) grid[r][c] = out[r];
     }
   }
   if (JSON.stringify(grid) !== prev) {
+    movesLeft = Math.max(0, movesLeft - 1);
     if (gained > 0) S.addScore(gained);
     S.beep(gained > 0 ? 540 : 280, 0.05);
-    addTile();
-    render();
-    if (best >= TARGET_TILE || S.getScore() >= TARGET_SCORE) {
-      S.finishWithWait(true, Math.max(S.minScore, S.getScore()));
-      return;
-    }
+    addTile(); render();
+    const won = best >= mission.tile || S.getScore() >= mission.pts;
+    if (won) { S.finishWithWait(true, Math.max(S.minScore, S.getScore())); return; }
     S.refreshGoal();
-    if (!hasMoves()) setTimeout(() => S.endRound(S.goalReady()), 250);
+    if (movesLeft <= 0 || !hasMoves()) setTimeout(() => S.endRound(false, S.getScore()), 240);
   }
 }
 let sx = null, sy = null;
@@ -166,18 +151,23 @@ window.addEventListener('keydown', e => {
 });
 
 S.setGoal({
-  target: TARGET_SCORE,
-  autoWin: true,
+  target: 280,
+  autoWin: false,
   customProgress: (sc) => ({
-    cur: best >= TARGET_TILE ? TARGET_SCORE : Math.min(TARGET_SCORE, sc),
-    max: TARGET_SCORE,
-    ar: `صل للبلاطة ${TARGET_TILE} أو ${TARGET_SCORE} نقطة`,
-    en: `Hit tile ${TARGET_TILE} or ${TARGET_SCORE} pts`,
+    cur: best >= mission.tile ? mission.pts : Math.min(mission.pts, sc),
+    max: mission.pts,
+    ar: `صل لبلاطة ${mission.tile} أو ${mission.pts} نقطة (${movesLeft} حركة)`,
+    en: `Tile ${mission.tile} or ${mission.pts} pts (${movesLeft} moves)`,
+    readyToWin: best >= mission.tile || sc >= mission.pts,
   }),
 });
 S.start(() => {
-  grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]);
-  best = 2;
+  mission = S.pickMission([
+    { tile: 64, pts: 180, mv: 48 },
+    { tile: 128, pts: 280, mv: 72 },
+    { tile: 128, pts: 340, mv: 82 },
+  ]);
+  movesLeft = mission.mv; grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]); best = 2;
   addTile(); addTile(); render();
 });
 </script>
