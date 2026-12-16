@@ -557,6 +557,7 @@ class PromoCodeUsage(models.Model):
 class GameRewardSession(models.Model):
     STATUS_CHOICES = [
         ('started', 'قيد اللعب'),
+        ('won', 'تم الفوز'),
         ('claimed', 'تم استلام المكافأة'),
         ('expired', 'منتهية'),
         ('rejected', 'مرفوضة'),
@@ -572,6 +573,8 @@ class GameRewardSession(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='started', db_index=True)
     reward_points = models.IntegerField(default=0)
     is_combo_box = models.BooleanField(default=False)
+    leaderboard_awarded = models.BooleanField(default=False)
+    leaderboard_points = models.IntegerField(default=0)
     ip_address = models.GenericIPAddressField(null=True, blank=True)
 
     class Meta:
@@ -579,3 +582,36 @@ class GameRewardSession(models.Model):
 
     def __str__(self):
         return f"{self.user.username} - {self.game_key} ({self.status})"
+
+
+class WeeklyLeaderboardCycle(models.Model):
+    week_key = models.CharField(max_length=20, unique=True, db_index=True)
+    ends_at = models.DateTimeField(db_index=True)
+    settled = models.BooleanField(default=False, db_index=True)
+    settled_at = models.DateTimeField(null=True, blank=True)
+    prize_1st = models.IntegerField(default=2000)
+    prize_2nd = models.IntegerField(default=1000)
+    prize_3rd = models.IntegerField(default=500)
+    winners_summary = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-week_key']
+
+    def __str__(self):
+        return f"Week {self.week_key} (settled={self.settled})"
+
+
+class WeeklyLeaderboardEntry(models.Model):
+    week_key = models.CharField(max_length=20, db_index=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='leaderboard_entries')
+    score = models.IntegerField(default=0, db_index=True)
+    wins_count = models.IntegerField(default=0)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('week_key', 'user')
+        ordering = ['-score', '-wins_count', 'updated_at']
+
+    def __str__(self):
+        return f"[{self.week_key}] {self.user.username}: {self.score}"

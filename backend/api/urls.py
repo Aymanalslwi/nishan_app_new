@@ -37,7 +37,9 @@ urlpatterns = [
     
     # Rewards
     path('rewards/status', views.rewards_hub_status, name='rewards_hub_status'),
+    path('rewards/leaderboard', views.weekly_leaderboard, name='weekly_leaderboard'),
     path('rewards/session/start', views.start_game_session, name='start_game_session'),
+    path('rewards/session/win', views.record_game_win, name='record_game_win'),
     path('rewards/session/claim', views.claim_game_session, name='claim_game_session'),
     path('rewards/claim-daily-bonus', views.claim_daily_20_bonus, name='claim_daily_20_bonus'),
     path('rewards/track-interstitial', views.track_interstitial_ad, name='track_interstitial_ad'),

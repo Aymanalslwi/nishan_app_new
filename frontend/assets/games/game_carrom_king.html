@@ -30,7 +30,6 @@
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
-      <button class="btn primary" id="claimBtn" disabled></button>
     </div>
     <div class="hint" id="hint">حرّك شريط المضرب ثم اسحب من المضرب للخلف وأفلت للتسديد (الملكة الحمراء 25 نقطة!)</div>
   </div>
@@ -87,7 +86,7 @@ function allStopped() {
 function step(ts) {
   const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-  const SUB = 4, sdt = dt / SUB;
+  const SUB = 8, sdt = dt / SUB;
   const all = striker ? [striker, ...pucks] : pucks;
 
   if (!S.isEnded()) {
@@ -95,7 +94,7 @@ function step(ts) {
       for (const b of all) {
         if (!b.alive) continue;
         b.x += b.vx * sdt; b.y += b.vy * sdt;
-        b.vx *= Math.pow(0.24, sdt); b.vy *= Math.pow(0.24, sdt);
+        b.vx *= Math.pow(0.44, sdt); b.vy *= Math.pow(0.44, sdt);
         if (Math.hypot(b.vx, b.vy) < 4) { b.vx = 0; b.vy = 0; }
         const minB = frame + b.r, maxB = sz - frame - b.r;
         if (b.x < minB) { b.x = minB; b.vx = Math.abs(b.vx) * 0.86; }
@@ -194,7 +193,7 @@ function pt(e) {
 function startAim(e) {
   if (S.isEnded() || !allStopped() || !striker) return;
   const p = pt(e);
-  if (Math.hypot(p.x - striker.x, p.y - striker.y) < 75) aim = p;
+  if (Math.hypot(p.x - striker.x, p.y - striker.y) < 95) aim = p;
 }
 function moveAim(e) { if (aim) aim = pt(e); }
 function releaseAim() {
@@ -203,8 +202,8 @@ function releaseAim() {
   aim = null;
   if (len < 12) return;
   const pwr = Math.min(115, len) / 115;
-  striker.vx = (dx / len) * (pwr * 680 + 130);
-  striker.vy = (dy / len) * (pwr * 680 + 130);
+  striker.vx = (dx / len) * (pwr * 1050 + 180);
+  striker.vy = (dy / len) * (pwr * 1050 + 180);
   shotsLeft = Math.max(0, shotsLeft - 1);
   fired = true;
   document.getElementById('shotsEl').textContent = shotsLeft;

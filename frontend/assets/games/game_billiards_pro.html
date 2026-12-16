@@ -1,25 +1,63 @@
 <!DOCTYPE html>
 <!-- MIT License | Nishan Game: Pro Billiards 8-Ball (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Pro Billiards</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Pro Billiards</title>
+<style>
+  .pool-area {
+    flex: 1; min-height: 220px; display: flex; gap: 8px; align-items: stretch; margin: 2px 0;
+  }
+  .stage { flex: 1; margin: 0; min-height: 220px; }
+  .pwr-panel {
+    width: 44px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 18px;
+    padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    box-shadow: 0 6px 18px var(--shadow); touch-action: none; position: relative;
+  }
+  .pwr-lbl { font-size: 9px; font-weight: 900; color: var(--accent); text-align: center; }
+  .pwr-track {
+    flex: 1; width: 20px; margin: 6px 0; border-radius: 10px;
+    background: linear-gradient(180deg, rgba(239,68,68,0.22), rgba(245,158,11,0.18), rgba(16,185,129,0.2));
+    border: 1px solid rgba(148,163,184,0.25); position: relative; overflow: hidden;
+  }
+  .pwr-fill {
+    position: absolute; top: 0; left: 0; right: 0; height: 0%;
+    background: linear-gradient(180deg, #10b981, #f59e0b, #ef4444);
+    border-radius: 10px;
+  }
+  .pwr-knob {
+    width: 28px; height: 14px; border-radius: 7px; background: #fbbf24; border: 2px solid #fff;
+    position: absolute; left: 50%; transform: translate(-50%, -50%); top: 10%;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.45); pointer-events: none;
+  }
+  .pwr-pct { font-size: 10px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الكرات</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الضربات المتبقية</small><strong id="shotsEl">8</strong></div>
+      <div class="pill"><small id="l3">الضربات المتبقية</small><strong id="shotsEl">10</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🎱</span></div>
   </div>
-  <div class="stage"><canvas id="c"></canvas></div>
+  <div class="pool-area">
+    <div class="stage"><canvas id="c"></canvas></div>
+    <div class="pwr-panel" id="pwrPanel">
+      <span class="pwr-lbl" id="pwrLbl">قوة</span>
+      <div class="pwr-track" id="pwrTrack">
+        <div class="pwr-fill" id="pwrFill"></div>
+        <div class="pwr-knob" id="pwrKnob"></div>
+      </div>
+      <span class="pwr-pct" id="pwrPct">0%</span>
+    </div>
+  </div>
   <div>
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
-      <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">اسحب للخلف من الكرة البيضاء للتصويب والقوة ثم أفلت للضرب</div>
+    <div class="hint" id="hint">المس الطاولة للتصويب بالخط الإرشادي، ثم اسحب شريط القوة يميناً وأفلت للضرب</div>
   </div>
 </div>
 <script>
@@ -28,16 +66,20 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Potted';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Shots Left';
-  document.getElementById('hint').textContent = 'Pull back from the cue ball to aim & power, release to shoot!';
+  document.getElementById('pwrLbl').textContent = 'PWR';
+  document.getElementById('hint').textContent = 'Tap/drag on table to aim laser line, then pull & release Power Bar!';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
+const pwrPanel = document.getElementById('pwrPanel'), pwrTrack = document.getElementById('pwrTrack');
+const pwrFill = document.getElementById('pwrFill'), pwrKnob = document.getElementById('pwrKnob'), pwrPct = document.getElementById('pwrPct');
 const BALL_COLS = ['#eab308','#2563eb','#dc2626','#7c3aed','#ea580c','#16a34a','#991b1b','#111827','#ca8a04'];
-let W = 320, H = 400, margin = 22, balls = [], pockets = [], aim = null, shotsLeft = 8, potted = 0, shotFired = false, mission = { pots: 5, shots: 9 }, lastTs = 0;
+let W = 280, H = 400, margin = 20, balls = [], pockets = [], aimAngle = -Math.PI / 2, cuePull = 0;
+let dragCue = null, shotsLeft = 10, potted = 0, shotFired = false, mission = { pots: 4, shots: 10 }, lastTs = 0;
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(240, r.width || 320); H = Math.max(280, r.height || 400);
+  W = Math.max(210, r.width || 280); H = Math.max(260, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   buildPockets();
@@ -51,8 +93,8 @@ function buildPockets() {
   ];
 }
 function rackBalls() {
-  balls = [{ id: 0, x: W / 2, y: H * 0.74, vx: 0, vy: 0, r: 10.5, col: '#f8fafc', alive: true }];
-  const startY = H * 0.28, r = 10.5;
+  balls = [{ id: 0, x: W / 2, y: H * 0.74, vx: 0, vy: 0, r: 10, col: '#f8fafc', alive: true }];
+  const startY = H * 0.28, r = 10;
   let idx = 0;
   const rows = [1, 2, 3, 3];
   for (let row = 0; row < rows.length; row++) {
@@ -65,27 +107,75 @@ function rackBalls() {
       idx++;
     }
   }
+  aimAngle = -Math.PI / 2;
+  setPowerUi(0);
 }
 function allStopped() {
   return balls.every(b => !b.alive || (Math.abs(b.vx) < 3 && Math.abs(b.vy) < 3));
 }
+function setPowerUi(p) {
+  cuePull = Math.max(0, Math.min(1, p));
+  const pct = Math.round(cuePull * 100);
+  pwrFill.style.height = pct + '%';
+  pwrKnob.style.top = Math.max(8, Math.min(92, pct)) + '%';
+  pwrPct.textContent = pct + '%';
+}
+
+function fireCue(pwr) {
+  if (!balls[0] || !allStopped() || S.isEnded() || pwr < 0.06) return;
+  const speed = pwr * 1120 + 160;
+  balls[0].vx = Math.cos(aimAngle) * speed;
+  balls[0].vy = Math.sin(aimAngle) * speed;
+  shotsLeft = Math.max(0, shotsLeft - 1);
+  shotFired = true;
+  document.getElementById('shotsEl').textContent = shotsLeft;
+  S.beep(260 + pwr * 180, 0.07);
+}
+
+// Compute first impact along aimAngle for crisp ghost-ball deflection guide
+function traceAim() {
+  const cue = balls[0];
+  if (!cue) return null;
+  const nx = Math.cos(aimAngle), ny = Math.sin(aimAngle);
+  const minX = margin + cue.r, maxX = W - margin - cue.r, minY = margin + cue.r, maxY = H - margin - cue.r;
+  let bestT = 1000, hitBall = null;
+  if (nx > 0.001) bestT = Math.min(bestT, (maxX - cue.x) / nx);
+  else if (nx < -0.001) bestT = Math.min(bestT, (minX - cue.x) / nx);
+  if (ny > 0.001) bestT = Math.min(bestT, (maxY - cue.y) / ny);
+  else if (ny < -0.001) bestT = Math.min(bestT, (minY - cue.y) / ny);
+
+  for (let i = 1; i < balls.length; i++) {
+    const b = balls[i]; if (!b.alive) continue;
+    const ocx = cue.x - b.x, ocy = cue.y - b.y;
+    const B = ocx * nx + ocy * ny;
+    const rad = cue.r + b.r;
+    const C = ocx * ocx + ocy * ocy - rad * rad;
+    const disc = B * B - C;
+    if (disc >= 0 && B < 0) {
+      const t = -B - Math.sqrt(disc);
+      if (t > 0 && t < bestT) { bestT = t; hitBall = b; }
+    }
+  }
+  return { gx: cue.x + nx * bestT, gy: cue.y + ny * bestT, hitBall };
+}
+
 function step(ts) {
   const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-  const SUB = 4, sdt = dt / SUB;
-  const x1 = margin + 10.5, x2 = W - margin - 10.5, y1 = margin + 10.5, y2 = H - margin - 10.5;
+  const SUB = 8, sdt = dt / SUB;
+  const x1 = margin + 10, x2 = W - margin - 10, y1 = margin + 10, y2 = H - margin - 10;
 
   if (!S.isEnded()) {
     for (let s = 0; s < SUB; s++) {
       for (const b of balls) {
         if (!b.alive) continue;
         b.x += b.vx * sdt; b.y += b.vy * sdt;
-        b.vx *= Math.pow(0.28, sdt); b.vy *= Math.pow(0.28, sdt);
+        b.vx *= Math.pow(0.46, sdt); b.vy *= Math.pow(0.46, sdt);
         if (Math.hypot(b.vx, b.vy) < 4) { b.vx = 0; b.vy = 0; }
-        if (b.x < x1) { b.x = x1; b.vx = Math.abs(b.vx) * 0.85; }
-        if (b.x > x2) { b.x = x2; b.vx = -Math.abs(b.vx) * 0.85; }
-        if (b.y < y1) { b.y = y1; b.vy = Math.abs(b.vy) * 0.85; }
-        if (b.y > y2) { b.y = y2; b.vy = -Math.abs(b.vy) * 0.85; }
+        if (b.x < x1) { b.x = x1; b.vx = Math.abs(b.vx) * 0.88; }
+        if (b.x > x2) { b.x = x2; b.vx = -Math.abs(b.vx) * 0.88; }
+        if (b.y < y1) { b.y = y1; b.vy = Math.abs(b.vy) * 0.88; }
+        if (b.y > y2) { b.y = y2; b.vy = -Math.abs(b.vy) * 0.88; }
       }
       for (let i = 0; i < balls.length; i++) for (let j = i + 1; j < balls.length; j++) {
         const a = balls[i], b = balls[j];
@@ -97,9 +187,9 @@ function step(ts) {
           b.x += nx * overlap * 0.5; b.y += ny * overlap * 0.5;
           const dvx = a.vx - b.vx, dvy = a.vy - b.vy, dot = dvx * nx + dvy * ny;
           if (dot > 0) {
-            a.vx -= dot * nx * 0.94; a.vy -= dot * ny * 0.94;
-            b.vx += dot * nx * 0.94; b.vy += dot * ny * 0.94;
-            if (s === 0 && dot > 35) S.beep(520, 0.03);
+            a.vx -= dot * nx * 0.96; a.vy -= dot * ny * 0.96;
+            b.vx += dot * nx * 0.96; b.vy += dot * ny * 0.96;
+            if (s === 0 && dot > 35) S.beep(560, 0.03);
           }
         }
       }
@@ -123,17 +213,13 @@ function step(ts) {
     }
     if (shotFired && allStopped()) {
       shotFired = false;
-      if (potted >= mission.pots) {
-        S.finishWithWait(true, Math.max(S.minScore, potted * 5));
-      } else if (shotsLeft <= 0) {
-        S.endRound(false, potted);
-      }
+      if (potted >= mission.pots) S.finishWithWait(true, Math.max(S.minScore, potted * 5));
+      else if (shotsLeft <= 0) S.endRound(false, potted);
     }
   }
 
   ctx.clearRect(0, 0, W, H);
-  // Mahogany rails & green velvet table
-  ctx.fillStyle = '#5c2d16'; ctx.beginPath(); ctx.roundRect(4, 4, W - 8, H - 8, 18); ctx.fill();
+  ctx.fillStyle = '#5c2d16'; ctx.beginPath(); ctx.roundRect(3, 3, W - 6, H - 6, 18); ctx.fill();
   const felt = ctx.createRadialGradient(W / 2, H / 2, 20, W / 2, H / 2, H * 0.65);
   felt.addColorStop(0, '#15803d'); felt.addColorStop(1, '#065f46');
   ctx.fillStyle = felt; ctx.beginPath(); ctx.roundRect(margin, margin, W - margin * 2, H - margin * 2, 10); ctx.fill();
@@ -145,81 +231,132 @@ function step(ts) {
     ctx.fillStyle = '#020617'; ctx.beginPath(); ctx.arc(pk.x, pk.y, pk.r - 1, 0, Math.PI * 2); ctx.fill();
   });
 
+  if (allStopped() && !S.isEnded() && balls[0]) {
+    const cue = balls[0], tr = traceAim();
+    const nx = Math.cos(aimAngle), ny = Math.sin(aimAngle);
+    if (tr) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.68)'; ctx.lineWidth = 1.8; ctx.setLineDash([5, 5]);
+      ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(tr.gx, tr.gy); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(tr.gx, tr.gy, cue.r, 0, Math.PI * 2); ctx.stroke();
+      if (tr.hitBall) {
+        const tx = tr.hitBall.x - tr.gx, ty = tr.hitBall.y - tr.gy, td = Math.hypot(tx, ty) || 1;
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(tr.hitBall.x, tr.hitBall.y);
+        ctx.lineTo(tr.hitBall.x + (tx / td) * 48, tr.hitBall.y + (ty / td) * 48); ctx.stroke();
+      }
+    }
+    const pull = 16 + cuePull * 46;
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 4.8; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cue.x - nx * pull, cue.y - ny * pull);
+    ctx.lineTo(cue.x - nx * (pull + 85), cue.y - ny * (pull + 85)); ctx.stroke();
+  }
+
   balls.forEach(b => {
     if (!b.alive) return;
     ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.arc(b.x + 2, b.y + 3, b.r, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(b.x - 3, b.y - 3, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.beginPath(); ctx.arc(b.x - 3, b.y - 3, 2.8, 0, Math.PI * 2); ctx.fill();
     if (b.id > 0) {
-      ctx.fillStyle = '#fff'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 8.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(b.id, b.x, b.y + 0.5);
     }
   });
-
-  if (aim && balls[0] && allStopped() && !S.isEnded()) {
-    const cue = balls[0], dx = cue.x - aim.x, dy = cue.y - aim.y, d = Math.min(120, Math.hypot(dx, dy));
-    if (d > 8) {
-      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
-      ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([6, 6]);
-      ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(cue.x + nx * 135, cue.y + ny * 135); ctx.stroke();
-      ctx.setLineDash([]);
-      // Animated cue stick
-      const pull = d * 0.4 + 16;
-      ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(cue.x - nx * pull, cue.y - ny * pull);
-      ctx.lineTo(cue.x - nx * (pull + 90), cue.y - ny * (pull + 90)); ctx.stroke();
-    }
-  }
   requestAnimationFrame(step);
 }
+
 function pt(e) {
   const r = canvas.getBoundingClientRect();
   const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
   return { x: t.clientX - r.left, y: t.clientY - r.top };
 }
-function startAim(e) {
-  if (S.isEnded() || !allStopped()) return;
-  const p = pt(e);
-  if (balls[0] && Math.hypot(p.x - balls[0].x, p.y - balls[0].y) < 75) aim = p;
+function aimAtPoint(p) {
+  if (!balls[0] || !allStopped() || S.isEnded()) return;
+  const dx = p.x - balls[0].x, dy = p.y - balls[0].y;
+  if (Math.hypot(dx, dy) > 8) aimAngle = Math.atan2(dy, dx);
 }
-function moveAim(e) { if (aim) aim = pt(e); }
-function releaseAim() {
-  if (!aim || !balls[0] || !allStopped() || S.isEnded()) { aim = null; return; }
-  const cue = balls[0], dx = cue.x - aim.x, dy = cue.y - aim.y, len = Math.hypot(dx, dy);
-  aim = null;
-  if (len < 12) return;
-  const pwr = Math.min(120, len) / 120;
-  cue.vx = (dx / len) * (pwr * 640 + 110);
-  cue.vy = (dy / len) * (pwr * 640 + 110);
-  shotsLeft = Math.max(0, shotsLeft - 1);
-  shotFired = true;
-  document.getElementById('shotsEl').textContent = shotsLeft;
-  S.beep(320, 0.06);
-}
-canvas.addEventListener('touchstart', e => { e.preventDefault(); startAim(e); }, { passive: false });
-canvas.addEventListener('touchmove', e => { e.preventDefault(); moveAim(e); }, { passive: false });
-canvas.addEventListener('touchend', releaseAim);
-canvas.addEventListener('mousedown', startAim);
-window.addEventListener('mousemove', moveAim);
-window.addEventListener('mouseup', releaseAim);
 
-S.watchCanvas(canvas, () => { resize(); if (!balls.length) rackBalls(); });
+// Table drag aims accurately; if started near cue ball and pulled back, also controls pull power
+canvas.addEventListener('touchstart', e => {
+  e.preventDefault();
+  if (!allStopped() || S.isEnded() || !balls[0]) return;
+  const p = pt(e);
+  if (Math.hypot(p.x - balls[0].x, p.y - balls[0].y) < 42) dragCue = { mode: 'slingshot' };
+  else { dragCue = { mode: 'aim' }; aimAtPoint(p); }
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!dragCue || !allStopped() || !balls[0]) return;
+  const p = pt(e);
+  if (dragCue.mode === 'slingshot') {
+    const dx = balls[0].x - p.x, dy = balls[0].y - p.y, len = Math.hypot(dx, dy);
+    if (len > 8) { aimAngle = Math.atan2(dy, dx); setPowerUi(Math.min(1, len / 100)); }
+  } else aimAtPoint(p);
+}, { passive: false });
+canvas.addEventListener('touchend', () => {
+  if (dragCue && dragCue.mode === 'slingshot' && cuePull > 0.08) {
+    const pwr = cuePull; setPowerUi(0); fireCue(pwr);
+  }
+  dragCue = null;
+});
+canvas.addEventListener('mousedown', e => {
+  if (!allStopped() || S.isEnded()) return;
+  dragCue = { mode: 'aim' }; aimAtPoint(pt(e));
+});
+window.addEventListener('mousemove', e => { if (dragCue && dragCue.mode === 'aim') aimAtPoint(pt(e)); });
+window.addEventListener('mouseup', () => { dragCue = null; });
+
+// Dedicated Right Power Bar controls (100% power guaranteed regardless of cue position)
+let pwrDragging = false;
+function updatePowerFromClientY(clientY) {
+  const rect = pwrTrack.getBoundingClientRect();
+  const rel = (clientY - rect.top) / Math.max(1, rect.height);
+  setPowerUi(Math.max(0, Math.min(1, rel)));
+}
+pwrPanel.addEventListener('touchstart', e => {
+  e.preventDefault(); if (!allStopped() || S.isEnded()) return;
+  pwrDragging = true; updatePowerFromClientY(e.touches[0].clientY);
+}, { passive: false });
+pwrPanel.addEventListener('touchmove', e => {
+  e.preventDefault(); if (!pwrDragging) return;
+  updatePowerFromClientY(e.touches[0].clientY);
+}, { passive: false });
+pwrPanel.addEventListener('touchend', () => {
+  if (!pwrDragging) return;
+  pwrDragging = false;
+  const pwr = cuePull; setPowerUi(0);
+  if (pwr >= 0.08) fireCue(pwr);
+});
+pwrPanel.addEventListener('mousedown', e => {
+  if (!allStopped() || S.isEnded()) return;
+  pwrDragging = true; updatePowerFromClientY(e.clientY);
+});
+window.addEventListener('mousemove', e => { if (pwrDragging) updatePowerFromClientY(e.clientY); });
+window.addEventListener('mouseup', () => {
+  if (!pwrDragging) return;
+  pwrDragging = false;
+  const pwr = cuePull; setPowerUi(0);
+  if (pwr >= 0.08) fireCue(pwr);
+});
+
+S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 5,
+  target: 4,
   autoWin: false,
   customProgress: () => ({
     cur: Math.min(mission.pots, potted),
     max: mission.pots,
-    ar: `أدخل ${mission.pots} كرات (${shotsLeft} ضربة متبقية)`,
-    en: `Pocket ${mission.pots} balls (${shotsLeft} shots left)`,
+    ar: `أدخل ${mission.pots} كرات في ${mission.shots} ضربات`,
+    en: `Pot ${mission.pots} balls in ${mission.shots} shots`,
     readyToWin: potted >= mission.pots,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ pots: 4, shots: 8 }, { pots: 5, shots: 9 }, { pots: 6, shots: 10 }]);
-  shotsLeft = mission.shots; potted = 0; shotFired = false; aim = null;
-  resize(); rackBalls();
+  mission = S.pickMission([{ pots: 4, shots: 10 }, { pots: 5, shots: 11 }, { pots: 6, shots: 12 }]);
+  shotsLeft = mission.shots; potted = 0; dragCue = null; shotFired = false;
   document.getElementById('shotsEl').textContent = shotsLeft;
+  resize(); rackBalls(); S.refreshGoal();
 });
 requestAnimationFrame(step);
 </script>

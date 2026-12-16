@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -18,11 +20,10 @@ class WebGameScreen extends StatefulWidget {
   final String assetPath;
   final int minSeconds;
   final int minScore;
+  final int lbPoints;
   final Color accentColor;
   final bool adsSupportedCountry;
   final int initialRemainingClaims;
-  final int initialComboProgress;
-  final bool initialIsNextCombo;
 
   const WebGameScreen({
     super.key,
@@ -31,11 +32,10 @@ class WebGameScreen extends StatefulWidget {
     required this.assetPath,
     required this.minSeconds,
     required this.minScore,
+    this.lbPoints = 15,
     required this.accentColor,
     required this.adsSupportedCountry,
     required this.initialRemainingClaims,
-    required this.initialComboProgress,
-    required this.initialIsNextCombo,
   });
 
   @override
@@ -49,16 +49,12 @@ class _WebGameScreenState extends State<WebGameScreen> {
   bool _adsSupported = true;
   String? _sessionToken;
   late int _remainingClaims;
-  late int _comboProgress;
-  late bool _isNextCombo;
 
   @override
   void initState() {
     super.initState();
     _adsSupported = widget.adsSupportedCountry;
     _remainingClaims = widget.initialRemainingClaims;
-    _comboProgress = widget.initialComboProgress;
-    _isNextCombo = widget.initialIsNextCombo;
     _initController();
     _prepareRound();
   }
@@ -71,20 +67,21 @@ class _WebGameScreenState extends State<WebGameScreen> {
       });
     }
 
-    AdHelper.loadRewardedAd();
+    if (_adsSupported) {
+      AdHelper.loadRewardedAd();
+    }
     AdHelper.loadInterstitialAd();
 
     if (!mounted) return;
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final token = auth.token;
-    if (!auth.isGuest && token != null && _adsSupported && _remainingClaims > 0) {
+    // Start session whenever logged in so wins record Leaderboard Points even in Fun Mode or after 20 boxes.
+    if (!auth.isGuest && token != null) {
       final res = await ApiService.startGameSession(token, widget.gameKey);
       if (mounted && res['status'] == 'success') {
         setState(() {
           _sessionToken = res['session_token'] as String?;
           _remainingClaims = (res['remaining_claims'] ?? _remainingClaims) as int;
-          _comboProgress = (res['combo_progress'] ?? _comboProgress) as int;
-          _isNextCombo = res['is_next_combo'] == true;
         });
       }
     }
@@ -189,358 +186,246 @@ class _WebGameScreenState extends State<WebGameScreen> {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
 
-    final canClaimBox = won &&
+    int lbEarned = 0;
+    int? myWeekRank;
+    int? myWeekScore;
+    bool canClaimBox = won &&
         !auth.isGuest &&
         auth.token != null &&
         _adsSupported &&
         _remainingClaims > 0 &&
         _sessionToken != null;
 
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogCtx) {
-        bool isClaimingAd = false;
-        String? adNotice;
+    if (won && !auth.isGuest && auth.token != null && _sessionToken != null) {
+      final winRes = await ApiService.recordGameWin(
+        auth.token!,
+        sessionToken: _sessionToken!,
+        score: score,
+        won: true,
+      );
+      if (winRes['status'] == 'success') {
+        lbEarned = (winRes['lb_points_earned'] is num) ? (winRes['lb_points_earned'] as num).toInt() : 0;
+        myWeekRank = (winRes['my_week_rank'] is num) ? (winRes['my_week_rank'] as num).toInt() : null;
+        myWeekScore = (winRes['my_week_score'] is num) ? (winRes['my_week_score'] as num).toInt() : null;
+        if (winRes['can_claim_box'] is bool) {
+          canClaimBox = winRes['can_claim_box'] == true;
+        }
+        if (winRes['remaining_claims'] is num) {
+          _remainingClaims = (winRes['remaining_claims'] as num).toInt();
+        }
+      }
+    }
 
-        return StatefulBuilder(
-          builder: (ctx, setModalState) {
-            final surface = isDark ? AppColors.darkSurface : Colors.white;
-            final textCol = isDark ? Colors.white : const Color(0xFF0F172A);
-            final mutedCol = isDark ? Colors.white70 : Colors.black54;
+    if (!mounted) {
+      _roundDialogOpen = false;
+      return;
+    }
 
-            return Dialog(
-              backgroundColor: Colors.transparent,
-              insetPadding: const EdgeInsets.symmetric(horizontal: 22),
-              child: Container(
-                padding: const EdgeInsets.all(22),
-                decoration: BoxDecoration(
-                  color: surface,
-                  borderRadius: BorderRadius.circular(24),
-                  border: Border.all(
-                    color: canClaimBox
-                        ? (_isNextCombo
-                            ? const Color(0xFFF59E0B)
-                            : widget.accentColor.withValues(alpha: 0.6))
-                        : Colors.white12,
-                    width: 1.5,
+    String? nextAction;
+    if (won && canClaimBox) {
+      nextAction = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => _MysteryRewardDialog(
+          isDark: isDark,
+          isAr: isAr,
+          accentColor: widget.accentColor,
+          score: score,
+          elapsed: elapsed,
+          lbEarned: lbEarned,
+          myWeekRank: myWeekRank,
+          myWeekScore: myWeekScore,
+          onWatchAdAndClaim: () async {
+            final completer = _AdClaimResult();
+            AdHelper.showRewardedAd(
+              () async {
+                final claimRes = await ApiService.claimGameSession(
+                  auth.token!,
+                  sessionToken: _sessionToken!,
+                  score: score,
+                  won: true,
+                );
+                await auth.refreshProfile();
+                if (!mounted) {
+                  completer.resolveCancelled();
+                  return;
+                }
+                if (claimRes['status'] == 'success') {
+                  final pts = (claimRes['points_won'] ?? 1) as int;
+                  final rem = (claimRes['remaining_claims'] ?? (_remainingClaims - 1)) as int;
+                  setState(() => _remainingClaims = rem);
+                  completer.resolveSuccess(pts);
+                } else {
+                  completer.resolveError(
+                    claimRes['message']?.toString() ?? (isAr ? 'تعذر استلام المكافأة.' : 'Could not claim reward.'),
+                  );
+                }
+              },
+              () {
+                if (!completer.done) {
+                  completer.resolveCancelled();
+                }
+              },
+              onAdNotReady: () {
+                completer.resolveError(
+                  isAr
+                      ? 'الإعلان قيد التجهيز — اضغط مرة أخرى بعد ثوانٍ.'
+                      : 'Ad is still loading — tap again in a few seconds.',
+                );
+              },
+              onExcessiveFails: () {
+                completer.resolveError(
+                  isAr
+                      ? 'تعذر تحميل الإعلان الآن — يرجى المحاولة لاحقاً.'
+                      : 'Ad unavailable right now — please try again later.',
+                );
+              },
+              onVpnDetected: () {
+                completer.resolveError(
+                  isAr
+                      ? 'يرجى إيقاف الـ VPN لفتح صندوق المكافأة.'
+                      : 'Please disable VPN to open reward boxes.',
+                );
+              },
+            );
+            return completer.wait();
+          },
+        ),
+      );
+    } else {
+      nextAction = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogCtx) => Dialog(
+          backgroundColor: Colors.transparent,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Container(
+            padding: const EdgeInsets.all(22),
+            decoration: BoxDecoration(
+              color: isDark ? AppColors.darkSurface : Colors.white,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(
+                color: won ? const Color(0xFF10B981).withValues(alpha: 0.5) : Colors.white12,
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(15),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: (won ? const Color(0xFF10B981) : widget.accentColor).withValues(alpha: 0.14),
+                  ),
+                  child: Icon(
+                    won ? Icons.emoji_events_rounded : Icons.sports_esports_rounded,
+                    size: 40,
+                    color: won ? const Color(0xFF10B981) : widget.accentColor,
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: (canClaimBox ? const Color(0xFFF59E0B) : widget.accentColor)
-                            .withValues(alpha: 0.14),
-                      ),
-                      child: Icon(
-                        canClaimBox
-                            ? Icons.card_giftcard_rounded
-                            : (won ? Icons.emoji_events_rounded : Icons.sports_esports_rounded),
-                        size: 42,
-                        color: canClaimBox ? const Color(0xFFF59E0B) : widget.accentColor,
-                      ),
+                const SizedBox(height: 12),
+                Text(
+                  won
+                      ? (isAr ? 'انتصار رائع!' : 'Victory!')
+                      : (isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.royalBlue,
+                    fontSize: 18.5,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  isAr ? 'النتيجة: $score • المدة: $elapsed ثانية' : 'Score: $score • ${elapsed}s',
+                  style: TextStyle(
+                    color: isDark ? Colors.white70 : Colors.black54,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (won && lbEarned > 0) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    const SizedBox(height: 14),
-                    Text(
-                      canClaimBox
-                          ? (_isNextCombo
-                              ? (isAr ? 'صندوق الكومبو الذهبي جاهز!' : 'Golden Combo Box Ready!')
-                              : (isAr ? 'أحسنت! صندوق نقاطك جاهز' : 'Well Done! Mystery Box Ready'))
-                          : (won
-                              ? (isAr ? 'اكتملت الجولة بنجاح!' : 'Round Completed!')
-                              : (isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again')),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: textCol,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
+                    child: Text(
                       isAr
-                          ? 'نتيجة المرحلة: $score • المدة: $elapsed ثانية'
-                          : 'Stage Score: $score • Duration: ${elapsed}s',
-                      style: TextStyle(color: mutedCol, fontSize: 13, fontWeight: FontWeight.w600),
+                          ? '🏆 أُضيفت +$lbEarned نقطة لرصيدك بالصدارة'
+                          : '🏆 +$lbEarned Leaderboard Points added',
+                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.w800),
                     ),
-                    const SizedBox(height: 12),
-                    if (canClaimBox)
-                      Text(
-                        isAr
-                            ? 'أتممت تحدي المرحلة بنجاح! شاهد إعلاناً قصيراً لفتح صندوق المكافأة وإضافة النقاط لرصيدك.'
-                            : 'Stage completed! Watch a short rewarded video to open your Reward Box.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: mutedCol, fontSize: 12.8, height: 1.45),
-                      )
-                    else
-                      Text(
-                        auth.isGuest
-                            ? (isAr
-                                ? 'سجّل الدخول بحسابك لجمع النقاط من الصناديق.'
-                                : 'Sign in to earn points from reward boxes.')
-                            : (!_adsSupported
-                                ? (isAr
-                                    ? 'أنت تلعب في وضع الترفيه المجاني.'
-                                    : 'Playing in Fun Mode.')
-                                : (_remainingClaims <= 0
-                                    ? (isAr
-                                        ? 'وصلت للحد اليومي للصناديق (20 صندوقاً). استمتع باللعب للترفيه وعد غداً!'
-                                        : 'Daily limit (20 boxes) reached. Enjoy free play or return tomorrow!')
-                                    : (isAr
-                                        ? 'يُفتح الصندوق عند إتمام هدف اللعبة بالكامل — حاول جولة جديدة!'
-                                        : 'Complete the full game objective to unlock the Reward Box — try again!'))),
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: mutedCol, fontSize: 12.5, height: 1.4),
-                      ),
-                    if (adNotice != null) ...[
-                      const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: Colors.orange.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(12),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Navigator.of(dialogCtx).pop('replay'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: widget.accentColor,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
                         ),
                         child: Text(
-                          adNotice!,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.orangeAccent,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          isAr ? 'جولة جديدة' : 'Play Again',
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),
-                    ],
-                    const SizedBox(height: 18),
-                    if (canClaimBox) ...[
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton.icon(
-                          onPressed: isClaimingAd
-                              ? null
-                              : () {
-                                  setModalState(() {
-                                    isClaimingAd = true;
-                                    adNotice = null;
-                                  });
-                                  AdHelper.showRewardedAd(
-                                    () async {
-                                      final claimRes = await ApiService.claimGameSession(
-                                        auth.token!,
-                                        sessionToken: _sessionToken!,
-                                        score: score,
-                                        won: true,
-                                      );
-                                      await auth.refreshProfile();
-                                      if (!mounted) return;
-                                      if (claimRes['status'] == 'success') {
-                                        final pts = (claimRes['points_won'] ?? 1) as int;
-                                        final combo = claimRes['is_combo_box'] == true;
-                                        setState(() {
-                                          _remainingClaims =
-                                              (claimRes['remaining_claims'] ?? (_remainingClaims - 1)) as int;
-                                          _comboProgress = (claimRes['combo_progress'] ?? 0) as int;
-                                          _isNextCombo = claimRes['is_next_combo'] == true;
-                                        });
-                                        if (dialogCtx.mounted) Navigator.of(dialogCtx).pop();
-                                        await _showBoxResultDialog(pts, combo);
-                                      } else {
-                                        setModalState(() {
-                                          isClaimingAd = false;
-                                          adNotice = claimRes['message']?.toString() ??
-                                              (isAr ? 'تعذر استلام المكافأة.' : 'Could not claim reward.');
-                                        });
-                                      }
-                                    },
-                                    () {
-                                      if (dialogCtx.mounted) {
-                                        setModalState(() => isClaimingAd = false);
-                                      }
-                                    },
-                                    onAdNotReady: () {
-                                      if (dialogCtx.mounted) {
-                                        setModalState(() {
-                                          isClaimingAd = false;
-                                          adNotice = isAr
-                                              ? 'الإعلان قيد التجهيز — اضغط مرة أخرى بعد ثوانٍ دون خسارة فوزك.'
-                                              : 'Ad is still loading — tap again in a few seconds.';
-                                        });
-                                      }
-                                    },
-                                    onVpnDetected: () {
-                                      if (dialogCtx.mounted) {
-                                        setModalState(() {
-                                          isClaimingAd = false;
-                                          adNotice = isAr
-                                              ? 'يرجى إيقاف الـ VPN لفتح صندوق المكافأة.'
-                                              : 'Please disable VPN to open reward boxes.';
-                                        });
-                                      }
-                                    },
-                                  );
-                                },
-                          icon: isClaimingAd
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                )
-                              : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
-                          label: Text(
-                            isClaimingAd
-                                ? (isAr ? 'جاري تجهيز الإعلان...' : 'Loading Ad...')
-                                : (isAr ? 'شاهد إعلاناً وافتح الصندوق' : 'Watch Ad & Open Box'),
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800),
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF59E0B),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                          ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogCtx).pop('close'),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                        ),
+                        child: Text(
+                          isAr ? 'إغلاق' : 'Close',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                       ),
-                      const SizedBox(height: 10),
-                    ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: isClaimingAd
-                                ? null
-                                : () async {
-                                    Navigator.of(dialogCtx).pop();
-                                    _roundDialogOpen = false;
-                                    await _restartRound(triggerTransitionAd: true);
-                                  },
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: Text(isAr ? 'لعب مجدداً' : 'Play Again'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextButton(
-                            onPressed: isClaimingAd
-                                ? null
-                                : () async {
-                                    Navigator.of(dialogCtx).pop();
-                                    _roundDialogOpen = false;
-                                    await AdHelper.maybeShowGameTransitionInterstitial(
-                                      context,
-                                      authToken: auth.token,
-                                    );
-                                    if (mounted) Navigator.of(context).pop();
-                                  },
-                            style: TextButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                            ),
-                            child: Text(isAr ? 'الخروج' : 'Exit'),
-                          ),
-                        ),
-                      ],
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        );
-      },
-    );
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     _roundDialogOpen = false;
-  }
-
-  Future<void> _showBoxResultDialog(int pointsWon, bool isComboBox) async {
     if (!mounted) return;
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
 
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              isComboBox ? Icons.auto_awesome_rounded : Icons.monetization_on_rounded,
-              color: const Color(0xFFF59E0B),
-              size: 28,
-            ),
-            const SizedBox(width: 8),
-            Text(
-              isComboBox
-                  ? (isAr ? 'صندوق الكومبو الذهبي!' : 'Golden Combo Box!')
-                  : (isAr ? 'تم فتح الصندوق!' : 'Box Opened!'),
-              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
-            ),
-          ],
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '+$pointsWon ${isAr ? 'نقطة' : 'pts'}',
-              style: const TextStyle(
-                color: Color(0xFFF59E0B),
-                fontSize: 38,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              isAr
-                  ? 'تمت إضافة المكافأة إلى رصيدك مباشرة.'
-                  : 'Added directly to your Nishan points balance.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontSize: 13),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.of(ctx).pop();
-              if (mounted) Navigator.of(context).pop();
-            },
-            child: Text(isAr ? 'العودة' : 'Done'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              Navigator.of(ctx).pop();
-              await _restartRound(triggerTransitionAd: false);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: widget.accentColor,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            ),
-            child: Text(isAr ? 'جولة جديدة' : 'New Round'),
-          ),
-        ],
-      ),
-    );
-    if (mounted) {
+    if (lbEarned > 0) {
       AppNotifications.showSuccess(
         context,
-        isAr ? '🎉 تمت إضافة +$pointsWon نقطة إلى حسابك' : '🎉 Added +$pointsWon points to your balance',
+        isAr ? '🏆 +$lbEarned نقطة في صدارة الأسبوع' : '🏆 +$lbEarned Weekly Leaderboard Points',
       );
+    }
+
+    if (nextAction == 'replay') {
+      await _restartRound(triggerTransitionAd: true);
+    } else if (nextAction == 'exit') {
+      await AdHelper.maybeShowGameTransitionInterstitial(context, authToken: auth.token);
+      if (mounted) Navigator.of(context).pop();
+    } else {
+      // Closed cleanly after stage end — prepare fresh round ready if they tap restart in game
+      _sessionToken = null;
+      await _prepareRound();
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDark;
-    final isAr = Localizations.localeOf(context).languageCode == 'ar';
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF071124) : const Color(0xFFF1F5F9),
@@ -558,27 +443,20 @@ class _WebGameScreenState extends State<WebGameScreen> {
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: (_adsSupported ? const Color(0xFFF59E0B) : Colors.blueGrey)
-                    .withValues(alpha: 0.16),
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    _adsSupported ? Icons.card_giftcard_rounded : Icons.sports_esports_rounded,
-                    size: 15,
-                    color: _adsSupported ? const Color(0xFFF59E0B) : Colors.blueGrey,
-                  ),
-                  const SizedBox(width: 5),
+                  const Icon(Icons.emoji_events_rounded, size: 15, color: Color(0xFFF59E0B)),
+                  const SizedBox(width: 4),
                   Text(
-                    _adsSupported
-                        ? '$_remainingClaims'
-                        : (isAr ? 'ترفيه' : 'Fun'),
-                    style: TextStyle(
+                    '+${widget.lbPoints}',
+                    style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
-                      color: _adsSupported ? const Color(0xFFF59E0B) : Colors.blueGrey,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFF59E0B),
                     ),
                   ),
                 ],
@@ -590,10 +468,486 @@ class _WebGameScreenState extends State<WebGameScreen> {
       body: Stack(
         children: [
           SafeArea(child: WebViewWidget(controller: _controller)),
-          if (_isLoadingPage)
-            const Center(child: CircularProgressIndicator()),
+          if (_isLoadingPage) const Center(child: CircularProgressIndicator()),
         ],
       ),
     );
   }
+}
+
+class _AdClaimOutcome {
+  final int? pointsWon;
+  final String? error;
+  final bool cancelled;
+
+  _AdClaimOutcome({this.pointsWon, this.error, this.cancelled = false});
+}
+
+class _AdClaimResult {
+  final Completer<_AdClaimOutcome> _completer = Completer<_AdClaimOutcome>();
+  bool get done => _completer.isCompleted;
+
+  void resolveSuccess(int pts) {
+    if (!done) _completer.complete(_AdClaimOutcome(pointsWon: pts));
+  }
+
+  void resolveError(String msg) {
+    if (!done) _completer.complete(_AdClaimOutcome(error: msg));
+  }
+
+  void resolveCancelled() {
+    if (!done) _completer.complete(_AdClaimOutcome(cancelled: true));
+  }
+
+  Future<_AdClaimOutcome> wait() => _completer.future;
+}
+
+class _MysteryRewardDialog extends StatefulWidget {
+  final bool isDark;
+  final bool isAr;
+  final Color accentColor;
+  final int score;
+  final int elapsed;
+  final int lbEarned;
+  final int? myWeekRank;
+  final int? myWeekScore;
+  final Future<_AdClaimOutcome> Function() onWatchAdAndClaim;
+
+  const _MysteryRewardDialog({
+    required this.isDark,
+    required this.isAr,
+    required this.accentColor,
+    required this.score,
+    required this.elapsed,
+    required this.lbEarned,
+    this.myWeekRank,
+    this.myWeekScore,
+    required this.onWatchAdAndClaim,
+  });
+
+  @override
+  State<_MysteryRewardDialog> createState() => _MysteryRewardDialogState();
+}
+
+class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerProviderStateMixin {
+  late final AnimationController _idleCtrl;
+  late final AnimationController _wobbleCtrl;
+  late final AnimationController _openCtrl;
+
+  bool _isClaiming = false;
+  bool _opened = false;
+  int _pointsWon = 0;
+  String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    _idleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1450),
+    )..repeat(reverse: true);
+    _wobbleCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+    );
+    _openCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 950),
+    );
+  }
+
+  @override
+  void dispose() {
+    _idleCtrl.dispose();
+    _wobbleCtrl.dispose();
+    _openCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _triggerOpenFlow() async {
+    if (_isClaiming || _opened) return;
+    HapticFeedback.lightImpact();
+    setState(() {
+      _isClaiming = true;
+      _notice = null;
+    });
+    _wobbleCtrl.repeat(reverse: true);
+
+    final outcome = await widget.onWatchAdAndClaim();
+    if (!mounted) return;
+    _wobbleCtrl.stop();
+    _wobbleCtrl.value = 0;
+
+    if (outcome.pointsWon != null) {
+      HapticFeedback.mediumImpact();
+      setState(() {
+        _isClaiming = false;
+        _opened = true;
+        _pointsWon = outcome.pointsWon!;
+      });
+      await _openCtrl.forward();
+    } else {
+      setState(() {
+        _isClaiming = false;
+        _notice = outcome.error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final surface = widget.isDark ? AppColors.darkSurface : Colors.white;
+    final textCol = widget.isDark ? Colors.white : const Color(0xFF0F172A);
+    final mutedCol = widget.isDark ? Colors.white70 : Colors.black54;
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 22),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+        decoration: BoxDecoration(
+          color: surface,
+          borderRadius: BorderRadius.circular(26),
+          border: Border.all(
+            color: _opened
+                ? const Color(0xFFF59E0B)
+                : const Color(0xFFF59E0B).withValues(alpha: 0.55),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: const Color(0xFFF59E0B).withValues(alpha: _opened ? 0.28 : 0.14),
+              blurRadius: 28,
+              spreadRadius: 2,
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: Listenable.merge([_idleCtrl, _wobbleCtrl, _openCtrl]),
+              builder: (_, __) {
+                final bobY = _opened ? 0.0 : (-4.5 + _idleCtrl.value * 9.0);
+                final rotZ = _isClaiming
+                    ? (math.sin(_wobbleCtrl.value * math.pi * 2) * 0.09)
+                    : (_opened ? 0.0 : (math.sin(_idleCtrl.value * math.pi) * 0.015));
+                final scale = _isClaiming
+                    ? (1.0 + _wobbleCtrl.value * 0.06)
+                    : (_opened ? 1.0 : (1.0 + _idleCtrl.value * 0.025));
+
+                return Transform.translate(
+                  offset: Offset(0, bobY),
+                  child: Transform.rotate(
+                    angle: rotZ,
+                    child: Transform.scale(
+                      scale: scale,
+                      child: SizedBox(
+                        width: 150,
+                        height: 126,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            CustomPaint(
+                              size: const Size(150, 126),
+                              painter: _TreasureChestPainter(
+                                openProgress: _openCtrl.value,
+                                shimmer: _idleCtrl.value,
+                                isDark: widget.isDark,
+                              ),
+                            ),
+                            if (_opened && _openCtrl.value > 0.28)
+                              Transform.scale(
+                                scale: Curves.elasticOut.transform(
+                                  ((_openCtrl.value - 0.28) / 0.72).clamp(0.0, 1.0),
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    gradient: const LinearGradient(
+                                      colors: [Color(0xFFF59E0B), Color(0xFFFDE047)],
+                                    ),
+                                    borderRadius: BorderRadius.circular(18),
+                                    boxShadow: [
+                                      BoxShadow(
+                                        color: const Color(0xFFF59E0B).withValues(alpha: 0.55),
+                                        blurRadius: 16,
+                                      ),
+                                    ],
+                                  ),
+                                  child: Text(
+                                    '+$_pointsWon ${widget.isAr ? 'نقطة' : 'pts'}',
+                                    style: const TextStyle(
+                                      color: Color(0xFF0F172A),
+                                      fontSize: 22,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            Text(
+              _opened
+                  ? (widget.isAr ? '🎉 تم فتح الصندوق!' : '🎉 Mystery Box Opened!')
+                  : (widget.isAr ? 'صندوق المفاجآت جاهز!' : 'Mystery Box Unlocked!'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: textCol, fontSize: 19, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              _opened
+                  ? (widget.isAr
+                      ? 'تمت إضافة +$_pointsWon نقطة إلى محفظتك بنجاح'
+                      : '+$_pointsWon points added directly to your wallet!')
+                  : (widget.isAr
+                      ? 'نتيجة المرحلة: ${widget.score} • المدة: ${widget.elapsed}ث'
+                      : 'Stage Score: ${widget.score} • Time: ${widget.elapsed}s'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: mutedCol, fontSize: 12.8, fontWeight: FontWeight.w700),
+            ),
+            if (widget.lbEarned > 0) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Text(
+                  widget.isAr
+                      ? '🏆 +${widget.lbEarned} نقطة صدارة${widget.myWeekRank != null ? ' • مركزك #${widget.myWeekRank}' : ''}'
+                      : '🏆 +${widget.lbEarned} Leaderboard Pts${widget.myWeekRank != null ? ' • Rank #${widget.myWeekRank}' : ''}',
+                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 11.8, fontWeight: FontWeight.w800),
+                ),
+              ),
+            ],
+            if (_notice != null) ...[
+              const SizedBox(height: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                decoration: BoxDecoration(
+                  color: Colors.orange.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  _notice!,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            if (!_opened) ...[
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: ElevatedButton.icon(
+                  onPressed: _isClaiming ? null : _triggerOpenFlow,
+                  icon: _isClaiming
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                        )
+                      : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
+                  label: Text(
+                    _isClaiming
+                        ? (widget.isAr ? 'جاري تجهيز الصندوق...' : 'Preparing Box...')
+                        : (widget.isAr ? 'شاهد إعلان لفتح الصندوق' : 'Watch Ad to Open Box'),
+                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFF59E0B),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _isClaiming ? null : () => Navigator.of(context).pop('close'),
+                  style: TextButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  child: Text(
+                    widget.isAr ? 'إغلاق' : 'Close',
+                    style: TextStyle(color: mutedCol, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ] else ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.of(context).pop('replay'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: widget.accentColor,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      child: Text(
+                        widget.isAr ? 'جولة جديدة' : 'Play Again',
+                        style: const TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop('close'),
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                      ),
+                      child: Text(
+                        widget.isAr ? 'إغلاق' : 'Close',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TreasureChestPainter extends CustomPainter {
+  final double openProgress;
+  final double shimmer;
+  final bool isDark;
+
+  _TreasureChestPainter({
+    required this.openProgress,
+    required this.shimmer,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final cx = size.width / 2;
+    final cy = size.height * 0.62;
+
+    // Ambient golden aura
+    final auraRadius = 46 + openProgress * 26 + shimmer * 5;
+    final auraPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFFFDE047).withValues(alpha: 0.30 + openProgress * 0.35),
+          const Color(0xFFF59E0B).withValues(alpha: 0.0),
+        ],
+      ).createShader(Rect.fromCircle(center: Offset(cx, cy - 8), radius: auraRadius));
+    canvas.drawCircle(Offset(cx, cy - 8), auraRadius, auraPaint);
+
+    // Sunburst rays + confetti sparkles when opening
+    if (openProgress > 0.05) {
+      final rayPaint = Paint()
+        ..color = const Color(0xFFFDE047).withValues(alpha: 0.32 * openProgress)
+        ..strokeWidth = 3.2
+        ..strokeCap = StrokeCap.round;
+      for (int i = 0; i < 9; i++) {
+        final angle = -math.pi + (i / 8) * math.pi;
+        const r1 = 18.0;
+        final r2 = 34.0 + openProgress * 32.0;
+        canvas.drawLine(
+          Offset(cx + math.cos(angle) * r1, cy - 10 + math.sin(angle) * r1),
+          Offset(cx + math.cos(angle) * r2, cy - 10 + math.sin(angle) * r2),
+          rayPaint,
+        );
+      }
+
+      final sparkColors = [
+        const Color(0xFFFDE047),
+        const Color(0xFF10B981),
+        const Color(0xFF38BDF8),
+        const Color(0xFFF43F5E),
+      ];
+      for (int i = 0; i < 14; i++) {
+        final a = -math.pi * 0.95 + (i / 13) * math.pi * 0.90;
+        final d = 22 + openProgress * (36 + (i % 3) * 14);
+        final sp = Paint()
+          ..color = sparkColors[i % sparkColors.length].withValues(alpha: (1 - openProgress * 0.3).clamp(0.0, 1.0));
+        canvas.drawCircle(
+          Offset(cx + math.cos(a) * d, cy - 12 + math.sin(a) * d),
+          (i % 2 == 0 ? 3.2 : 2.3),
+          sp,
+        );
+      }
+    }
+
+    // Chest base
+    final baseRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(cx, cy + 12), width: 78, height: 40),
+      const Radius.circular(10),
+    );
+    final basePaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF1E3A8A), Color(0xFF0A1D4E)],
+      ).createShader(baseRect.outerRect);
+    canvas.drawRRect(baseRect, basePaint);
+
+    // Inner glow cavity when open
+    if (openProgress > 0.08) {
+      final glowRect = RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset(cx, cy - 6), width: 68, height: 14),
+        const Radius.circular(6),
+      );
+      canvas.drawRRect(
+        glowRect,
+        Paint()..color = const Color(0xFFFDE047).withValues(alpha: 0.75 * openProgress),
+      );
+    }
+
+    // Gold base straps
+    final goldBorder = Paint()
+      ..color = const Color(0xFFF59E0B)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.2;
+    canvas.drawRRect(baseRect, goldBorder);
+    canvas.drawLine(Offset(cx - 22, cy - 6), Offset(cx - 22, cy + 32), goldBorder);
+    canvas.drawLine(Offset(cx + 22, cy - 6), Offset(cx + 22, cy + 32), goldBorder);
+
+    // Chest lid (rotates/lifts backward smoothly on openProgress)
+    canvas.save();
+    canvas.translate(cx - 39, cy - 8);
+    canvas.rotate(-openProgress * 0.78);
+    final lidRect = RRect.fromRectAndRadius(
+      const Rect.fromLTWH(0, -22, 78, 24),
+      const Radius.circular(10),
+    );
+    final lidPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
+      ).createShader(lidRect.outerRect);
+    canvas.drawRRect(lidRect, lidPaint);
+    canvas.drawRRect(lidRect, goldBorder);
+    // Clasp lock
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(const Rect.fromLTWH(32, -5, 14, 14), const Radius.circular(4)),
+      Paint()..color = const Color(0xFFFDE047),
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _TreasureChestPainter oldDelegate) =>
+      oldDelegate.openProgress != openProgress || oldDelegate.shimmer != shimmer;
 }

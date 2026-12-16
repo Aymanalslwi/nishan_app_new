@@ -17,7 +17,6 @@
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
-      <button class="btn primary" id="claimBtn" disabled></button>
     </div>
     <div class="hint" id="hint">اسحب من القوس للتصويب نحو اللوحة المتحركة مع مراعاة اتجاه الرياح!</div>
   </div>
@@ -107,19 +106,23 @@ function step(ts) {
     ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(targetX + st.dx, st.y, 3, 0, Math.PI * 2); ctx.fill();
   });
 
-  // Bow at bottom
-  const bx = W / 2, by = H - 54;
-  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4;
+  // Bow at bottom with dynamic bowstring
+  const bx = W / 2, by = H - 48;
+  const pullVec = (aim && !arrow && !S.isEnded())
+    ? { dx: aim.sx - aim.cx, dy: aim.sy - aim.cy }
+    : null;
+  const pullLen = pullVec ? Math.hypot(pullVec.dx, pullVec.dy) : 0;
+  const strOffset = pullVec && pullLen > 10 && pullVec.dy < -6 ? Math.min(24, pullLen * 0.25) : 0;
+  ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bx - 30, by + 6); ctx.lineTo(bx, by + 6 + strOffset); ctx.lineTo(bx + 30, by + 6); ctx.stroke();
+  ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 4.5;
   ctx.beginPath(); ctx.arc(bx, by + 24, 34, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke();
 
-  if (aim && !arrow && !S.isEnded()) {
-    const dx = bx - aim.x, dy = by - aim.y, d = Math.min(95, Math.hypot(dx, dy));
-    if (d > 10) {
-      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
-      ctx.strokeStyle = 'rgba(251, 191, 36, 0.75)'; ctx.lineWidth = 2; ctx.setLineDash([5, 5]);
-      ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + nx * 160, by + ny * 160); ctx.stroke();
-      ctx.setLineDash([]);
-    }
+  if (pullVec && pullLen > 10 && pullVec.dy < -6) {
+    const nx = pullVec.dx / pullLen, ny = pullVec.dy / pullLen;
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)'; ctx.lineWidth = 2.2; ctx.setLineDash([6, 5]);
+    ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + nx * 180, by + ny * 180); ctx.stroke();
+    ctx.setLineDash([]);
   }
   if (arrow) {
     ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 3;
@@ -137,14 +140,23 @@ function pt(e) {
   const t = e.touches ? (e.touches[0] || e.changedTouches[0]) : e;
   return { x: t.clientX - r.left, y: t.clientY - r.top };
 }
-function down(e) { if (!S.isEnded() && !arrow && arrowsLeft > 0) aim = pt(e); }
-function move(e) { if (aim) aim = pt(e); }
+function down(e) {
+  if (S.isEnded() || arrow || arrowsLeft <= 0) return;
+  const p = pt(e);
+  aim = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
+}
+function move(e) {
+  if (!aim) return;
+  const p = pt(e);
+  aim.cx = p.x; aim.cy = p.y;
+}
 function up() {
   if (!aim || arrow || arrowsLeft <= 0 || S.isEnded()) { aim = null; return; }
-  const bx = W / 2, by = H - 54, dx = bx - aim.x, dy = by - aim.y, len = Math.hypot(dx, dy);
+  const bx = W / 2, by = H - 48;
+  const dx = aim.sx - aim.cx, dy = aim.sy - aim.cy, len = Math.hypot(dx, dy);
   aim = null;
-  if (len < 12 || dy > -8) return;
-  const spd = 520 + Math.min(95, len) * 2.4;
+  if (len < 12 || dy > -6) return;
+  const spd = 620 + Math.min(110, len) * 2.5;
   arrow = { x: bx, y: by, vx: (dx / len) * spd, vy: (dy / len) * spd, flying: true };
   arrowsLeft--;
   document.getElementById('arrEl').textContent = arrowsLeft;

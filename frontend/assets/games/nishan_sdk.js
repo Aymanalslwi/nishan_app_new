@@ -147,21 +147,16 @@
     missionComplete = true;
     finishingWait = true;
     playWinFanfare();
-    const title = isAr ? '🏆 تم إكمال التحدي!' : '🏆 Challenge Completed!';
+    const title = isAr ? '🏆 أحسنت! اكتمل التحدي' : '🏆 Challenge Cleared!';
     const sub = isAr
-      ? (customSubAr || 'أحسنت! جاري تجهيز صندوق المكافأة...')
-      : (customSubEn || 'Awesome! Opening your Reward Box...');
+      ? (customSubAr || 'جاري توثيق الفوز وتجهيز الصندوق...')
+      : (customSubEn || 'Recording victory & preparing box...');
     showOverlay('🏆', title, sub);
-    const btn = document.getElementById('claimBtn');
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = isAr ? '🎁 افتح الصندوق' : '🎁 Open Box';
-    }
     if (victoryTimer) clearTimeout(victoryTimer);
     victoryTimer = setTimeout(() => {
       ended = false;
       postEnd(true, customScore);
-    }, 900);
+    }, 550);
   }
 
   function getProgressInfo() {
@@ -208,7 +203,6 @@
     const txt = document.getElementById('goalText');
     const pctEl = document.getElementById('goalPct');
     const fillEl = document.getElementById('goalFill');
-    const btn = document.getElementById('claimBtn');
     const l1 = document.getElementById('l1');
 
     if (l1 && (l1.textContent === 'النقاط' || l1.textContent === 'Score')) {
@@ -228,19 +222,14 @@
       bar.classList.remove('ready', 'waiting');
       if (done && elapsed >= minSeconds) {
         bar.classList.add('ready');
-        txt.textContent = isAr ? '🏆 اكتمل الهدف! جاري فتح الصندوق...' : '🏆 Mission Complete! Opening Box...';
+        txt.textContent = isAr ? '🏆 اكتمل الهدف! جاري التوثيق...' : '🏆 Mission Complete! Finalizing...';
       } else if (done) {
         bar.classList.add('waiting');
         const remS = Math.max(0, minSeconds - elapsed);
         txt.textContent = isAr ? `✨ تم الهدف! تثبيت (${remS}ث)` : `✨ Goal hit! Locking (${remS}s)`;
       } else {
-        txt.textContent = isAr
-          ? `🎯 ${p.ar}: ${p.cur}/${p.max}`
-          : `🎯 ${p.en}: ${p.cur}/${p.max}`;
-        if (btn) {
-          btn.disabled = true;
-          btn.textContent = isAr ? `🔒 ${pct}%` : `🔒 ${pct}%`;
-        }
+        const label = isAr ? p.ar : p.en;
+        txt.textContent = p.hideCounter ? `🎯 ${label}` : `🎯 ${label}: ${p.cur}/${p.max}`;
       }
     }
     checkAutoWin();
@@ -263,10 +252,10 @@
       const remS = Math.max(0, minSeconds - elapsed);
       showOverlay(
         '🏆',
-        isAr ? 'أحسنت! اكتمل تحدي المرحلة' : 'Bravo! Stage Cleared',
+        isAr ? 'أحسنت! اكتمل التحدي' : 'Bravo! Stage Cleared',
         isAr
-          ? `جاري تأكيد الفوز وفتح الصندوق خلال ${remS} ثانية...`
-          : `Confirming victory & unlocking box in ${remS}s...`
+          ? `جاري تأكيد الفوز ونقاط الصدارة (${remS}ث)...`
+          : `Confirming victory & rank points (${remS}s)...`
       );
       if (elapsed >= minSeconds) {
         clearInterval(waitTimer);
@@ -285,7 +274,6 @@
   function setupButtons() {
     const muteBtn = document.getElementById('muteBtn');
     const restartBtn = document.getElementById('restartBtn');
-    const claimBtn = document.getElementById('claimBtn');
     if (muteBtn) {
       muteBtn.textContent = muted ? (isAr ? '🔇 صامت' : '🔇 Muted') : (isAr ? '🔊 صوت' : '🔊 Sound');
       muteBtn.onclick = () => {
@@ -296,13 +284,6 @@
     if (restartBtn) {
       restartBtn.textContent = isAr ? '🔄 جولة جديدة' : '🔄 New Round';
       restartBtn.onclick = () => window.resetNishanGame && window.resetNishanGame();
-    }
-    if (claimBtn) {
-      claimBtn.disabled = true;
-      claimBtn.textContent = isAr ? '🔒 أكمل الهدف' : '🔒 Finish Goal';
-      claimBtn.onclick = () => {
-        if (goalReady()) triggerVictory(score);
-      };
     }
   }
 

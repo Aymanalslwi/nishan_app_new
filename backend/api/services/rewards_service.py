@@ -9,6 +9,7 @@ from django.db import transaction as db_transaction
 from django.utils import timezone
 
 from ..models import AdView, GameRewardSession, PointLedger, Setting, User
+from .leaderboard_service import LeaderboardService
 
 logger = logging.getLogger(__name__)
 
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 class RewardsService:
     DEFAULT_POINTS_PER_USD = 2000
     MAX_DAILY_REWARDED_CLAIMS = 20
+    MAX_DAILY_LEADERBOARD_WINS = 50
     REWARDED_CLAIM_COOLDOWN_SECONDS = 12
     SESSION_TTL_MINUTES = 30
     MAX_ACTIVE_SESSIONS_PER_USER = 3
@@ -51,168 +53,168 @@ class RewardsService:
             'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
             'desc_ar': 'تفوّق بقيمة القطع المأسورة أو كش مات قبل انتهاء الوقت', 'desc_en': 'Out-capture the AI or checkmate before timeout',
             'goal_ar': 'شطرنج خاطف (60-90ث)', 'goal_en': 'Rapid chess (60-90s)',
-            'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'accent': '#10B981',
+            'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'accent': '#10B981',
         },
         'billiards_pro': {
             'key': 'billiards_pro', 'category': 'classic',
             'title_ar': 'بلياردو نيشان', 'title_en': 'Pro Billiards',
             'desc_ar': 'صوّب بالعصا وأدخل الكرات قبل نفاد الضربات', 'desc_en': 'Cue shot angles & pocket targets',
             'goal_ar': 'أدخل الكرات ضمن الضربات', 'goal_en': 'Pocket target balls',
-            'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'accent': '#059669',
+            'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'lb_points': 20, 'accent': '#059669',
         },
         'carrom_king': {
             'key': 'carrom_king', 'category': 'classic',
             'title_ar': 'كيرم نيشان', 'title_en': 'Royal Carrom',
             'desc_ar': 'حرك المضرب وأدخل الأقراص والملكة الحمراء', 'desc_en': 'Flick striker & pocket pucks + Queen',
             'goal_ar': 'حقق النقاط المستهدفة', 'goal_en': 'Hit carrom target score',
-            'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'accent': '#EA580C',
+            'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'lb_points': 20, 'accent': '#EA580C',
         },
         'archery_pro': {
             'key': 'archery_pro', 'category': 'reflex',
             'title_ar': 'رماية السهام', 'title_en': 'Bullseye Archery',
             'desc_ar': 'واجه سرعة الرياح وصوّب نحو مركز الهدف', 'desc_en': 'Compensate wind and nail bullseyes',
             'goal_ar': 'احصد النقاط في السهام', 'goal_en': 'Hit target score in arrows',
-            'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'accent': '#E11D48',
+            'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'lb_points': 18, 'accent': '#E11D48',
         },
         '2048_rush': {
             'key': '2048_rush', 'category': 'puzzle',
             'title_ar': 'تحدي 2048', 'title_en': '2048 Rush',
             'desc_ar': 'ادمج الأرقام قبل نفاد عدد الحركات المتاح', 'desc_en': 'Merge tiles within move cap',
             'goal_ar': 'صل لـ 128 أو النقاط المطلوبة', 'goal_en': 'Reach 128 or target score',
-            'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#F59E0B',
+            'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 24, 'accent': '#F59E0B',
         },
         'brick_breaker': {
             'key': 'brick_breaker', 'category': 'arcade',
             'title_ar': 'كاسر الطوب', 'title_en': 'Brick Breaker',
             'desc_ar': 'حطّم الطوب المدرع بالكرة السريعة', 'desc_en': 'Shatter armored multi-hit bricks',
             'goal_ar': 'حطّم عدد الطوب المطلوب', 'goal_en': 'Break target bricks',
-            'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#3B82F6',
+            'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'accent': '#3B82F6',
         },
         'turbo_dodge': {
             'key': 'turbo_dodge', 'category': 'arcade',
             'title_ar': 'سباق التفادي', 'title_en': 'Turbo Dodge',
             'desc_ar': 'اصمد في المسارات وتفادَ الحواجز السريعة', 'desc_en': 'Survive track speed & grab stars',
             'goal_ar': 'صمود زمني + جمع نجوم', 'goal_en': 'Survive time + grab stars',
-            'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'accent': '#10B981',
+            'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'lb_points': 17, 'accent': '#10B981',
         },
         'memory_flip': {
             'key': 'memory_flip', 'category': 'puzzle',
             'title_ar': 'تطابق الذاكرة', 'title_en': 'Memory Flip',
             'desc_ar': 'طابق جميع البطاقات ضمن المهلة والحركات', 'desc_en': 'Match all pairs under time & move cap',
             'goal_ar': 'طابق كل الـ 8 أزواج', 'goal_en': 'Match all 8 pairs',
-            'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'accent': '#8B5CF6',
+            'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'lb_points': 15, 'accent': '#8B5CF6',
         },
         'neon_snake': {
             'key': 'neon_snake', 'category': 'classic',
             'title_ar': 'ثعبان النيون', 'title_en': 'Neon Snake',
             'desc_ar': 'التهم الكرات مع تجنب الحواجز والجدران', 'desc_en': 'Eat orbs & dodge arena barriers',
             'goal_ar': 'اجمع الكرات المطلوبة', 'goal_en': 'Collect required orbs',
-            'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'accent': '#22C55E',
+            'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'accent': '#22C55E',
         },
         'flappy_hop': {
             'key': 'flappy_hop', 'category': 'reflex',
             'title_ar': 'القفز الطائر', 'title_en': 'Flappy Hop',
             'desc_ar': 'اعبر الأعمدة الضيقة بتحكم دقيق', 'desc_en': 'Thread tight pillars cleanly',
             'goal_ar': 'اعبر 4 / 8 / 12 عموداً', 'goal_en': 'Pass 4 / 8 / 12 gates',
-            'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'accent': '#0EA5E9',
+            'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'lb_points': 16, 'accent': '#0EA5E9',
         },
         'block_tetris': {
             'key': 'block_tetris', 'category': 'puzzle',
             'title_ar': 'مكعبات نيشان', 'title_en': 'Block Drop',
             'desc_ar': 'أكمل الصفوف الأفقية بالكامل للفوز', 'desc_en': 'Clear full horizontal rows to win',
             'goal_ar': 'أكمل 3 / 4 / 5 صفوف', 'goal_en': 'Clear 3 / 4 / 5 rows',
-            'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'accent': '#6366F1',
+            'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'lb_points': 22, 'accent': '#6366F1',
         },
         'whack_spark': {
             'key': 'whack_spark', 'category': 'reflex',
             'title_ar': 'صائد الشرار', 'title_en': 'Whack Spark',
             'desc_ar': 'اجمع الشرارات بسرعة قبل نفاد المؤقت', 'desc_en': 'Hit fast targets before round timer',
             'goal_ar': 'حقق الهدف قبل نهاية الوقت', 'goal_en': 'Beat score before timeout',
-            'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#EAB308',
+            'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 12, 'accent': '#EAB308',
         },
         'color_switch_tap': {
             'key': 'color_switch_tap', 'category': 'reflex',
             'title_ar': 'تطابق الألوان', 'title_en': 'Color Catch',
             'desc_ar': 'طابق الألوان المتساقطة بسرعة بديهة', 'desc_en': 'Match rapid falling orb colors',
             'goal_ar': 'التقط العدد المطلوب', 'goal_en': 'Catch target color orbs',
-            'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#EC4899',
+            'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 13, 'accent': '#EC4899',
         },
         'bubble_pop': {
             'key': 'bubble_pop', 'category': 'puzzle',
             'title_ar': 'فقاعات الألوان', 'title_en': 'Bubble Pop',
             'desc_ar': 'كوّن سلاسل كبيرة ضمن حركات محدودة', 'desc_en': 'Trigger big clusters inside move cap',
             'goal_ar': 'حقّق الهدف ضمن النقرات', 'goal_en': 'Hit target within taps',
-            'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#06B6D4',
+            'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'accent': '#06B6D4',
         },
         'math_blitz': {
             'key': 'math_blitz', 'category': 'puzzle',
             'title_ar': 'سباق الحساب', 'title_en': 'Math Blitz',
             'desc_ar': 'احسب المعادلات بسرعة قبل انتهاء مهلة السؤال', 'desc_en': 'Solve timed equations under pressure',
             'goal_ar': 'أجب على المسائل المطلوبة', 'goal_en': 'Solve target equations',
-            'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#14B8A6',
+            'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 15, 'accent': '#14B8A6',
         },
         'stack_tower': {
             'key': 'stack_tower', 'category': 'reflex',
             'title_ar': 'برج التوازن', 'title_en': 'Stack Tower',
             'desc_ar': 'أسقط الطوابق بدقة للوصول للقمة', 'desc_en': 'Stack floors to reach summit height',
             'goal_ar': 'صل إلى 8 / 10 / 12 طابقاً', 'goal_en': 'Reach 8 / 10 / 12 floors',
-            'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'accent': '#F97316',
+            'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 14, 'accent': '#F97316',
         },
         'space_blaster': {
             'key': 'space_blaster', 'category': 'arcade',
             'title_ar': 'مدافع الفضاء', 'title_en': 'Space Blaster',
             'desc_ar': 'دمّر النيازك المدرعة واصمد بالميدان', 'desc_en': 'Destroy armored meteor waves',
             'goal_ar': 'دمّر أسراب النيازك', 'goal_en': 'Destroy target meteors',
-            'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#38BDF8',
+            'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 18, 'accent': '#38BDF8',
         },
         'simon_echo': {
             'key': 'simon_echo', 'category': 'puzzle',
             'title_ar': 'صدى الأضواء', 'title_en': 'Signal Echo',
             'desc_ar': 'احفظ التسلسلات الطويلة وأعدها بلا خطأ', 'desc_en': 'Memorize & repeat longer sequences',
             'goal_ar': 'أكمل 4 / 5 / 6 تسلسلات', 'goal_en': 'Clear 4 / 5 / 6 patterns',
-            'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#A855F7',
+            'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 19, 'accent': '#A855F7',
         },
         'tic_tac_pro': {
             'key': 'tic_tac_pro', 'category': 'classic',
             'title_ar': 'تحدي X-O الذكي', 'title_en': 'Smart X vs O',
             'desc_ar': 'انتصر على خصم الذكاء الاصطناعي التكتيكي', 'desc_en': 'Defeat tactical AI across boards',
             'goal_ar': 'حقق الانتصارات المطلوبة', 'goal_en': 'Win required rounds vs AI',
-            'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'accent': '#F43F5E',
+            'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'lb_points': 12, 'accent': '#F43F5E',
         },
         'penalty_kick': {
             'key': 'penalty_kick', 'category': 'classic',
             'title_ar': 'ركلات الترجيح', 'title_en': 'Penalty Pro',
             'desc_ar': 'سجّل الأهداف المطلوبة ضمن الركلات المحدودة', 'desc_en': 'Score target goals within limited kicks',
             'goal_ar': 'سجّل الأهداف من الركلات', 'goal_en': 'Score goals in limited kicks',
-            'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'accent': '#16A34A',
+            'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 14, 'accent': '#16A34A',
         },
         'air_pong': {
             'key': 'air_pong', 'category': 'classic',
             'title_ar': 'تنس النيون', 'title_en': 'Neon Pong',
             'desc_ar': 'تفوّق على الخصم بتسجيل أهداف حقيقية', 'desc_en': 'Outscore AI in real goal duel',
             'goal_ar': 'سجّل 4 / 5 / 6 أهداف', 'goal_en': 'Score 4 / 5 / 6 goals',
-            'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'accent': '#2563EB',
+            'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'accent': '#2563EB',
         },
         'fruit_slice': {
             'key': 'fruit_slice', 'category': 'reflex',
             'title_ar': 'تقطيع الفواكه', 'title_en': 'Fruit Slash',
             'desc_ar': 'قطّع العدد المطلوب قبل انتهاء الوقت', 'desc_en': 'Slice target fruits before time ends',
             'goal_ar': 'قطّع الفواكه المطلوبة', 'goal_en': 'Slice target fruit count',
-            'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'accent': '#FB7185',
+            'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 14, 'accent': '#FB7185',
         },
         'mines_safe': {
             'key': 'mines_safe', 'category': 'puzzle',
             'title_ar': 'كاسح الألغام', 'title_en': 'Safe Mines',
             'desc_ar': 'اكشف المربعات الآمنة وسط حقل الألغام الكثيف', 'desc_en': 'Navigate dense minefield safely',
             'goal_ar': 'اكشف المربعات المطلوبة', 'goal_en': 'Reveal required safe tiles',
-            'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'accent': '#64748B',
+            'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 22, 'accent': '#64748B',
         },
         'tap_jump_runner': {
             'key': 'tap_jump_runner', 'category': 'arcade',
             'title_ar': 'العدّاء القافز', 'title_en': 'Dash Runner',
             'desc_ar': 'اصمد للوقت المحدد واجمع العملات فوق الأشواك', 'desc_en': 'Survive distance & grab gold coins',
             'goal_ar': 'صمود + جمع عملات محددة', 'goal_en': 'Survive + collect target coins',
-            'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'accent': '#D946EF',
+            'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'lb_points': 17, 'accent': '#D946EF',
         },
     }
 
@@ -275,6 +277,27 @@ class RewardsService:
         ).exists()
 
     @classmethod
+    def _today_lb_wins_count(cls, user_id, today):
+        return GameRewardSession.objects.filter(
+            user_id=user_id,
+            leaderboard_awarded=True,
+            completed_at__date=today,
+        ).count()
+
+    @classmethod
+    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today):
+        """Awards leaderboard points once per completed session (inside atomic lock)."""
+        if session.leaderboard_awarded:
+            return {'points_added': 0}
+        if cls._today_lb_wins_count(locked_user.id, today) >= cls.MAX_DAILY_LEADERBOARD_WINS:
+            return {'points_added': 0, 'cap_reached': True}
+        lb_pts = int(game_cfg.get('lb_points', 15))
+        lb_res = LeaderboardService.award_points(locked_user, lb_pts)
+        session.leaderboard_awarded = True
+        session.leaderboard_points = lb_pts
+        return lb_res
+
+    @classmethod
     def _calculate_mystery_box_points(cls, country, is_combo_box=False):
         """
         Zero-loss probabilistic reward distribution (minimum 1 point, never 0):
@@ -315,12 +338,10 @@ class RewardsService:
     def get_rewards_hub_status(cls, user):
         today = timezone.localdate()
         daily_claims = cls._today_claimed_count(user.id, today)
-        bonus_claimed = cls._today_bonus_20_claimed(user.id, today)
         max_claims = cls.MAX_DAILY_REWARDED_CLAIMS
         remaining = max(0, max_claims - daily_claims)
-        combo_progress = daily_claims % 5
-        is_next_combo = remaining > 0 and ((daily_claims + 1) % 5 == 0)
         ads_supported = not cls._is_blocked_country(user.country)
+        lb_info = LeaderboardService.get_leaderboard_payload(user, limit=3)
 
         return {
             'status': 'success',
@@ -329,12 +350,15 @@ class RewardsService:
             'daily_claims': daily_claims,
             'max_daily_claims': max_claims,
             'remaining_claims': remaining,
-            'combo_progress': combo_progress,
-            'combo_target': 5,
-            'is_next_combo': is_next_combo,
-            'bonus_20_unlocked': daily_claims >= max_claims and not bonus_claimed,
-            'bonus_20_claimed': bonus_claimed,
+            'bonus_20_unlocked': False,
+            'bonus_20_claimed': False,
             'ads_supported_country': ads_supported,
+            'week_key': lb_info['week_key'],
+            'week_seconds_remaining': lb_info['seconds_remaining'],
+            'week_prizes': lb_info['prizes'],
+            'my_week_score': lb_info['my_score'],
+            'my_week_wins': lb_info['my_wins'],
+            'my_week_rank': lb_info['my_rank'],
             'games': list(cls.GAME_CATALOG.values()),
         }
 
@@ -376,7 +400,6 @@ class RewardsService:
 
         today = timezone.localdate()
         daily_claims = cls._today_claimed_count(user.id, today)
-        bonus_claimed = cls._today_bonus_20_claimed(user.id, today)
         remaining = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims)
 
         return {
@@ -385,12 +408,121 @@ class RewardsService:
             'game_key': game_key,
             'min_seconds': game_cfg['min_seconds'],
             'min_score': game_cfg['min_score'],
+            'lb_points': game_cfg.get('lb_points', 15),
             'remaining_claims': remaining,
             'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
-            'combo_progress': daily_claims % 5,
-            'is_next_combo': remaining > 0 and ((daily_claims + 1) % 5 == 0),
-            'bonus_20_unlocked': daily_claims >= cls.MAX_DAILY_REWARDED_CLAIMS and not bonus_claimed,
-            'bonus_20_claimed': bonus_claimed,
+            'bonus_20_unlocked': False,
+            'bonus_20_claimed': False,
+        }
+
+    @classmethod
+    def record_game_win(cls, user, session_token, score=0, won=True, client_ip=None):
+        """
+        Records a completed win immediately at round end and credits Weekly Leaderboard Points
+        regardless of whether the player watches the optional Mystery Box ad.
+        """
+        if not won:
+            return {'status': 'error', 'message': 'أكمل هدف الجولة أولاً لتسجيل الفوز.'}
+
+        try:
+            parsed_uuid = uuid.UUID(str(session_token))
+        except (TypeError, ValueError):
+            return {'status': 'error', 'message': 'رمز جلسة اللعب غير صالح.'}
+
+        try:
+            safe_score = max(0, int(score or 0))
+        except (TypeError, ValueError):
+            safe_score = 0
+
+        now = timezone.now()
+        today = timezone.localdate()
+
+        with db_transaction.atomic():
+            locked_user = User.objects.select_for_update().get(id=user.id)
+            try:
+                session = GameRewardSession.objects.select_for_update().get(
+                    session_token=parsed_uuid,
+                    user=locked_user,
+                )
+            except GameRewardSession.DoesNotExist:
+                return {'status': 'error', 'message': 'جلسة اللعب غير موجودة.'}
+
+            if session.status in ('expired', 'rejected'):
+                return {'status': 'error', 'message': 'انتهت صلاحية جلسة اللعب.'}
+
+            game_cfg = cls.GAME_CATALOG.get(session.game_key)
+            if not game_cfg:
+                return {'status': 'error', 'message': 'لعبة غير معروفة.'}
+
+            if session.leaderboard_awarded:
+                lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+                return {
+                    'status': 'success',
+                    'lb_points_earned': 0,
+                    'already_recorded': True,
+                    'my_week_score': lb_info['my_score'],
+                    'my_week_rank': lb_info['my_rank'],
+                    'can_claim_box': session.status != 'claimed' and not cls._is_blocked_country(locked_user.country) and cls._today_claimed_count(locked_user.id, today) < cls.MAX_DAILY_REWARDED_CLAIMS,
+                }
+
+            if (now - session.started_at) > timedelta(minutes=cls.SESSION_TTL_MINUTES):
+                session.status = 'expired'
+                session.save(update_fields=['status'])
+                return {'status': 'error', 'message': 'انتهت مهلة جلسة اللعب، يرجى بدء جولة جديدة.'}
+
+            elapsed_seconds = (now - session.started_at).total_seconds()
+            if elapsed_seconds < game_cfg['min_seconds']:
+                return {
+                    'status': 'error',
+                    'message': f"المدة قصيرة جداً لتوثيق الفوز ({game_cfg['min_seconds']}ث على الأقل).",
+                }
+
+            if safe_score < game_cfg['min_score']:
+                return {
+                    'status': 'error',
+                    'message': 'أكمل التحدي وحقق الحد الأدنى من التقدم لتسجيل الفوز.',
+                }
+
+            lb_res = cls._award_session_lb_points_locked(locked_user, session, game_cfg, today)
+            session.score = max(session.score, safe_score)
+            session.won = True
+            if session.status == 'started':
+                session.status = 'won'
+            if not session.completed_at:
+                session.completed_at = now
+            if client_ip and not session.ip_address:
+                session.ip_address = client_ip
+            session.save(update_fields=[
+                'status', 'completed_at', 'score', 'won',
+                'leaderboard_awarded', 'leaderboard_points', 'ip_address',
+            ])
+
+        lb_added = lb_res.get('points_added', 0)
+        if 'my_week_score' not in lb_res:
+            payload = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+            my_score = payload['my_score']
+            my_rank = payload['my_rank']
+        else:
+            my_score = lb_res['my_week_score']
+            my_rank = lb_res['my_week_rank']
+
+        daily_claims = cls._today_claimed_count(locked_user.id, today)
+        can_claim = (
+            session.status != 'claimed'
+            and not cls._is_blocked_country(locked_user.country)
+            and daily_claims < cls.MAX_DAILY_REWARDED_CLAIMS
+        )
+
+        return {
+            'status': 'success',
+            'lb_points_earned': lb_added,
+            'cap_reached': lb_res.get('cap_reached', False),
+            'my_week_score': my_score,
+            'my_week_rank': my_rank,
+            'can_claim_box': can_claim,
+            'daily_claims': daily_claims,
+            'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
+            'remaining_claims': max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims),
         }
 
     @classmethod
@@ -446,7 +578,7 @@ class RewardsService:
             except GameRewardSession.DoesNotExist:
                 return {'status': 'error', 'message': 'جلسة اللعب غير موجودة.'}
 
-            if session.status != 'started':
+            if session.status not in ('started', 'won'):
                 return {'status': 'error', 'message': 'تم استخدام جلسة اللعب هذه مسبقاً أو انتهت صلاحيتها.'}
 
             if (now - session.started_at) > timedelta(minutes=cls.SESSION_TTL_MINUTES):
@@ -481,32 +613,34 @@ class RewardsService:
                 }
 
             new_daily_claims = daily_claims + 1
-            is_combo_box = (new_daily_claims % 5 == 0)
-            points_won = cls._calculate_mystery_box_points(locked_user.country, is_combo_box=is_combo_box)
+            is_combo_box = False
+            points_won = cls._calculate_mystery_box_points(locked_user.country, is_combo_box=False)
 
             locked_user.points += points_won
             locked_user.daily_tickets_earned = new_daily_claims
             locked_user.last_ticket_reset = today
             locked_user.save(update_fields=['points', 'daily_tickets_earned', 'last_ticket_reset'])
 
+            lb_res = cls._award_session_lb_points_locked(locked_user, session, game_cfg, today)
+
             session.status = 'claimed'
-            session.completed_at = now
-            session.score = safe_score
+            session.completed_at = session.completed_at or now
+            session.score = max(session.score, safe_score)
             session.won = True
             session.reward_points = points_won
-            session.is_combo_box = is_combo_box
+            session.is_combo_box = False
             if client_ip:
                 session.ip_address = client_ip
             session.save(update_fields=[
-                'status', 'completed_at', 'score', 'won', 'reward_points', 'is_combo_box', 'ip_address'
+                'status', 'completed_at', 'score', 'won', 'reward_points',
+                'is_combo_box', 'leaderboard_awarded', 'leaderboard_points', 'ip_address',
             ])
 
-            box_tag = ' (صندوق الكومبو الذهبي)' if is_combo_box else ''
             PointLedger.objects.create(
                 user=locked_user,
                 amount=points_won,
                 source='Game',
-                description=f"مكافأة لعبة: {game_cfg['title_ar']}{box_tag}"
+                description=f"مكافأة صندوق لعبة: {game_cfg['title_ar']}",
             )
             AdView.objects.create(user=locked_user, viewed_at=today, ad_type='Rewarded')
 
@@ -520,25 +654,34 @@ class RewardsService:
                 cache.set(ip_key, cache.get(ip_key, 0) + 1, timeout=86400)
 
         remaining = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - new_daily_claims)
-        bonus_claimed = cls._today_bonus_20_claimed(locked_user.id, today)
+        lb_added = lb_res.get('points_added', 0)
+        if 'my_week_score' not in lb_res:
+            lb_payload = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+            my_week_score = lb_payload['my_score']
+            my_week_rank = lb_payload['my_rank']
+        else:
+            my_week_score = lb_res['my_week_score']
+            my_week_rank = lb_res['my_week_rank']
+
         logger.info(
-            f"User {locked_user.username} claimed {points_won} pts from {session.game_key} "
-            f"(combo={is_combo_box}, daily={new_daily_claims}/{cls.MAX_DAILY_REWARDED_CLAIMS})"
+            f"User {locked_user.username} claimed {points_won} pts (+{lb_added} lb) from {session.game_key} "
+            f"(daily={new_daily_claims}/{cls.MAX_DAILY_REWARDED_CLAIMS})"
         )
 
         return {
             'status': 'success',
-            'message': f'مبروك! فتحت الصندوق وحصلت على {points_won} نقطة',
+            'message': f'مبروك! فتحت الصندوق وحصلت على +{points_won} نقطة',
             'points_won': points_won,
             'total_points': locked_user.points,
-            'is_combo_box': is_combo_box,
+            'lb_points_earned': lb_added,
+            'my_week_score': my_week_score,
+            'my_week_rank': my_week_rank,
+            'is_combo_box': False,
             'daily_claims': new_daily_claims,
             'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
             'remaining_claims': remaining,
-            'combo_progress': new_daily_claims % 5,
-            'is_next_combo': remaining > 0 and ((new_daily_claims + 1) % 5 == 0),
-            'bonus_20_unlocked': new_daily_claims >= cls.MAX_DAILY_REWARDED_CLAIMS and not bonus_claimed,
-            'bonus_20_claimed': bonus_claimed,
+            'bonus_20_unlocked': False,
+            'bonus_20_claimed': False,
         }
 
     @classmethod

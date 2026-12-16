@@ -543,6 +543,17 @@ def rewards_hub_status(request):
 
     return Response(RewardsService.get_rewards_hub_status(user))
 
+
+@api_view(['GET'])
+def weekly_leaderboard(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    from .services.leaderboard_service import LeaderboardService
+    return Response(LeaderboardService.get_leaderboard_payload(user))
+
+
 @api_view(['POST'])
 def start_game_session(request):
     user = get_user_from_request(request)
@@ -552,6 +563,28 @@ def start_game_session(request):
     game_key = request.data.get('game_key', '')
     ip = RewardsService.extract_client_ip(request)
     result = RewardsService.start_game_session(user, game_key, client_ip=ip)
+    if result.get('status') == 'error':
+        return Response(result, status=status.HTTP_400_BAD_REQUEST)
+    return Response(result)
+
+
+@api_view(['POST'])
+def record_game_win(request):
+    user = get_user_from_request(request)
+    if not user:
+        return Response({'status': 'error', 'message': 'Unauthorized'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    session_token = request.data.get('session_token', '')
+    score = request.data.get('score', 0)
+    won = request.data.get('won', True)
+    ip = RewardsService.extract_client_ip(request)
+    result = RewardsService.record_game_win(
+        user,
+        session_token=session_token,
+        score=score,
+        won=won,
+        client_ip=ip,
+    )
     if result.get('status') == 'error':
         return Response(result, status=status.HTTP_400_BAD_REQUEST)
     return Response(result)

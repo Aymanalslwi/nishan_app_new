@@ -229,8 +229,8 @@ html.light .stage-overlay, body.light .stage-overlay {
   flex: 1;
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 11px 8px;
-  font-size: 12.5px;
+  padding: 11px 10px;
+  font-size: 13px;
   font-weight: 800;
   cursor: pointer;
   background: var(--surface);
@@ -238,7 +238,7 @@ html.light .stage-overlay, body.light .stage-overlay {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 6px;
   box-shadow: 0 3px 0 rgba(15, 23, 42, 0.25);
   transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
 }

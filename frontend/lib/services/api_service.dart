@@ -524,6 +524,47 @@ class ApiService {
     }
   }
 
+  static Future<Map<String, dynamic>> recordGameWin(
+    String token, {
+    required String sessionToken,
+    required int score,
+    required bool won,
+  }) async {
+    try {
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/rewards/session/win'),
+            headers: await _authHeaders(token: token),
+            body: jsonEncode({
+              'session_token': sessionToken,
+              'score': score,
+              'won': won,
+            }),
+          )
+          .timeout(const Duration(seconds: 12));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getWeeklyLeaderboard(
+      {String? token}) async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/rewards/leaderboard'),
+            headers: token != null
+                ? await _authHeaders(token: token)
+                : {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 12));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
   static Future<Map<String, dynamic>> claimGameSession(
     String token, {
     required String sessionToken,

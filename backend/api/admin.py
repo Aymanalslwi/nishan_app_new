@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import User, Game, Transaction, AdView, Setting, Category, Package, OfferwallTransaction, GameRewardSession
+from .models import User, Game, Transaction, AdView, Setting, Category, Package, OfferwallTransaction, GameRewardSession, WeeklyLeaderboardCycle, WeeklyLeaderboardEntry
 
 
 @admin.register(User)
@@ -137,6 +137,19 @@ class OfferwallTransactionAdmin(admin.ModelAdmin):
 
 @admin.register(GameRewardSession)
 class GameRewardSessionAdmin(admin.ModelAdmin):
-    list_display = ('user', 'game_key', 'status', 'score', 'reward_points', 'is_combo_box', 'started_at')
-    list_filter = ('status', 'game_key', 'is_combo_box')
+    list_display = ('user', 'game_key', 'status', 'score', 'leaderboard_points', 'reward_points', 'started_at')
+    list_filter = ('status', 'game_key')
     search_fields = ('user__username', 'session_token')
+
+
+@admin.register(WeeklyLeaderboardCycle)
+class WeeklyLeaderboardCycleAdmin(admin.ModelAdmin):
+    list_display = ('week_key', 'ends_at', 'prize_1st', 'prize_2nd', 'prize_3rd', 'settled', 'settled_at')
+    list_filter = ('settled',)
+
+
+@admin.register(WeeklyLeaderboardEntry)
+class WeeklyLeaderboardEntryAdmin(admin.ModelAdmin):
+    list_display = ('week_key', 'user', 'score', 'wins_count', 'updated_at')
+    list_filter = ('week_key',)
+    search_fields = ('user__username',)

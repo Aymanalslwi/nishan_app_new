@@ -5,50 +5,67 @@
 <style>
   .stage { flex-direction: column; padding: 10px; gap: 8px; }
   .score-strip {
-    width: 100%; max-width: 344px; display: flex; justify-content: space-between; align-items: center;
-    padding: 6px 12px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border);
-    font-size: 12px; font-weight: 800;
+    width: 100%; max-width: 348px; display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 12px; border-radius: 13px; background: var(--surface2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 800; gap: 8px;
   }
+  .turn-badge {
+    display: inline-flex; align-items: center; gap: 6px; color: var(--text);
+  }
+  .turn-dot {
+    width: 9px; height: 9px; border-radius: 50%; background: #10b981;
+    box-shadow: 0 0 8px rgba(16, 185, 129, 0.75);
+  }
+  .turn-dot.ai { background: #f59e0b; box-shadow: 0 0 8px rgba(245, 158, 11, 0.75); }
+  .mat-badges { display: inline-flex; align-items: center; gap: 6px; direction: ltr; }
+  .mat-pill {
+    padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 900;
+  }
+  .mat-pill.w { background: #f8fafc; color: #0f172a; border: 1px solid #cbd5e1; }
+  .mat-pill.b { background: #1e293b; color: #f8fafc; border: 1px solid #475569; }
   .board {
-    width: 100%; max-width: 344px; aspect-ratio: 1 / 1; display: grid;
+    width: 100%; max-width: 348px; aspect-ratio: 1 / 1; display: grid;
     grid-template-columns: repeat(8, 1fr); border-radius: 14px; overflow: hidden;
-    border: 3px solid #78350f; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35); direction: ltr;
+    border: 3px solid #6b4226; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4); direction: ltr;
   }
   .sq {
     display: flex; align-items: center; justify-content: center; position: relative;
-    cursor: pointer; font-size: 26px; line-height: 1;
+    cursor: pointer; padding: 3px;
   }
-  .sq.l { background: #e7d8b9; }
-  .sq.d { background: #6b8e6e; }
-  .sq.sel { background: #facc15 !important; }
-  .sq.last { box-shadow: inset 0 0 0 2px rgba(250, 204, 21, 0.75); }
+  .sq svg { width: 86%; height: 86%; pointer-events: none; transition: transform 0.12s ease; }
+  .sq.sel svg { transform: scale(1.1); }
+  .sq.l { background: #eadbc0; }
+  .sq.d { background: #5d8461; }
+  .sq.sel { background: #fde047 !important; }
+  .sq.last { box-shadow: inset 0 0 0 2.5px rgba(245, 158, 11, 0.85); }
+  .sq.check { background: radial-gradient(circle, rgba(239,68,68,0.88) 25%, rgba(220,38,38,0.45) 75%); }
   .sq.mv::after {
-    content: ''; width: 30%; height: 30%; border-radius: 50%;
-    background: rgba(15, 23, 42, 0.35); position: absolute;
+    content: ''; width: 28%; height: 28%; border-radius: 50%;
+    background: rgba(15, 23, 42, 0.34); position: absolute;
   }
   .sq.cap::after {
-    content: ''; width: 82%; height: 82%; border-radius: 50%;
-    border: 3px solid rgba(239, 68, 68, 0.85); position: absolute;
+    content: ''; width: 84%; height: 84%; border-radius: 50%;
+    border: 3px solid rgba(239, 68, 68, 0.9); position: absolute;
   }
-  .pw { color: #ffffff; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-  .pb { color: #111827; text-shadow: 0 1px 0 rgba(255,255,255,0.45); }
-  @media (max-width: 360px) { .sq { font-size: 22px; } }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
-      <div class="pill"><small id="l1">نقاط الأسْر</small><strong id="score">0</strong></div>
+      <div class="pill"><small id="l1">أسر اللاعب</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">المتبقي</small><strong id="leftEl">75s</strong></div>
-      <div class="pill"><small id="l3">الخصم AI</small><strong id="aiEl">0</strong></div>
+      <div class="pill"><small id="l3">أسر الخصم</small><strong id="aiEl">0</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>♟️</span></div>
   </div>
   <div class="stage">
     <div class="score-strip">
-      <span id="turnEl">دورك (الأبيض)</span>
-      <span id="matEl" style="color:#fbbf24">♔ 0 : 0 ♚</span>
+      <span class="turn-badge"><span class="turn-dot" id="turnDot"></span><span id="turnEl">دورك (الأبيض)</span></span>
+      <span class="mat-badges">
+        <span class="mat-pill w" id="wMatPill">W 0</span>
+        <span class="mat-pill b" id="bMatPill">B 0</span>
+      </span>
     </div>
     <div class="board" id="board"></div>
   </div>
@@ -56,9 +73,8 @@
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
-      <button class="btn primary" id="claimBtn" disabled></button>
     </div>
-    <div class="hint" id="hint">اكسب نقاطاً أكثر بأسر القطع الثمينة (الوزير 9 • القلعة 5 • الفيل/الحصان 3) أو كش مات!</div>
+    <div class="hint" id="hint">تفوّق بالقطع المأسورة (الوزير 9 • القلعة 5 • الفيل/الحصان 3) أو حقق كش مات!</div>
   </div>
 </div>
 <script>
@@ -67,11 +83,41 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Your Captures';
   document.getElementById('l2').textContent = 'Time Left';
   document.getElementById('l3').textContent = 'AI Captures';
-  document.getElementById('hint').textContent = 'Capture higher value pieces (Q=9, R=5, B/N=3) or Checkmate to win!';
+  document.getElementById('hint').textContent = 'Out-capture the AI (Q=9, R=5, B/N=3) or deliver Checkmate!';
 }
-const GLYPH = { K:'♔', Q:'♕', R:'♖', B:'♗', N:'♘', P:'♙', k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟' };
+
+// Crisp Staunton-style SVG chess pieces (clear outline on both colors)
+const SVG_PATHS = {
+  p: '<path d="M22.5 9c-2.2 0-4 1.8-4 4 0 .9.3 1.7.8 2.4-1.9 1.1-3.2 3.2-3.2 5.6 0 2 .9 3.8 2.4 5-3 1.1-5.5 4.4-5.5 9.5h19c0-5.1-2.5-8.4-5.5-9.5 1.5-1.2 2.4-3 2.4-5 0-2.4-1.3-4.5-3.2-5.6.5-.7.8-1.5.8-2.4 0-2.2-1.8-4-4-4z"/>',
+  r: '<path d="M11 36h23v3H11zm2-4h19v3H13zm1-18h17l-1.5 17h-14z"/><path d="M12 10h4v4h3.5v-4h6v4H29v-4h4v6H12z"/>',
+  n: '<path d="M22 10c10.5 1 16.5 8 16 29H15c0-9 10-6.5 8-21"/><path d="M24 18c.38 2.91-5.55 7.37-8 9-3 2-2.82 4.34-5 4-1.04-.94 1.41-3.04 0-3-1 0 .19 1.23-1 2-1 0-4.01 1-4-4 0-2 6-12 6-12s1.89-1.9 2-3.5c-.73-.99-.5-2-.5-3 1-1 3 2.5 3 2.5h2s.78-1.99 2.5-3c1 0 1 3 1 3z"/>',
+  b: '<path d="M12 36h21l-1.5 3h-18zm2.5-4h16l-1.2-2.5H15.7z"/><path d="M16 29.5c2-4 2.5-6.5 6.5-13.5 4 7 4.5 9.5 6.5 13.5z"/><circle cx="22.5" cy="10" r="2.8"/><path d="M19 20l7-3"/>',
+  q: '<circle cx="8" cy="13" r="2.2"/><circle cx="15" cy="9.5" r="2.2"/><circle cx="22.5" cy="8.5" r="2.2"/><circle cx="30" cy="9.5" r="2.2"/><circle cx="37" cy="13" r="2.2"/><path d="M11 34h23l2-18-6 6-7.5-9.5L15 22l-6-6zm1 4h21v-3H12z"/>',
+  k: '<path d="M22.5 7v5M20 9.5h5"/><path d="M14 28c-4-4-2-10.5 4.5-11 2.5 0 4 1.5 4 3.5 0-2 1.5-3.5 4-3.5 6.5.5 8.5 7 4.5 11H14z"/><path d="M13.5 32h18v3h-18zm-1.5 4h21v3H12z"/>',
+};
+function pieceSvg(ch) {
+  const w = ch === ch.toUpperCase();
+  const t = ch.toLowerCase();
+  const fill = w ? '#ffffff' : '#111827';
+  const stroke = w ? '#0f172a' : '#e2e8f0';
+  return `<svg viewBox="0 0 45 45"><g fill="${fill}" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">${SVG_PATHS[t] || ''}</g></svg>`;
+}
+
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-let B = [], sel = null, moves = [], lastMv = null, turn = 'w', myPts = 0, aiPts = 0, timeCap = 75, timeLeft = 75, mission = null;
+const CPVAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+// Center & development bonus (AI Black perspective, White mirrors row)
+const PST_CENTER = [
+  [0, 0, 0, 0, 0, 0, 0, 0],
+  [4, 8, 8, 8, 8, 8, 8, 4],
+  [6, 12, 18, 22, 22, 18, 12, 6],
+  [8, 16, 24, 30, 30, 24, 16, 8],
+  [8, 16, 24, 30, 30, 24, 16, 8],
+  [6, 12, 18, 22, 22, 18, 12, 6],
+  [4, 8, 8, 8, 8, 8, 8, 4],
+  [0, 0, 0, 0, 0, 0, 0, 0],
+];
+
+let B = [], sel = null, moves = [], lastMv = null, turn = 'w', myPts = 0, aiPts = 0, timeCap = 75, timeLeft = 75, plyCount = 0;
 
 function isW(ch) { return ch && ch === ch.toUpperCase(); }
 function sideOf(ch) { return !ch ? null : (isW(ch) ? 'w' : 'b'); }
@@ -114,12 +160,16 @@ function rawMoves(board, r, c) {
   return out;
 }
 
-function inCheck(board, side) {
-  let kr = -1, kc = -1;
+function findKing(board, side) {
   const kChar = side === 'w' ? 'K' : 'k';
-  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === kChar) { kr = r; kc = c; }
-  if (kr < 0) return true;
-  const opp = side === 'w' ? 'b' : 'w';
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (board[r][c] === kChar) return [r, c];
+  return null;
+}
+
+function inCheck(board, side) {
+  const k = findKing(board, side);
+  if (!k) return true;
+  const [kr, kc] = k, opp = side === 'w' ? 'b' : 'w';
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     if (sideOf(board[r][c]) === opp) {
       if (rawMoves(board, r, c).some(([mr, mc]) => mr === kr && mc === kc)) return true;
@@ -128,23 +178,94 @@ function inCheck(board, side) {
   return false;
 }
 
+function makeCopyMove(board, mv) {
+  const cp = board.map(row => row.slice());
+  const pc = cp[mv.fr][mv.fc];
+  cp[mv.tr][mv.tc] = pc;
+  cp[mv.fr][mv.fc] = '';
+  if (pc === 'P' && mv.tr === 0) cp[mv.tr][mv.tc] = 'Q';
+  if (pc === 'p' && mv.tr === 7) cp[mv.tr][mv.tc] = 'q';
+  return cp;
+}
+
 function legalMoves(board, r, c) {
   const s = sideOf(board[r][c]); if (!s) return [];
-  return rawMoves(board, r, c).filter(([nr, nc]) => {
-    const cp = board.map(row => row.slice());
-    cp[nr][nc] = cp[r][c]; cp[r][c] = '';
-    return !inCheck(cp, s);
-  });
+  return rawMoves(board, r, c).filter(([nr, nc]) => !inCheck(makeCopyMove(board, { fr: r, fc: c, tr: nr, tc: nc }), s));
 }
 
 function allLegalFor(board, side) {
   const res = [];
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     if (sideOf(board[r][c]) === side) {
-      for (const [nr, nc] of legalMoves(board, r, c)) res.push({ fr: r, fc: c, tr: nr, tc: nc });
+      for (const [nr, nc] of legalMoves(board, r, c)) {
+        const cap = board[nr][nc];
+        res.push({ fr: r, fc: c, tr: nr, tc: nc, capVal: cap ? (CPVAL[cap.toLowerCase()] || 0) : 0 });
+      }
     }
   }
+  // Order captures first for effective Alpha-Beta pruning
+  res.sort((a, b) => b.capVal - a.capVal);
   return res;
+}
+
+// Static evaluation from Black's perspective (+good for Black AI)
+function evalBoard(board) {
+  let score = 0;
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const ch = board[r][c]; if (!ch) continue;
+    const t = ch.toLowerCase();
+    const base = CPVAL[t] || 0;
+    let pos = 0;
+    if (t === 'n' || t === 'b' || t === 'p' || t === 'q') pos = PST_CENTER[r][c];
+    if (t === 'p') pos += (isW(ch) ? (6 - r) * 8 : (r - 1) * 8);
+    if (t === 'k' && plyCount < 14) {
+      // Encourage king safety early
+      pos = isW(ch) ? (r === 7 ? 15 : -25) : (r === 0 ? 15 : -25);
+    }
+    score += isW(ch) ? -(base + pos) : (base + pos);
+  }
+  return score;
+}
+
+// Alpha-Beta Minimax (Depth-2 + best-recapture safety)
+function minimax(board, depth, alpha, beta, maximizingBlack) {
+  if (depth === 0) {
+    // One-ply recapture guard so AI sees undefended / defended traps accurately
+    let ev = evalBoard(board);
+    const nextSide = maximizingBlack ? 'b' : 'w';
+    const nextMoves = allLegalFor(board, nextSide).filter(m => m.capVal > 0);
+    if (nextMoves.length) {
+      const top = nextMoves[0];
+      const swing = Math.round(top.capVal * 0.85);
+      ev += maximizingBlack ? swing : -swing;
+    }
+    return ev;
+  }
+  const side = maximizingBlack ? 'b' : 'w';
+  const movesList = allLegalFor(board, side);
+  if (!movesList.length) {
+    if (inCheck(board, side)) return maximizingBlack ? (-99000 - depth * 100) : (99000 + depth * 100);
+    return 0;
+  }
+  if (maximizingBlack) {
+    let best = -Infinity;
+    for (const mv of movesList) {
+      const val = minimax(makeCopyMove(board, mv), depth - 1, alpha, beta, false);
+      if (val > best) best = val;
+      if (best > alpha) alpha = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  } else {
+    let best = Infinity;
+    for (const mv of movesList) {
+      const val = minimax(makeCopyMove(board, mv), depth - 1, alpha, beta, true);
+      if (val < best) best = val;
+      if (best < beta) beta = best;
+      if (alpha >= beta) break;
+    }
+    return best;
+  }
 }
 
 function applyMove(mv) {
@@ -153,6 +274,7 @@ function applyMove(mv) {
   if (pc === 'P' && mv.tr === 0) B[mv.tr][mv.tc] = 'Q';
   if (pc === 'p' && mv.tr === 7) B[mv.tr][mv.tc] = 'q';
   lastMv = mv;
+  plyCount++;
   if (cap) {
     const pts = VAL[cap.toLowerCase()] || 1;
     if (sideOf(pc) === 'w') { myPts += pts; S.setScore(myPts); S.beep(660, 0.08); }
@@ -163,23 +285,27 @@ function applyMove(mv) {
 
 function updateMaterialHud() {
   document.getElementById('aiEl').textContent = aiPts;
-  document.getElementById('matEl').textContent = `♔ ${myPts} : ${aiPts} ♚`;
+  document.getElementById('wMatPill').textContent = `W ${myPts}`;
+  document.getElementById('bMatPill').textContent = `B ${aiPts}`;
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
   S.refreshGoal();
 }
 
 function render() {
   const el = document.getElementById('board'); el.innerHTML = '';
+  const wCheck = inCheck(B, 'w') ? findKing(B, 'w') : null;
+  const bCheck = inCheck(B, 'b') ? findKing(B, 'b') : null;
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const sq = document.createElement('div');
     const isSel = sel && sel[0] === r && sel[1] === c;
     const isLast = lastMv && ((lastMv.fr === r && lastMv.fc === c) || (lastMv.tr === r && lastMv.tc === c));
+    const isChk = (wCheck && wCheck[0] === r && wCheck[1] === c) || (bCheck && bCheck[0] === r && bCheck[1] === c);
     const canMove = moves.some(([mr, mc]) => mr === r && mc === c);
     const pc = B[r][c];
     sq.className = 'sq ' + ((r + c) % 2 === 0 ? 'l' : 'd') +
-      (isSel ? ' sel' : '') + (isLast ? ' last' : '') +
+      (isSel ? ' sel' : '') + (isLast ? ' last' : '') + (isChk ? ' check' : '') +
       (canMove ? (pc ? ' cap' : ' mv') : '');
-    if (pc) sq.innerHTML = `<span class="${isW(pc) ? 'pw' : 'pb'}">${GLYPH[pc]}</span>`;
+    if (pc) sq.innerHTML = pieceSvg(pc);
     sq.onclick = () => tapSquare(r, c);
     el.appendChild(sq);
   }
@@ -189,35 +315,26 @@ function aiTurn() {
   if (S.isEnded()) return;
   const leg = allLegalFor(B, 'b');
   if (!leg.length) {
-    if (inCheck(B, 'b')) { S.finishWithWait(true, Math.max(15, myPts + 20)); }
-    else { S.endRound(myPts > aiPts, myPts); }
+    if (inCheck(B, 'b')) S.finishWithWait(true, Math.max(15, myPts + 20));
+    else S.endRound(myPts > aiPts, Math.max(5, myPts));
     return;
   }
-  let best = leg[0], bestScore = -9999;
+  const scored = [];
   for (const mv of leg) {
-    let sc = Math.random() * 0.4;
-    const cap = B[mv.tr][mv.tc];
-    if (cap) sc += (VAL[cap.toLowerCase()] || 1) * 10;
-    const cp = B.map(r => r.slice());
-    cp[mv.tr][mv.tc] = cp[mv.fr][mv.fc]; cp[mv.fr][mv.fc] = '';
-    if (inCheck(cp, 'w')) sc += 4;
-    if (mv.tr >= 3 && mv.tr <= 4 && mv.tc >= 2 && mv.tc <= 5) sc += 1.2;
-    // Slight hanging penalty
-    for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
-      if (sideOf(cp[r][c]) === 'w' && rawMoves(cp, r, c).some(([ar, ac]) => ar === mv.tr && ac === mv.tc)) {
-        sc -= (VAL[cp[mv.tr][mv.tc].toLowerCase()] || 1) * 5.5;
-      }
-    }
-    if (sc > bestScore) { bestScore = sc; best = mv; }
+    const cp = makeCopyMove(B, mv);
+    const sc = minimax(cp, 1, -Infinity, Infinity, false);
+    const openingNoise = plyCount < 6 ? (Math.random() * 14) : (Math.random() * 2);
+    scored.push({ mv, sc: sc + openingNoise });
   }
+  scored.sort((a, b) => b.sc - a.sc);
+  const best = scored[0].mv;
   applyMove(best);
   turn = 'w';
   document.getElementById('turnEl').textContent = S.isAr ? 'دورك (الأبيض)' : 'Your turn (White)';
+  document.getElementById('turnDot').classList.remove('ai');
   render();
   const wLeg = allLegalFor(B, 'w');
-  if (!wLeg.length) {
-    S.endRound(false, myPts);
-  }
+  if (!wLeg.length) S.endRound(false, myPts);
 }
 
 function tapSquare(r, c) {
@@ -227,13 +344,15 @@ function tapSquare(r, c) {
     sel = null; moves = [];
     turn = 'b';
     document.getElementById('turnEl').textContent = S.isAr ? 'يفكر الخصم...' : 'AI thinking...';
+    document.getElementById('turnDot').classList.add('ai');
     render();
     const oppMoves = allLegalFor(B, 'b');
-    if (!oppMoves.length && inCheck(B, 'b')) {
-      S.finishWithWait(true, Math.max(15, myPts + 20));
+    if (!oppMoves.length) {
+      if (inCheck(B, 'b')) S.finishWithWait(true, Math.max(15, myPts + 20));
+      else S.endRound(myPts > aiPts, Math.max(5, myPts));
       return;
     }
-    setTimeout(aiTurn, 280);
+    setTimeout(aiTurn, 220);
     return;
   }
   if (sideOf(B[r][c]) === 'w') {
@@ -262,16 +381,18 @@ S.setGoal({
   customProgress: () => ({
     cur: timeCap - timeLeft,
     max: timeCap,
-    ar: `صمود وتفوّق (${myPts}:${aiPts}) في ${timeCap}ث`,
-    en: `Outscore AI (${myPts}:${aiPts}) in ${timeCap}s`,
+    hideCounter: true,
+    ar: `تفوّق بالنتيجة أو كش مات • متبقي ${timeLeft}ث`,
+    en: `Outscore AI or Checkmate • ${timeLeft}s left`,
     readyToWin: false,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ t: 60 }, { t: 75 }, { t: 90 }]);
-  timeCap = mission.t; timeLeft = timeCap;
+  const mission = S.pickMission([{ t: 60 }, { t: 75 }, { t: 90 }]);
+  timeCap = mission.t; timeLeft = timeCap; plyCount = 0;
   initBoard(); sel = null; moves = []; lastMv = null; turn = 'w'; myPts = 0; aiPts = 0;
   document.getElementById('turnEl').textContent = S.isAr ? 'دورك (الأبيض)' : 'Your turn (White)';
+  document.getElementById('turnDot').classList.remove('ai');
   updateMaterialHud(); render();
 }, () => {
   timeLeft = Math.max(0, timeLeft - 1);
