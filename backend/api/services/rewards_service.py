@@ -230,11 +230,66 @@ class RewardsService:
         return cls.DEFAULT_POINTS_PER_USD
 
     @classmethod
+    def get_unity_config(cls):
+        defaults = {
+            'UNITY_ANDROID_GAME_ID': '800194630',
+            'UNITY_IOS_GAME_ID': '800194631',
+            'UNITY_REWARDED_ID': 'Rewarded_Android',
+            'UNITY_INTERSTITIAL_ID': 'Interstitial_Android',
+            'UNITY_TEST_MODE': 'True',
+        }
+        vals = dict(defaults)
+        try:
+            for s in Setting.objects.filter(key__in=list(defaults.keys())):
+                v = str(s.value).strip()
+                if v:
+                    vals[s.key] = v
+        except Exception:
+            pass
+        return {
+            'android_game_id': vals['UNITY_ANDROID_GAME_ID'],
+            'ios_game_id': vals['UNITY_IOS_GAME_ID'],
+            'rewarded_id': vals['UNITY_REWARDED_ID'],
+            'interstitial_id': vals['UNITY_INTERSTITIAL_ID'],
+            'test_mode': vals['UNITY_TEST_MODE'].lower() in ('1', 'true', 'yes', 'on'),
+        }
+
+    @classmethod
     def _is_blocked_country(cls, country):
-        if not country:
+        try:
+            s = Setting.objects.filter(key='AD_BLOCKED_COUNTRIES').first()
+            raw = str(s.value).strip() if s and s.value else ''
+            if not raw:
+                return False
+            blocked = [x.strip().lower() for x in raw.split(',') if x.strip()]
+            if not country:
+                return False
+            c = country.lower().strip()
+            return any(b in c for b in blocked)
+        except Exception:
             return False
-        c = country.lower().strip()
-        return any(b in c for b in cls.BLOCKED_AD_COUNTRIES)
+
+    @classmethod
+    def _is_ad_box_allowed_for_user(cls, user):
+        if user is None:
+            return False
+        if cls._is_blocked_country(getattr(user, 'country', None)):
+            return False
+        try:
+            s = Setting.objects.filter(key='AD_BOX_TARGET_USER').first()
+            raw = str(s.value).strip() if s and s.value else ''
+            if not raw:
+                return True
+            allowed = {x.strip().lower() for x in raw.split(',') if x.strip()}
+            candidates = {
+                str(getattr(user, 'username', '') or '').strip().lower(),
+                str(getattr(user, 'account_id', '') or '').strip().lower(),
+                str(getattr(user, 'email', '') or '').strip().lower(),
+                str(getattr(user, 'id', '') or '').strip().lower(),
+            }
+            return bool(candidates & allowed)
+        except Exception:
+            return True
 
     @classmethod
     def _is_high_ecpm_country(cls, country):
@@ -340,7 +395,7 @@ class RewardsService:
         daily_claims = cls._today_claimed_count(user.id, today)
         max_claims = cls.MAX_DAILY_REWARDED_CLAIMS
         remaining = max(0, max_claims - daily_claims)
-        ads_supported = not cls._is_blocked_country(user.country)
+        ads_supported = cls._is_ad_box_allowed_for_user(user)
         lb_info = LeaderboardService.get_leaderboard_payload(user, limit=3)
 
         return {
@@ -353,6 +408,7 @@ class RewardsService:
             'bonus_20_unlocked': False,
             'bonus_20_claimed': False,
             'ads_supported_country': ads_supported,
+            'unity_config': cls.get_unity_config(),
             'week_key': lb_info['week_key'],
             'week_seconds_remaining': lb_info['seconds_remaining'],
             'week_prizes': lb_info['prizes'],
@@ -462,7 +518,7 @@ class RewardsService:
                     'already_recorded': True,
                     'my_week_score': lb_info['my_score'],
                     'my_week_rank': lb_info['my_rank'],
-                    'can_claim_box': session.status != 'claimed' and not cls._is_blocked_country(locked_user.country) and cls._today_claimed_count(locked_user.id, today) < cls.MAX_DAILY_REWARDED_CLAIMS,
+                    'can_claim_box': session.status != 'claimed' and cls._is_ad_box_allowed_for_user(locked_user) and cls._today_claimed_count(locked_user.id, today) < cls.MAX_DAILY_REWARDED_CLAIMS,
                 }
 
             if (now - session.started_at) > timedelta(minutes=cls.SESSION_TTL_MINUTES):
@@ -509,7 +565,7 @@ class RewardsService:
         daily_claims = cls._today_claimed_count(locked_user.id, today)
         can_claim = (
             session.status != 'claimed'
-            and not cls._is_blocked_country(locked_user.country)
+            and cls._is_ad_box_allowed_for_user(locked_user)
             and daily_claims < cls.MAX_DAILY_REWARDED_CLAIMS
         )
 
@@ -538,10 +594,10 @@ class RewardsService:
         except (TypeError, ValueError):
             return {'status': 'error', 'message': 'رمز جلسة اللعب غير صالح.'}
 
-        if cls._is_blocked_country(user.country):
+        if not cls._is_ad_box_allowed_for_user(user):
             return {
                 'status': 'error',
-                'message': 'مكافآت الإعلانات غير متوفرة في منطقتك حالياً — يمكنك اللعب للترفيه وكسب النقاط عبر الشحن.',
+                'message': 'مكافآت الإعلانات غير متاحة لهذا الحساب حالياً — يمكنك اللعب والمنافسة بالصدارة مجاناً.',
             }
 
         cooldown_key = f'reward_claim_cd_{user.id}'
@@ -757,10 +813,10 @@ class RewardsService:
         """
         Daily Streak directly awards safe ad-backed points (no tickets) after Rewarded Ad.
         """
-        if cls._is_blocked_country(user.country):
+        if not cls._is_ad_box_allowed_for_user(user):
             return {
                 'status': 'error',
-                'message': 'مكافآت الإعلانات غير متوفرة في منطقتك حالياً.'
+                'message': 'مكافآت الإعلانات غير متاحة لهذا الحساب حالياً.'
             }
 
         today = timezone.localdate()

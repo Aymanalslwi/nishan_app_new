@@ -71,6 +71,38 @@
             </div>
         </div>
 
+        <!-- Unity Ads & Reward Box Controls -->
+        <div class="md:col-span-2 glass-panel p-6 rounded-2xl border border-amber-500/20">
+            <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2 border-b border-white/10 pb-3">
+                <i data-lucide="tv" class="w-5 h-5 text-amber-400"></i> إعدادات إعلانات Unity وصندوق المكافآت
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">معرّف Unity Android Game ID</label>
+                    <input type="text" name="UNITY_ANDROID_GAME_ID" value="{{ settings_dict.UNITY_ANDROID_GAME_ID|default:'800194630' }}" placeholder="مثال: 5812345" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">وحدة المكافأة (Rewarded ID)</label>
+                    <input type="text" name="UNITY_REWARDED_ID" value="{{ settings_dict.UNITY_REWARDED_ID|default:'Rewarded_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">وحدة الإعلان البيني (Interstitial ID)</label>
+                    <input type="text" name="UNITY_INTERSTITIAL_ID" value="{{ settings_dict.UNITY_INTERSTITIAL_ID|default:'Interstitial_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">وضع التجربة (Unity Test Mode)</label>
+                    <select name="UNITY_TEST_MODE" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors cursor-pointer">
+                        <option value="True" {% if settings_dict.UNITY_TEST_MODE == 'True' or not settings_dict.UNITY_TEST_MODE %}selected{% endif %}>مفعّل للاختبار (Test Mode = True)</option>
+                        <option value="False" {% if settings_dict.UNITY_TEST_MODE == 'False' %}selected{% endif %}>وضع الإنتاج الفعلي (Live = False)</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-slate-400 mb-1">قصر صندوق الإعلانات على مستخدم واحد (اختياري — اتركه فارغاً ليظهر للجميع)</label>
+                    <input type="text" name="AD_BOX_TARGET_USER" value="{{ settings_dict.AD_BOX_TARGET_USER|default:'' }}" placeholder="اتركه فارغاً للجميع، أو اكتب اسم المستخدم مثل: ayman1" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                </div>
+            </div>
+        </div>
+
         <!-- Dynamic Settings from DB -->
         <div class="md:col-span-2 glass-panel p-6 rounded-2xl border border-white/5">
             <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2 border-b border-white/10 pb-3">

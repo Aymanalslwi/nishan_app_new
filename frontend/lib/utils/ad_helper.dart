@@ -5,7 +5,6 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:unity_ads_plugin/unity_ads_plugin.dart';
 
 import '../providers/auth_provider.dart';
@@ -13,13 +12,14 @@ import '../services/api_service.dart';
 import 'vpn_checker.dart';
 
 class AdHelper {
-  // Unity Ads IDs
-  static const String androidGameId = '800194630';
-  static const String iosGameId = '800194631';
+  // Unity Ads Config (overridable at runtime from Backend Settings)
+  static String androidGameId = '800194630';
+  static String iosGameId = '800194631';
 
-  static const String interstitialAdUnitId = 'Interstitial_Android';
-  static const String rewardedAdUnitId = 'Rewarded_Android';
-  static const String bannerAdUnitId = 'Banner_Android';
+  static String interstitialAdUnitId = 'Interstitial_Android';
+  static String rewardedAdUnitId = 'Rewarded_Android';
+  static String bannerAdUnitId = 'Banner_Android';
+  static bool testMode = true;
 
   static DateTime _lastAdShownTime =
       DateTime.now().subtract(const Duration(minutes: 5));
@@ -31,37 +31,120 @@ class AdHelper {
   static bool _loadingRewarded = false;
   static bool _loadingInterstitial = false;
   static int _rewardedAdFailedCount = 0;
+  static Completer<bool>? _initCompleter;
+  static String? _initializedSignature;
 
   static bool get isRewardedReady => _isRewardedReady;
   static bool get isInterstitialReady => _isInterstitialReady;
 
-  /// Initialize Unity Ads with pre-caching for Rewarded and Interstitial placements.
-  static Future<void> initialize() async {
-    if (_isInitialized) return;
+  static String get _activeGameId => Platform.isAndroid ? androidGameId : iosGameId;
+
+  /// Updates Unity Ads IDs / Test Mode dynamically from server config and re-initializes if changed.
+  static Future<void> applyServerConfig(Map<String, dynamic>? cfg) async {
+    if (cfg == null) return;
+    final nextAndroid = cfg['android_game_id']?.toString().trim();
+    final nextIos = cfg['ios_game_id']?.toString().trim();
+    final nextRewarded = cfg['rewarded_id']?.toString().trim();
+    final nextInterstitial = cfg['interstitial_id']?.toString().trim();
+    final nextTestMode = cfg['test_mode'];
+
+    bool changed = false;
+    if (nextAndroid != null && nextAndroid.isNotEmpty && nextAndroid != androidGameId) {
+      androidGameId = nextAndroid;
+      changed = true;
+    }
+    if (nextIos != null && nextIos.isNotEmpty && nextIos != iosGameId) {
+      iosGameId = nextIos;
+      changed = true;
+    }
+    if (nextRewarded != null && nextRewarded.isNotEmpty && nextRewarded != rewardedAdUnitId) {
+      rewardedAdUnitId = nextRewarded;
+      _isRewardedReady = false;
+      _loadingRewarded = false;
+    }
+    if (nextInterstitial != null &&
+        nextInterstitial.isNotEmpty &&
+        nextInterstitial != interstitialAdUnitId) {
+      interstitialAdUnitId = nextInterstitial;
+      _isInterstitialReady = false;
+      _loadingInterstitial = false;
+    }
+    if (nextTestMode is bool && nextTestMode != testMode) {
+      testMode = nextTestMode;
+      changed = true;
+    }
+
+    if (changed || !_isInitialized) {
+      _isInitialized = false;
+      _initCompleter = null;
+      _isRewardedReady = false;
+      _isInterstitialReady = false;
+      _loadingRewarded = false;
+      _loadingInterstitial = false;
+      await initialize();
+    }
+  }
+
+  /// Initialize Unity Ads and actually await its onComplete / onFailed callback (up to 6s).
+  static Future<bool> initialize() async {
+    final sig = '$_activeGameId|$testMode';
+    if (_isInitialized && _initializedSignature == sig) return true;
+    if (_initCompleter != null) {
+      return _initCompleter!.future;
+    }
+
+    final completer = Completer<bool>();
+    _initCompleter = completer;
 
     try {
       await UnityAds.init(
-        gameId: Platform.isAndroid ? androidGameId : iosGameId,
-        testMode: false,
+        gameId: _activeGameId,
+        testMode: testMode,
         onComplete: () {
-          debugPrint('Unity Ads Initialized Successfully! Pre-caching ads...');
+          debugPrint('Unity Ads Initialized (gameId=$_activeGameId, testMode=$testMode)');
           _isInitialized = true;
+          _initializedSignature = sig;
+          if (!completer.isCompleted) completer.complete(true);
           loadInterstitialAd();
           loadRewardedAd();
         },
         onFailed: (error, message) {
           debugPrint('Unity Ads Initialization Failed: $error - $message');
+          _isInitialized = false;
+          _initCompleter = null;
+          if (!completer.isCompleted) completer.complete(false);
+        },
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 6),
+        onTimeout: () {
+          _initCompleter = null;
+          return _isInitialized;
         },
       );
     } catch (e) {
       debugPrint('Unity Ads Init Exception: $e');
+      _isInitialized = false;
+      _initCompleter = null;
+      if (!completer.isCompleted) completer.complete(false);
+      return false;
     }
   }
 
-  static void loadInterstitialAd() {
+  static Future<void> loadInterstitialAd() async {
     if (_loadingInterstitial) return;
+    final ok = await initialize();
+    if (!ok) return;
+    if (_loadingInterstitial) return;
+
     _loadingInterstitial = true;
-    UnityAds.load(
+    Future.delayed(const Duration(seconds: 12), () {
+      if (_loadingInterstitial && !_isInterstitialReady) {
+        _loadingInterstitial = false;
+      }
+    });
+
+    await UnityAds.load(
       placementId: interstitialAdUnitId,
       onComplete: (placementId) {
         _loadingInterstitial = false;
@@ -72,15 +155,25 @@ class AdHelper {
         _loadingInterstitial = false;
         _isInterstitialReady = false;
         debugPrint('Unity Interstitial Load Failed: $error - $message');
-        Future.delayed(const Duration(seconds: 15), loadInterstitialAd);
+        Future.delayed(const Duration(seconds: 12), loadInterstitialAd);
       },
     );
   }
 
-  static void loadRewardedAd() {
+  static Future<void> loadRewardedAd() async {
     if (_loadingRewarded) return;
+    final ok = await initialize();
+    if (!ok) return;
+    if (_loadingRewarded) return;
+
     _loadingRewarded = true;
-    UnityAds.load(
+    Future.delayed(const Duration(seconds: 12), () {
+      if (_loadingRewarded && !_isRewardedReady) {
+        _loadingRewarded = false;
+      }
+    });
+
+    await UnityAds.load(
       placementId: rewardedAdUnitId,
       onComplete: (placementId) {
         _loadingRewarded = false;
@@ -91,20 +184,19 @@ class AdHelper {
         _loadingRewarded = false;
         _isRewardedReady = false;
         debugPrint('Unity Rewarded Load Failed: $error - $message');
-        Future.delayed(const Duration(seconds: 10), loadRewardedAd);
+        Future.delayed(const Duration(seconds: 8), loadRewardedAd);
       },
     );
   }
 
   /// Wait briefly for a preloaded Rewarded Ad if one is still caching.
   static Future<bool> ensureRewardedReady({
-    Duration timeout = const Duration(seconds: 5),
+    Duration timeout = const Duration(seconds: 6),
   }) async {
-    if (!_isInitialized) {
-      await initialize();
-    }
+    final ok = await initialize();
+    if (!ok) return false;
     if (_isRewardedReady) return true;
-    loadRewardedAd();
+    unawaited(loadRewardedAd());
 
     final deadline = DateTime.now().add(timeout);
     while (!_isRewardedReady && DateTime.now().isBefore(deadline)) {
@@ -113,25 +205,8 @@ class AdHelper {
     return _isRewardedReady;
   }
 
-  /// Check if the user's country is blocked for ads (Yemen, Sudan, Somalia, Syria).
+  /// Country-level ad blocking removed so Reward Box is available to all users worldwide.
   static Future<bool> isCountryBlockedForAds() async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final country = prefs.getString('user_country')?.toLowerCase() ?? '';
-
-      const blockedCountries = [
-        'yemen', 'ye', 'اليمن',
-        'sudan', 'sd', 'السودان',
-        'somalia', 'so', 'الصومال',
-        'syria', 'sy', 'سوريا',
-      ];
-
-      for (final blocked in blockedCountries) {
-        if (country.contains(blocked)) {
-          return true;
-        }
-      }
-    } catch (_) {}
     return false;
   }
 
@@ -146,7 +221,7 @@ class AdHelper {
 
   static Future<void> _showInterstitialInternal({String? authToken}) async {
     if (!_isInterstitialReady) {
-      loadInterstitialAd();
+      unawaited(loadInterstitialAd());
       return;
     }
 
@@ -155,7 +230,7 @@ class AdHelper {
     _activityCount = 0;
     _gameTransitionsWithoutAd = 0;
 
-    UnityAds.showVideoAd(
+    await UnityAds.showVideoAd(
       placementId: interstitialAdUnitId,
       onComplete: (placementId) {
         _lastAdShownTime = DateTime.now();
@@ -195,7 +270,6 @@ class AdHelper {
     }
 
     if (await VpnChecker.isVpnActive()) return;
-    if (await isCountryBlockedForAds()) return;
 
     await _showInterstitialInternal(authToken: authToken);
   }
@@ -213,7 +287,6 @@ class AdHelper {
 
     if (_isAdminUser(context)) return;
     if (await VpnChecker.isVpnActive()) return;
-    if (await isCountryBlockedForAds()) return;
 
     final random = Random();
     const double prob = kDebugMode ? 0.5 : 0.6;
@@ -226,7 +299,7 @@ class AdHelper {
       } catch (_) {}
       await _showInterstitialInternal(authToken: token);
     } else {
-      loadInterstitialAd();
+      unawaited(loadInterstitialAd());
     }
   }
 
@@ -249,19 +322,7 @@ class AdHelper {
       return;
     }
 
-    if (await isCountryBlockedForAds()) {
-      _rewardedAdFailedCount++;
-      if (_rewardedAdFailedCount >= 10 && onExcessiveFails != null) {
-        onExcessiveFails();
-      } else if (onAdNotReady != null) {
-        onAdNotReady();
-      } else {
-        onAdFailedOrClosed();
-      }
-      return;
-    }
-
-    final ready = await ensureRewardedReady(timeout: const Duration(seconds: 5));
+    final ready = await ensureRewardedReady(timeout: const Duration(seconds: 6));
     if (!ready) {
       _rewardedAdFailedCount++;
       if (_rewardedAdFailedCount >= 10 && onExcessiveFails != null) {
@@ -276,12 +337,12 @@ class AdHelper {
 
     _isRewardedReady = false;
 
-    UnityAds.showVideoAd(
+    await UnityAds.showVideoAd(
       placementId: rewardedAdUnitId,
       onComplete: (placementId) async {
         _rewardedAdFailedCount = 0;
         _lastAdShownTime = DateTime.now();
-        _gameTransitionsWithoutAd = 0; // Never follow Rewarded with Interstitial
+        _gameTransitionsWithoutAd = 0;
         await onRewardEarned();
         onAdFailedOrClosed();
         loadRewardedAd();

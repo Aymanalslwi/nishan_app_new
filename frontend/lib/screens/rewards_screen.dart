@@ -242,6 +242,11 @@ class _RewardsScreenState extends State<RewardsScreen> {
     }
 
     final res = await ApiService.getRewardsHubStatus(auth.token!);
+    if (res['status'] == 'success' && res['unity_config'] is Map) {
+      await AdHelper.applyServerConfig(
+        Map<String, dynamic>.from(res['unity_config'] as Map),
+      );
+    }
     if (mounted) {
       if (res['status'] == 'success') {
         final rawGames = res['games'];

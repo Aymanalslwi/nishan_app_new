@@ -667,6 +667,11 @@ def settings_save(request):
         
         app_version = request.POST.get('APP_VERSION', '1.0.0')
         force_update = request.POST.get('FORCE_UPDATE', 'False')
+        unity_android_game_id = request.POST.get('UNITY_ANDROID_GAME_ID', '800194630').strip() or '800194630'
+        unity_rewarded_id = request.POST.get('UNITY_REWARDED_ID', 'Rewarded_Android').strip() or 'Rewarded_Android'
+        unity_interstitial_id = request.POST.get('UNITY_INTERSTITIAL_ID', 'Interstitial_Android').strip() or 'Interstitial_Android'
+        unity_test_mode = request.POST.get('UNITY_TEST_MODE', 'True')
+        ad_box_target_user = request.POST.get('AD_BOX_TARGET_USER', '').strip()
         
         try:
             Setting.objects.update_or_create(key='APP_NAME', defaults={'value': app_name})
@@ -676,10 +681,21 @@ def settings_save(request):
             Setting.objects.update_or_create(key='SUPPORT_WHATSAPP', defaults={'value': support_whatsapp})
             Setting.objects.update_or_create(key='APP_VERSION', defaults={'value': app_version})
             Setting.objects.update_or_create(key='FORCE_UPDATE', defaults={'value': force_update})
+            Setting.objects.update_or_create(key='UNITY_ANDROID_GAME_ID', defaults={'value': unity_android_game_id})
+            Setting.objects.update_or_create(key='UNITY_REWARDED_ID', defaults={'value': unity_rewarded_id})
+            Setting.objects.update_or_create(key='UNITY_INTERSTITIAL_ID', defaults={'value': unity_interstitial_id})
+            Setting.objects.update_or_create(key='UNITY_TEST_MODE', defaults={'value': unity_test_mode})
+            Setting.objects.update_or_create(key='AD_BOX_TARGET_USER', defaults={'value': ad_box_target_user})
             
             # Save any other dynamic setting fields
+            handled_keys = {
+                'csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY',
+                'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE',
+                'UNITY_ANDROID_GAME_ID', 'UNITY_REWARDED_ID', 'UNITY_INTERSTITIAL_ID',
+                'UNITY_TEST_MODE', 'AD_BOX_TARGET_USER',
+            }
             for key, val in request.POST.items():
-                if key not in ['csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE']:
+                if key not in handled_keys:
                     Setting.objects.update_or_create(key=key, defaults={'value': val})
             
             messages.success(request, 'تم حفظ جميع إعدادات النظام بنجاح!')
@@ -1171,10 +1187,23 @@ def feedback_view(request):
 
 @admin_required
 def settings_view(request):
-    standard_keys = ['APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY', 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE']
-    for key in standard_keys:
+    defaults_map = {
+        'APP_NAME': 'Nishan App',
+        'APP_STATUS': 'active',
+        'ZAINCASH_API_KEY': '',
+        'TWILIO_SMS_KEY': '',
+        'SUPPORT_WHATSAPP': '',
+        'APP_VERSION': '1.0.0',
+        'FORCE_UPDATE': 'False',
+        'UNITY_ANDROID_GAME_ID': '800194630',
+        'UNITY_REWARDED_ID': 'Rewarded_Android',
+        'UNITY_INTERSTITIAL_ID': 'Interstitial_Android',
+        'UNITY_TEST_MODE': 'True',
+        'AD_BOX_TARGET_USER': '',
+    }
+    standard_keys = list(defaults_map.keys())
+    for key, default_val in defaults_map.items():
         if not Setting.objects.filter(key=key).exists():
-            default_val = 'Nishan App' if key == 'APP_NAME' else ('active' if key == 'APP_STATUS' else ('1.0.0' if key == 'APP_VERSION' else ('False' if key == 'FORCE_UPDATE' else '')))
             Setting.objects.create(key=key, value=default_val)
             
     settings_dict = {}

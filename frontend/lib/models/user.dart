@@ -144,13 +144,16 @@ class User {
       await StorageService.saveUsername(username);
       await StorageService.saveUserEmail(email);
       await StorageService.saveUserImage(avatarUrl);
+      final prefs = await SharedPreferences.getInstance();
       if (phoneNumber != null) {
-        final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_phone', phoneNumber!);
+      } else {
+        await prefs.remove('user_phone');
       }
       if (country != null) {
-        final prefs = await SharedPreferences.getInstance();
         await prefs.setString('user_country', country!);
+      } else {
+        await prefs.remove('user_country');
       }
     } catch (_) {}
   }

@@ -316,6 +316,7 @@ class AuthProvider with ChangeNotifier {
     final user = await ApiService.getProfile(_token!);
     if (user != null) {
       _user = user;
+      await _user!.saveToPrefs();
       // cache current points for offline display
       await CacheService.savePoints(_user!.points);
       notifyListeners();
