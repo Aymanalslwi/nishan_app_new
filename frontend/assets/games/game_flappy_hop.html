@@ -36,7 +36,7 @@ let W = 320, H = 400, bird, pipes, spawnT, gates, started, lastTs = 0;
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = r.width || 320; H = r.height || 400;
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -95,7 +95,7 @@ function step(ts) {
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { passive: false });
 canvas.addEventListener('mousedown', flap);
-window.addEventListener('resize', resize);
+S.watchCanvas(canvas, resize);
 S.start(() => {
   resize();
   bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: 13 };

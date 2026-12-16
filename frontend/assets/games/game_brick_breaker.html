@@ -10,7 +10,7 @@
     --bg: #071124; --surface: #0f1d36; --text: #f8fafc; --muted: #94a3b8;
     --good: #10b981; --accent: #3b82f6;
   }
-  body.light {
+  html.light, body.light {
     --bg: #f1f5f9; --surface: #ffffff; --text: #0f172a; --muted: #475569;
     --good: #059669; --accent: #2563eb;
   }
@@ -43,7 +43,7 @@
     background: linear-gradient(180deg, rgba(15,29,54,0.9), rgba(7,17,36,0.95));
     border: 1px solid rgba(148,163,184,0.2);
   }
-  body.light .stage { background: linear-gradient(180deg, #e2e8f0, #f8fafc); }
+  html.light .stage, body.light .stage { background: linear-gradient(180deg, #e2e8f0, #f8fafc); }
   canvas { width: 100%; height: 100%; display: block; }
   .controls { display: flex; gap: 10px; }
   .btn {
@@ -128,10 +128,18 @@ function postToFlutter(payload) {
   }
 }
 
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+    let r = typeof radii === 'number' ? radii : (Array.isArray(radii) && radii.length ? (radii[0] || 0) : 0);
+    r = Math.min(Math.max(0, r), Math.abs(w) / 2, Math.abs(h) / 2);
+    this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+    this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); return this;
+  };
+}
 function resize() {
   const rect = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = rect.width || 320; H = rect.height || 420;
+  W = Math.max(220, rect.width || 320); H = Math.max(240, rect.height || 420);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
   paddle.w = Math.max(76, W * 0.25);
@@ -286,6 +294,11 @@ canvas.addEventListener('touchstart', e => movePaddle(e.touches[0].clientX), { p
 canvas.addEventListener('touchmove', e => movePaddle(e.touches[0].clientX), { passive: true });
 canvas.addEventListener('mousemove', e => { if (e.buttons) movePaddle(e.clientX); });
 window.addEventListener('resize', resize);
+if (typeof ResizeObserver !== 'undefined' && canvas.parentElement) {
+  new ResizeObserver(resize).observe(canvas.parentElement);
+}
+requestAnimationFrame(resize);
+setTimeout(resize, 100);
 window.resetNishanGame = resetGame;
 resetGame();
 requestAnimationFrame(step);

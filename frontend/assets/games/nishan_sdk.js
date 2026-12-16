@@ -7,8 +7,37 @@
   const minSeconds = Math.max(10, parseInt(cfg.minSeconds || params.get('minSeconds') || '15', 10));
   const minScore = Math.max(1, parseInt(cfg.minScore || params.get('minScore') || '20', 10));
 
-  if (theme === 'light') document.body.classList.add('light');
-  document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+  function applyTheme() {
+    if (theme === 'light') {
+      document.documentElement.classList.add('light');
+      if (document.body) document.body.classList.add('light');
+    } else {
+      document.documentElement.classList.remove('light');
+      if (document.body) document.body.classList.remove('light');
+    }
+    document.documentElement.dir = isAr ? 'rtl' : 'ltr';
+  }
+  applyTheme();
+  if (!document.body) {
+    document.addEventListener('DOMContentLoaded', applyTheme);
+  }
+
+  // Polyfill roundRect for older Android System WebView (< Chromium 99)
+  if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, radii) {
+      let r = 0;
+      if (typeof radii === 'number') r = radii;
+      else if (Array.isArray(radii) && radii.length) r = radii[0] || 0;
+      r = Math.min(Math.max(0, r), Math.abs(w) / 2, Math.abs(h) / 2);
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
 
   let audioCtx = null;
   let muted = false;
@@ -131,13 +160,30 @@
         postEnd(true, customScore);
       }, rem);
     },
+    watchCanvas(canvas, onResize) {
+      if (!onResize) return;
+      const run = () => { try { onResize(); } catch (e) { console.error(e); } };
+      window.addEventListener('resize', run);
+      if (typeof ResizeObserver !== 'undefined' && canvas && canvas.parentElement) {
+        new ResizeObserver(run).observe(canvas.parentElement);
+      }
+      if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(run);
+      setTimeout(run, 100);
+    },
     start(onReset, onTick) {
+      applyTheme();
       resetHandler = onReset;
       setupButtons();
       window.resetNishanGame = () => {
         score = 0; elapsed = 0; ended = false;
         if (timerId) clearInterval(timerId);
-        if (resetHandler) resetHandler();
+        try {
+          if (resetHandler) resetHandler();
+        } catch (e) {
+          console.error('NishanSDK reset error:', e);
+          const g = document.getElementById('goalText');
+          if (g) g.textContent = 'ERR: ' + ((e && e.message) ? e.message : e);
+        }
         updateHud();
         timerId = setInterval(() => {
           if (!ended) {

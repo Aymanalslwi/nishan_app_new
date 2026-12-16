@@ -49,7 +49,7 @@ let board, cur, lines, cell = 18, loop = null;
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
-  cell = Math.floor(Math.min((r.width - 16) / WCOLS, (r.height - 12) / HROWS)) || 18;
+  cell = Math.max(12, Math.floor(Math.min(((r.width || 300) - 16) / WCOLS, ((r.height || 320) - 12) / HROWS)));
   const w = cell * WCOLS, h = cell * HROWS;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
@@ -122,7 +122,7 @@ window.drop = function () {
   while (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
   merge(); draw();
 };
-window.addEventListener('resize', () => { resize(); draw(); });
+S.watchCanvas(canvas, () => { resize(); if (board) draw(); });
 S.start(() => {
   resize();
   board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));

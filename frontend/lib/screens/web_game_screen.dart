@@ -98,6 +98,9 @@ class _WebGameScreenState extends State<WebGameScreen> {
         NavigationDelegate(
           onNavigationRequest: (request) {
             final url = request.url;
+            if (url.startsWith('https://nishan.local')) {
+              return NavigationDecision.navigate;
+            }
             if (url.startsWith('http://') || url.startsWith('https://')) {
               return NavigationDecision.prevent;
             }
@@ -108,6 +111,9 @@ class _WebGameScreenState extends State<WebGameScreen> {
           },
         ),
       )
+      ..setOnConsoleMessage((msg) {
+        debugPrint('NishanWebGame [${msg.level.name}]: ${msg.message}');
+      })
       ..addJavaScriptChannel(
         'NishanGameChannel',
         onMessageReceived: (JavaScriptMessage msg) {
@@ -123,6 +129,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
     if (!mounted) return;
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final isDark = Provider.of<ThemeProvider>(context, listen: false).isDark;
+    final bgColor = isDark ? const Color(0xFF071124) : const Color(0xFFF1F5F9);
+    await _controller.setBackgroundColor(bgColor);
 
     final cfgJson = jsonEncode({
       'lang': isAr ? 'ar' : 'en',
@@ -131,18 +139,21 @@ class _WebGameScreenState extends State<WebGameScreen> {
       'minScore': widget.minScore,
     });
 
-    var headBundle = '<script>window.__NISHAN_CFG__=$cfgJson;</script>';
+    final lightInit = isDark ? '' : "document.documentElement.classList.add('light');";
+    String headBundle = '<script>window.__NISHAN_CFG__=$cfgJson;$lightInit</script>';
     if (raw.contains('NishanSDK')) {
       final css = await rootBundle.loadString('assets/games/nishan_common.css');
       final sdk = await rootBundle.loadString('assets/games/nishan_sdk.js');
-      headBundle = '<style>$css</style>$headBundle<script>\n$sdk\n</script>';
+      headBundle = '<style>\n$css\n</style>\n<script>\nwindow.__NISHAN_CFG__=$cfgJson;$lightInit\n$sdk\n</script>';
     }
 
-    final html = raw.contains('<head>')
-        ? raw.replaceFirst('<head>', '<head>$headBundle')
-        : '$headBundle$raw';
+    final html = raw.contains('</head>')
+        ? raw.replaceFirst('</head>', '$headBundle\n</head>')
+        : raw.contains('<head>')
+            ? raw.replaceFirst('<head>', '<head>\n$headBundle')
+            : '$headBundle\n$raw';
 
-    await _controller.loadHtmlString(html);
+    await _controller.loadHtmlString(html, baseUrl: 'https://nishan.local/');
   }
 
   void _handleJsMessage(String raw) {
@@ -537,7 +548,10 @@ class _WebGameScreenState extends State<WebGameScreen> {
         title: Text(widget.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: isDark ? const Color(0xFF071124) : const Color(0xFFF1F5F9),
+        foregroundColor: isDark ? Colors.white : const Color(0xFF0F172A),
+        surfaceTintColor: Colors.transparent,
+        systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         actions: [
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),

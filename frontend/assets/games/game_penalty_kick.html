@@ -36,7 +36,7 @@ let W = 320, H = 400, keeperX = 160, keeperDir = 1, ball, goals = 0, lastTs = 0;
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = r.width || 320; H = r.height || 400;
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -93,7 +93,7 @@ canvas.addEventListener('pointerdown', e => {
   const rect = canvas.getBoundingClientRect();
   shoot(e.clientX - rect.left);
 });
-window.addEventListener('resize', () => { resize(); resetBall(); });
+S.watchCanvas(canvas, () => { resize(); keeperX = Math.min(Math.max(40, keeperX || W / 2), W - 40); resetBall(); });
 S.start(() => {
   resize(); keeperX = W / 2; goals = 0;
   document.getElementById('goalsEl').textContent = 0;

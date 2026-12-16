@@ -36,7 +36,7 @@ let W = 320, H = 400, player, obs = [], spawnT = 0, lastTs = 0;
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = r.width || 320; H = r.height || 400;
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -99,7 +99,7 @@ function step(ts) {
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false });
 canvas.addEventListener('mousedown', jump);
-window.addEventListener('resize', resize);
+S.watchCanvas(canvas, () => { resize(); if (player && player.jumps === 2) player.y = H - 54; });
 S.start(() => {
   resize();
   player = { x: 46, y: H - 54, vy: 0, jumps: 2 };

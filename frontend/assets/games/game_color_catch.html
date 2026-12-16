@@ -53,7 +53,7 @@ function buildColorPad() {
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = r.width || 320; H = r.height || 360;
+  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 360);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -92,7 +92,7 @@ function step(ts) {
   ctx.beginPath(); ctx.roundRect(W / 2 - 48, H - 36, 96, 20, 10); ctx.fill();
   requestAnimationFrame(step);
 }
-window.addEventListener('resize', resize);
+S.watchCanvas(canvas, resize);
 S.start(() => {
   resize();
   sel = 0; orbs = []; lives = 3; spawnT = 0.6;
