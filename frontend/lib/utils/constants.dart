@@ -12,7 +12,7 @@ class AppConstants {
 
   // App Configuration
   static const String appName = 'Nishan';
-  static String appVersion = '1.0.20';
+  static String appVersion = '1.0.21';
   static const bool isDemoMode = false;
 
   // Rewards Configuration

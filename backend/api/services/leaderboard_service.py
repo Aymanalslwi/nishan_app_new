@@ -1,6 +1,7 @@
 from datetime import datetime, timedelta, timezone as dt_timezone
 import logging
 
+from django.conf import settings
 from django.db import transaction as db_transaction
 from django.db.models import F
 from django.utils import timezone
@@ -15,6 +16,22 @@ ARABIA_TZ = dt_timezone(timedelta(hours=3))
 
 class LeaderboardService:
     DEFAULT_PRIZES = (2000, 1000, 500)
+
+    @staticmethod
+    def resolve_user_avatar(user):
+        avatar = getattr(user, 'avatar', None)
+        if not avatar:
+            return ''
+        try:
+            url = str(avatar.url or '').strip()
+            if not url:
+                return ''
+            if url.startswith('http://') or url.startswith('https://'):
+                return url
+            base = getattr(settings, 'BACKEND_URL', 'https://nishan-app.site').rstrip('/')
+            return f"{base}{url if url.startswith('/') else '/' + url}"
+        except Exception:
+            return ''
 
     @classmethod
     def get_prizes(cls):
@@ -133,6 +150,7 @@ class LeaderboardService:
                         'rank': rank_num,
                         'username': entry.user.username,
                         'account_id': entry.user.account_id or '',
+                        'avatar': cls.resolve_user_avatar(entry.user),
                         'score': entry.score,
                         'wins_count': entry.wins_count,
                         'prize': prize,
@@ -207,6 +225,7 @@ class LeaderboardService:
                 'rank': idx,
                 'username': e.user.username,
                 'account_id': e.user.account_id or '',
+                'avatar': cls.resolve_user_avatar(e.user),
                 'score': e.score,
                 'wins_count': e.wins_count,
                 'is_me': (user is not None and e.user_id == user.id),

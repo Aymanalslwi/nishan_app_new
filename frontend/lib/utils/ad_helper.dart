@@ -12,7 +12,7 @@ import '../services/api_service.dart';
 import 'vpn_checker.dart';
 
 class AdHelper {
-  // Unity Ads Config (overridable at runtime from Backend Settings)
+  // Unity Ads Config (synced from Backend Settings before init)
   static String androidGameId = '800194630';
   static String iosGameId = '800194631';
 
@@ -33,11 +33,35 @@ class AdHelper {
   static int _rewardedAdFailedCount = 0;
   static Completer<bool>? _initCompleter;
   static String? _initializedSignature;
+  static String lastDiagnostic = 'idle';
 
   static bool get isRewardedReady => _isRewardedReady;
   static bool get isInterstitialReady => _isInterstitialReady;
 
   static String get _activeGameId => Platform.isAndroid ? androidGameId : iosGameId;
+
+  /// Fetches live Unity configuration from backend once before initializing the SDK.
+  static Future<bool> syncAndInitialize() async {
+    try {
+      final res = await ApiService.getAdConfig();
+      if (res['status'] == 'success' && res['unity_config'] is Map) {
+        final cfg = Map<String, dynamic>.from(res['unity_config'] as Map);
+        final nextAndroid = cfg['android_game_id']?.toString().trim();
+        final nextIos = cfg['ios_game_id']?.toString().trim();
+        final nextRewarded = cfg['rewarded_id']?.toString().trim();
+        final nextInterstitial = cfg['interstitial_id']?.toString().trim();
+        final nextTestMode = cfg['test_mode'];
+        if (nextAndroid != null && nextAndroid.isNotEmpty) androidGameId = nextAndroid;
+        if (nextIos != null && nextIos.isNotEmpty) iosGameId = nextIos;
+        if (nextRewarded != null && nextRewarded.isNotEmpty) rewardedAdUnitId = nextRewarded;
+        if (nextInterstitial != null && nextInterstitial.isNotEmpty) {
+          interstitialAdUnitId = nextInterstitial;
+        }
+        if (nextTestMode is bool) testMode = nextTestMode;
+      }
+    } catch (_) {}
+    return initialize();
+  }
 
   /// Updates Unity Ads IDs / Test Mode dynamically from server config and re-initializes if changed.
   static Future<void> applyServerConfig(Map<String, dynamic>? cfg) async {
@@ -95,6 +119,7 @@ class AdHelper {
 
     final completer = Completer<bool>();
     _initCompleter = completer;
+    lastDiagnostic = 'initializing($_activeGameId,test=$testMode)';
 
     try {
       await UnityAds.init(
@@ -104,6 +129,7 @@ class AdHelper {
           debugPrint('Unity Ads Initialized (gameId=$_activeGameId, testMode=$testMode)');
           _isInitialized = true;
           _initializedSignature = sig;
+          lastDiagnostic = 'ready($_activeGameId,test=$testMode)';
           if (!completer.isCompleted) completer.complete(true);
           loadInterstitialAd();
           loadRewardedAd();
@@ -112,6 +138,7 @@ class AdHelper {
           debugPrint('Unity Ads Initialization Failed: $error - $message');
           _isInitialized = false;
           _initCompleter = null;
+          lastDiagnostic = 'init_failed:${error.name}:$message';
           if (!completer.isCompleted) completer.complete(false);
         },
       );
@@ -119,6 +146,9 @@ class AdHelper {
         const Duration(seconds: 6),
         onTimeout: () {
           _initCompleter = null;
+          if (!_isInitialized) {
+            lastDiagnostic = 'init_timeout($_activeGameId)';
+          }
           return _isInitialized;
         },
       );
@@ -126,6 +156,7 @@ class AdHelper {
       debugPrint('Unity Ads Init Exception: $e');
       _isInitialized = false;
       _initCompleter = null;
+      lastDiagnostic = 'init_exc:$e';
       if (!completer.isCompleted) completer.complete(false);
       return false;
     }
@@ -134,8 +165,7 @@ class AdHelper {
   static Future<void> loadInterstitialAd() async {
     if (_loadingInterstitial) return;
     final ok = await initialize();
-    if (!ok) return;
-    if (_loadingInterstitial) return;
+    if (!ok || _loadingInterstitial) return;
 
     _loadingInterstitial = true;
     Future.delayed(const Duration(seconds: 12), () {
@@ -154,6 +184,7 @@ class AdHelper {
       onFailed: (placementId, error, message) {
         _loadingInterstitial = false;
         _isInterstitialReady = false;
+        lastDiagnostic = 'inter_load_failed:${error.name}:$message';
         debugPrint('Unity Interstitial Load Failed: $error - $message');
         Future.delayed(const Duration(seconds: 12), loadInterstitialAd);
       },
@@ -163,8 +194,7 @@ class AdHelper {
   static Future<void> loadRewardedAd() async {
     if (_loadingRewarded) return;
     final ok = await initialize();
-    if (!ok) return;
-    if (_loadingRewarded) return;
+    if (!ok || _loadingRewarded) return;
 
     _loadingRewarded = true;
     Future.delayed(const Duration(seconds: 12), () {
@@ -178,11 +208,13 @@ class AdHelper {
       onComplete: (placementId) {
         _loadingRewarded = false;
         _isRewardedReady = true;
+        lastDiagnostic = 'rewarded_ready';
         debugPrint('Unity Rewarded Ad Loaded & Cached (Ready to show!)');
       },
       onFailed: (placementId, error, message) {
         _loadingRewarded = false;
         _isRewardedReady = false;
+        lastDiagnostic = 'reward_load_failed:${error.name}:$message';
         debugPrint('Unity Rewarded Load Failed: $error - $message');
         Future.delayed(const Duration(seconds: 8), loadRewardedAd);
       },
@@ -200,17 +232,39 @@ class AdHelper {
 
     final deadline = DateTime.now().add(timeout);
     while (!_isRewardedReady && DateTime.now().isBefore(deadline)) {
-      await Future.delayed(const Duration(milliseconds: 250));
+      await Future.delayed(const Duration(milliseconds: 220));
     }
     return _isRewardedReady;
   }
 
-  /// Country-level ad blocking removed so Reward Box is available to all users worldwide.
+  static Future<bool> ensureInterstitialReady({
+    Duration timeout = const Duration(milliseconds: 1800),
+  }) async {
+    final ok = await initialize();
+    if (!ok) return false;
+    if (_isInterstitialReady) return true;
+    unawaited(loadInterstitialAd());
+
+    final deadline = DateTime.now().add(timeout);
+    while (!_isInterstitialReady && DateTime.now().isBefore(deadline)) {
+      await Future.delayed(const Duration(milliseconds: 180));
+    }
+    return _isInterstitialReady;
+  }
+
+  /// Country-level ad blocking removed so ads work in all countries including Yemen.
   static Future<bool> isCountryBlockedForAds() async {
     return false;
   }
 
+  static Future<bool> _shouldBlockVpn() async {
+    // Allow developer testing even over proxy/VPN while Unity Test Mode is active.
+    if (testMode) return false;
+    return VpnChecker.isVpnActive();
+  }
+
   static bool _isAdminUser(BuildContext context) {
+    if (testMode) return false;
     try {
       final authProvider = Provider.of<AuthProvider>(context, listen: false);
       return authProvider.user?.isAdmin == true;
@@ -230,6 +284,7 @@ class AdHelper {
     _activityCount = 0;
     _gameTransitionsWithoutAd = 0;
 
+    final completer = Completer<void>();
     await UnityAds.showVideoAd(
       placementId: interstitialAdUnitId,
       onComplete: (placementId) {
@@ -238,6 +293,7 @@ class AdHelper {
         if (authToken != null && authToken.isNotEmpty) {
           ApiService.trackInterstitialAd(authToken);
         }
+        if (!completer.isCompleted) completer.complete();
       },
       onSkipped: (placementId) {
         _lastAdShownTime = DateTime.now();
@@ -245,15 +301,73 @@ class AdHelper {
         if (authToken != null && authToken.isNotEmpty) {
           ApiService.trackInterstitialAd(authToken);
         }
+        if (!completer.isCompleted) completer.complete();
       },
       onFailed: (placementId, error, message) {
+        lastDiagnostic = 'inter_show_failed:${error.name}:$message';
         loadInterstitialAd();
+        if (!completer.isCompleted) completer.complete();
       },
     );
+    await completer.future.timeout(const Duration(seconds: 35), onTimeout: () {});
+  }
+
+  /// Non-blocking ad attempt when user verifies an account in Account Checker.
+  /// Searches briefly (maxWait), shows ad if ready, or continues immediately if unavailable.
+  static Future<void> tryShowCheckerAdGracefully({
+    Duration maxWait = const Duration(milliseconds: 1800),
+    String? authToken,
+  }) async {
+    try {
+      if (await _shouldBlockVpn()) return;
+      final ready = await ensureInterstitialReady(timeout: maxWait);
+      if (ready) {
+        await _showInterstitialInternal(authToken: authToken);
+      }
+    } catch (_) {}
+  }
+
+  /// Non-blocking Rewarded Ad attempt for unlocking Collectible Account Card download.
+  /// Never blocks saving/viewing the card if no ad fills or network fails.
+  static Future<bool> tryShowRewardedWithGrace({
+    Duration maxWait = const Duration(seconds: 3),
+  }) async {
+    try {
+      if (await _shouldBlockVpn()) return false;
+      final ready = await ensureRewardedReady(timeout: maxWait);
+      if (!ready) return false;
+
+      _isRewardedReady = false;
+      final completer = Completer<bool>();
+      await UnityAds.showVideoAd(
+        placementId: rewardedAdUnitId,
+        onComplete: (placementId) {
+          _rewardedAdFailedCount = 0;
+          _lastAdShownTime = DateTime.now();
+          loadRewardedAd();
+          if (!completer.isCompleted) completer.complete(true);
+        },
+        onSkipped: (placementId) {
+          _lastAdShownTime = DateTime.now();
+          loadRewardedAd();
+          if (!completer.isCompleted) completer.complete(false);
+        },
+        onFailed: (placementId, error, message) {
+          lastDiagnostic = 'reward_show_failed:${error.name}:$message';
+          loadRewardedAd();
+          if (!completer.isCompleted) completer.complete(false);
+        },
+      );
+      return await completer.future.timeout(
+        const Duration(seconds: 45),
+        onTimeout: () => false,
+      );
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Policy-compliant Interstitial ONLY at natural transitions between finished rounds.
-  /// Never shown mid-game and never shown back-to-back after a Rewarded Ad.
   static Future<void> maybeShowGameTransitionInterstitial(
     BuildContext context, {
     String? authToken,
@@ -261,36 +375,37 @@ class AdHelper {
     _gameTransitionsWithoutAd++;
 
     if (_isAdminUser(context)) return;
-    if (_gameTransitionsWithoutAd < 2) return;
+    if (!testMode && _gameTransitionsWithoutAd < 2) return;
 
-    const minSecondsBetweenAds = kDebugMode ? 60 : 120;
-    if (DateTime.now().difference(_lastAdShownTime).inSeconds <
-        minSecondsBetweenAds) {
+    const minSecondsBetweenAds = kDebugMode ? 45 : 90;
+    if (!testMode &&
+        DateTime.now().difference(_lastAdShownTime).inSeconds <
+            minSecondsBetweenAds) {
       return;
     }
 
-    if (await VpnChecker.isVpnActive()) return;
+    if (await _shouldBlockVpn()) return;
 
     await _showInterstitialInternal(authToken: authToken);
   }
 
-  /// Store browsing transition Interstitial (high cooldown, non-intrusive).
+  /// Store/Rewards navigation Interstitial (strictly omitted inside Top-Up screens).
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
     final timePassed = DateTime.now().difference(_lastAdShownTime);
     const cooldownLimit = kDebugMode ? 60 : 300;
-    if (timePassed.inSeconds < cooldownLimit) return;
+    if (!testMode && timePassed.inSeconds < cooldownLimit) return;
 
     const activityLimit = kDebugMode ? 4 : 6;
     if (_activityCount < activityLimit) return;
 
     if (_isAdminUser(context)) return;
-    if (await VpnChecker.isVpnActive()) return;
+    if (await _shouldBlockVpn()) return;
 
     final random = Random();
     const double prob = kDebugMode ? 0.5 : 0.6;
-    if (random.nextDouble() < prob) {
+    if (testMode || random.nextDouble() < prob) {
       String? token;
       try {
         if (context.mounted) {
@@ -311,7 +426,7 @@ class AdHelper {
     Function? onVpnDetected,
     Function? onExcessiveFails,
   }) async {
-    if (await VpnChecker.isVpnActive()) {
+    if (await _shouldBlockVpn()) {
       if (onVpnDetected != null) {
         onVpnDetected();
       } else if (onAdNotReady != null) {
@@ -354,6 +469,7 @@ class AdHelper {
       },
       onFailed: (placementId, error, message) {
         debugPrint('Unity Rewarded Show Failed: $error - $message');
+        lastDiagnostic = 'reward_show_failed:${error.name}:$message';
         _rewardedAdFailedCount++;
         if (_rewardedAdFailedCount >= 10 && onExcessiveFails != null) {
           onExcessiveFails();

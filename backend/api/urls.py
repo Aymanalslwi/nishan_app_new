@@ -36,6 +36,7 @@ urlpatterns = [
     path('transactions/create', views.create_transaction, name='create_transaction'),
     
     # Rewards
+    path('rewards/ad-config', views.ad_config, name='ad_config'),
     path('rewards/status', views.rewards_hub_status, name='rewards_hub_status'),
     path('rewards/leaderboard', views.weekly_leaderboard, name='weekly_leaderboard'),
     path('rewards/session/start', views.start_game_session, name='start_game_session'),

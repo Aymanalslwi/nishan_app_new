@@ -359,7 +359,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
     setState(() => _selectedIndex = index);
     _navAnimController.forward(from: 0);
     HapticFeedback.lightImpact();
-    AdHelper.recordActivityAndMaybeShow(context);
+    if (index == 1) {
+      AdHelper.recordActivityAndMaybeShow(context);
+    }
   }
 
   @override
@@ -1642,7 +1644,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
       _loadCachedAndRefresh();
       _refreshProfile();
     });
-    AdHelper.recordActivityAndMaybeShow(context);
   }
 
   void _navigateToCategory(Category cat) {
@@ -1652,7 +1653,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
       _loadCachedAndRefresh();
       _refreshProfile();
     });
-    AdHelper.recordActivityAndMaybeShow(context);
   }
 
   void _showTopupModal(Game game) {

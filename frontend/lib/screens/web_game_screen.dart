@@ -75,7 +75,6 @@ class _WebGameScreenState extends State<WebGameScreen> {
     if (!mounted) return;
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final token = auth.token;
-    // Start session whenever logged in so wins record Leaderboard Points even in Fun Mode or after 20 boxes.
     if (!auth.isGuest && token != null) {
       final res = await ApiService.startGameSession(token, widget.gameKey);
       if (mounted && res['status'] == 'success') {
@@ -189,6 +188,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
     int lbEarned = 0;
     int? myWeekRank;
     int? myWeekScore;
+    Map<String, dynamic>? lbBreakdown;
     bool canClaimBox = won &&
         !auth.isGuest &&
         auth.token != null &&
@@ -207,6 +207,9 @@ class _WebGameScreenState extends State<WebGameScreen> {
         lbEarned = (winRes['lb_points_earned'] is num) ? (winRes['lb_points_earned'] as num).toInt() : 0;
         myWeekRank = (winRes['my_week_rank'] is num) ? (winRes['my_week_rank'] as num).toInt() : null;
         myWeekScore = (winRes['my_week_score'] is num) ? (winRes['my_week_score'] as num).toInt() : null;
+        if (winRes['lb_breakdown'] is Map) {
+          lbBreakdown = Map<String, dynamic>.from(winRes['lb_breakdown'] as Map);
+        }
         if (winRes['can_claim_box'] is bool) {
           canClaimBox = winRes['can_claim_box'] == true;
         }
@@ -233,6 +236,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
           score: score,
           elapsed: elapsed,
           lbEarned: lbEarned,
+          lbBreakdown: lbBreakdown,
           myWeekRank: myWeekRank,
           myWeekScore: myWeekScore,
           onWatchAdAndClaim: () async {
@@ -267,17 +271,19 @@ class _WebGameScreenState extends State<WebGameScreen> {
                 }
               },
               onAdNotReady: () {
+                final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
                 completer.resolveError(
                   isAr
-                      ? 'الإعلان قيد التجهيز — اضغط مرة أخرى بعد ثوانٍ.'
-                      : 'Ad is still loading — tap again in a few seconds.',
+                      ? 'الإعلان غير جاهز حالياً$diag — حاول بعد ثوانٍ.'
+                      : 'Ad not ready yet$diag — tap again in a few seconds.',
                 );
               },
               onExcessiveFails: () {
+                final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
                 completer.resolveError(
                   isAr
-                      ? 'تعذر تحميل الإعلان الآن — يرجى المحاولة لاحقاً.'
-                      : 'Ad unavailable right now — please try again later.',
+                      ? 'تعذر تحميل الإعلان من Unity حالياً$diag.'
+                      : 'Unity ad failed to load$diag.',
                 );
               },
               onVpnDetected: () {
@@ -347,16 +353,31 @@ class _WebGameScreenState extends State<WebGameScreen> {
                 if (won && lbEarned > 0) ...[
                   const SizedBox(height: 12),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     decoration: BoxDecoration(
                       color: const Color(0xFF10B981).withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
-                      isAr
-                          ? '🏆 أُضيفت +$lbEarned نقطة لرصيدك بالصدارة'
-                          : '🏆 +$lbEarned Leaderboard Points added',
-                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.w800),
+                    child: Column(
+                      children: [
+                        Text(
+                          isAr
+                              ? '${lbBreakdown?['quality_label_ar'] ?? '🏆'} • +$lbEarned نقطة بالصدارة'
+                              : '${lbBreakdown?['quality_label_en'] ?? '🏆'} • +$lbEarned Rank Pts',
+                          style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.w900),
+                        ),
+                        if (lbBreakdown != null)
+                          Text(
+                            isAr
+                                ? 'أساسي ${lbBreakdown['base']} + سرعة ${lbBreakdown['speed_bonus']} + مهارة ${lbBreakdown['skill_bonus']}'
+                                : 'Base ${lbBreakdown['base']} + Speed ${lbBreakdown['speed_bonus']} + Skill ${lbBreakdown['skill_bonus']}',
+                            style: TextStyle(
+                              color: isDark ? Colors.white60 : Colors.black54,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                      ],
                     ),
                   ),
                 ],
@@ -417,7 +438,6 @@ class _WebGameScreenState extends State<WebGameScreen> {
       await AdHelper.maybeShowGameTransitionInterstitial(context, authToken: auth.token);
       if (mounted) Navigator.of(context).pop();
     } else {
-      // Closed cleanly after stage end — prepare fresh round ready if they tap restart in game
       _sessionToken = null;
       await _prepareRound();
     }
@@ -449,10 +469,10 @@ class _WebGameScreenState extends State<WebGameScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.emoji_events_rounded, size: 15, color: Color(0xFFF59E0B)),
-                  const SizedBox(width: 4),
+                  const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFFF59E0B)),
+                  const SizedBox(width: 3),
                   Text(
-                    '+${widget.lbPoints}',
+                    '≤${widget.lbPoints}',
                     style: const TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w900,
@@ -509,6 +529,7 @@ class _MysteryRewardDialog extends StatefulWidget {
   final int score;
   final int elapsed;
   final int lbEarned;
+  final Map<String, dynamic>? lbBreakdown;
   final int? myWeekRank;
   final int? myWeekScore;
   final Future<_AdClaimOutcome> Function() onWatchAdAndClaim;
@@ -520,6 +541,7 @@ class _MysteryRewardDialog extends StatefulWidget {
     required this.score,
     required this.elapsed,
     required this.lbEarned,
+    this.lbBreakdown,
     this.myWeekRank,
     this.myWeekScore,
     required this.onWatchAdAndClaim,
@@ -708,24 +730,35 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
                       ? 'تمت إضافة +$_pointsWon نقطة إلى محفظتك بنجاح'
                       : '+$_pointsWon points added directly to your wallet!')
                   : (widget.isAr
-                      ? 'نتيجة المرحلة: ${widget.score} • المدة: ${widget.elapsed}ث'
-                      : 'Stage Score: ${widget.score} • Time: ${widget.elapsed}s'),
+                      ? 'النتيجة: ${widget.score} • المدة: ${widget.elapsed}ث'
+                      : 'Score: ${widget.score} • Time: ${widget.elapsed}s'),
               textAlign: TextAlign.center,
               style: TextStyle(color: mutedCol, fontSize: 12.8, fontWeight: FontWeight.w700),
             ),
             if (widget.lbEarned > 0) ...[
               const SizedBox(height: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
                 decoration: BoxDecoration(
                   color: const Color(0xFF10B981).withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: Text(
-                  widget.isAr
-                      ? '🏆 +${widget.lbEarned} نقطة صدارة${widget.myWeekRank != null ? ' • مركزك #${widget.myWeekRank}' : ''}'
-                      : '🏆 +${widget.lbEarned} Leaderboard Pts${widget.myWeekRank != null ? ' • Rank #${widget.myWeekRank}' : ''}',
-                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 11.8, fontWeight: FontWeight.w800),
+                child: Column(
+                  children: [
+                    Text(
+                      widget.isAr
+                          ? '${widget.lbBreakdown?['quality_label_ar'] ?? '🏆'} • +${widget.lbEarned} نقطة صدارة${widget.myWeekRank != null ? ' • #${widget.myWeekRank}' : ''}'
+                          : '${widget.lbBreakdown?['quality_label_en'] ?? '🏆'} • +${widget.lbEarned} Rank Pts',
+                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 11.8, fontWeight: FontWeight.w900),
+                    ),
+                    if (widget.lbBreakdown != null)
+                      Text(
+                        widget.isAr
+                            ? 'أساسي ${widget.lbBreakdown!['base']} + سرعة ${widget.lbBreakdown!['speed_bonus']} + مهارة ${widget.lbBreakdown!['skill_bonus']}'
+                            : 'Base ${widget.lbBreakdown!['base']} + Speed ${widget.lbBreakdown!['speed_bonus']} + Skill ${widget.lbBreakdown!['skill_bonus']}',
+                        style: TextStyle(color: mutedCol, fontSize: 10.5, fontWeight: FontWeight.w600),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -740,7 +773,7 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
                 child: Text(
                   _notice!,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 12, fontWeight: FontWeight.w700),
+                  style: const TextStyle(color: Colors.orangeAccent, fontSize: 11.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ],
@@ -844,7 +877,6 @@ class _TreasureChestPainter extends CustomPainter {
     final cx = size.width / 2;
     final cy = size.height * 0.62;
 
-    // Ambient golden aura
     final auraRadius = 46 + openProgress * 26 + shimmer * 5;
     final auraPaint = Paint()
       ..shader = RadialGradient(
@@ -855,7 +887,6 @@ class _TreasureChestPainter extends CustomPainter {
       ).createShader(Rect.fromCircle(center: Offset(cx, cy - 8), radius: auraRadius));
     canvas.drawCircle(Offset(cx, cy - 8), auraRadius, auraPaint);
 
-    // Sunburst rays + confetti sparkles when opening
     if (openProgress > 0.05) {
       final rayPaint = Paint()
         ..color = const Color(0xFFFDE047).withValues(alpha: 0.32 * openProgress)
@@ -891,7 +922,6 @@ class _TreasureChestPainter extends CustomPainter {
       }
     }
 
-    // Chest base
     final baseRect = RRect.fromRectAndRadius(
       Rect.fromCenter(center: Offset(cx, cy + 12), width: 78, height: 40),
       const Radius.circular(10),
@@ -904,7 +934,6 @@ class _TreasureChestPainter extends CustomPainter {
       ).createShader(baseRect.outerRect);
     canvas.drawRRect(baseRect, basePaint);
 
-    // Inner glow cavity when open
     if (openProgress > 0.08) {
       final glowRect = RRect.fromRectAndRadius(
         Rect.fromCenter(center: Offset(cx, cy - 6), width: 68, height: 14),
@@ -916,7 +945,6 @@ class _TreasureChestPainter extends CustomPainter {
       );
     }
 
-    // Gold base straps
     final goldBorder = Paint()
       ..color = const Color(0xFFF59E0B)
       ..style = PaintingStyle.stroke
@@ -925,7 +953,6 @@ class _TreasureChestPainter extends CustomPainter {
     canvas.drawLine(Offset(cx - 22, cy - 6), Offset(cx - 22, cy + 32), goldBorder);
     canvas.drawLine(Offset(cx + 22, cy - 6), Offset(cx + 22, cy + 32), goldBorder);
 
-    // Chest lid (rotates/lifts backward smoothly on openProgress)
     canvas.save();
     canvas.translate(cx - 39, cy - 8);
     canvas.rotate(-openProgress * 0.78);
@@ -939,7 +966,6 @@ class _TreasureChestPainter extends CustomPainter {
       ).createShader(lidRect.outerRect);
     canvas.drawRRect(lidRect, lidPaint);
     canvas.drawRRect(lidRect, goldBorder);
-    // Clasp lock
     canvas.drawRRect(
       RRect.fromRectAndRadius(const Rect.fromLTWH(32, -5, 14, 14), const Radius.circular(4)),
       Paint()..color = const Color(0xFFFDE047),

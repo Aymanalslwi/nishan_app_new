@@ -18,17 +18,11 @@ class RewardsScreen extends StatefulWidget {
 }
 
 class _RewardsScreenState extends State<RewardsScreen> {
-  final TextEditingController _searchController = TextEditingController();
   bool _isLoading = true;
   int _dailyClaims = 0;
   int _maxDailyClaims = 20;
-  int _myWeekScore = 0;
-  int? _myWeekRank;
-  int _weekSecondsLeft = 0;
   List<int> _weekPrizes = const [2000, 1000, 500];
   bool _adsSupportedCountry = true;
-  String _selectedCategory = 'all';
-  String _searchQuery = '';
   List<Map<String, dynamic>> _games = _defaultGames;
 
   static const List<Map<String, dynamic>> _defaultGames = [
@@ -36,145 +30,145 @@ class _RewardsScreenState extends State<RewardsScreen> {
       'key': 'chess_blitz', 'category': 'classic',
       'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
       'goal_ar': 'تفوّق بالقطع (60-90ث)', 'goal_en': 'Rapid chess (60-90s)',
-      'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'accent': '#10B981',
+      'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'lb_min': 16, 'lb_max': 31, 'accent': '#10B981',
     },
     {
       'key': '2048_rush', 'category': 'puzzle',
       'title_ar': 'تحدي 2048', 'title_en': '2048 Rush',
       'goal_ar': 'صل لـ 64/128 بالحركات', 'goal_en': 'Reach 64/128 inside moves',
-      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 24, 'accent': '#F59E0B',
+      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 24, 'lb_min': 16, 'lb_max': 31, 'accent': '#F59E0B',
     },
     {
       'key': 'block_tetris', 'category': 'puzzle',
       'title_ar': 'مكعبات نيشان', 'title_en': 'Block Drop',
       'goal_ar': 'أكمل 3 / 4 / 5 صفوف', 'goal_en': 'Clear 3 / 4 / 5 rows',
-      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'lb_points': 22, 'accent': '#6366F1',
+      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'lb_points': 22, 'lb_min': 14, 'lb_max': 29, 'accent': '#6366F1',
     },
     {
       'key': 'mines_safe', 'category': 'puzzle',
       'title_ar': 'كاسح الألغام', 'title_en': 'Safe Mines',
       'goal_ar': 'اكشف 16-24 مربعاً آمناً', 'goal_en': 'Reveal 16-24 safe tiles',
-      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 22, 'accent': '#64748B',
+      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 22, 'lb_min': 14, 'lb_max': 29, 'accent': '#64748B',
     },
     {
       'key': 'billiards_pro', 'category': 'classic',
       'title_ar': 'بلياردو نيشان', 'title_en': 'Pro Billiards',
       'goal_ar': 'أدخل 4-6 كرات بالضربات', 'goal_en': 'Pocket 4-6 balls',
-      'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'lb_points': 20, 'accent': '#059669',
+      'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'lb_points': 20, 'lb_min': 13, 'lb_max': 28, 'accent': '#059669',
     },
     {
       'key': 'carrom_king', 'category': 'classic',
       'title_ar': 'كيرم نيشان', 'title_en': 'Royal Carrom',
       'goal_ar': 'حقق النقاط المستهدفة', 'goal_en': 'Hit carrom target score',
-      'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'lb_points': 20, 'accent': '#EA580C',
+      'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'lb_points': 20, 'lb_min': 13, 'lb_max': 28, 'accent': '#EA580C',
     },
     {
       'key': 'simon_echo', 'category': 'puzzle',
       'title_ar': 'صدى الأضواء', 'title_en': 'Signal Echo',
       'goal_ar': 'أكمل 4 / 5 / 6 تسلسلات', 'goal_en': 'Clear 4 / 5 / 6 patterns',
-      'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 19, 'accent': '#A855F7',
+      'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 19, 'lb_min': 12, 'lb_max': 24, 'accent': '#A855F7',
     },
     {
       'key': 'air_pong', 'category': 'classic',
       'title_ar': 'تنس النيون', 'title_en': 'Neon Pong',
       'goal_ar': 'سجّل 4 / 5 / 6 أهداف', 'goal_en': 'Score 4 / 5 / 6 goals',
-      'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'accent': '#2563EB',
+      'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#2563EB',
     },
     {
       'key': 'archery_pro', 'category': 'reflex',
       'title_ar': 'رماية السهام', 'title_en': 'Bullseye Archery',
       'goal_ar': 'احصد 45-75 نقطة بالأسهم', 'goal_en': 'Score 45-75 with arrows',
-      'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'lb_points': 18, 'accent': '#E11D48',
+      'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#E11D48',
     },
     {
       'key': 'brick_breaker', 'category': 'arcade',
       'title_ar': 'كاسر الطوب', 'title_en': 'Brick Breaker',
       'goal_ar': 'حطّم 16-24 طوبة بقلبين', 'goal_en': 'Break 16-24 bricks',
-      'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'accent': '#3B82F6',
+      'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#3B82F6',
     },
     {
       'key': 'space_blaster', 'category': 'arcade',
       'title_ar': 'مدافع الفضاء', 'title_en': 'Space Blaster',
       'goal_ar': 'دمّر 14-22 نيزكاً', 'goal_en': 'Destroy 14-22 meteors',
-      'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 18, 'accent': '#38BDF8',
+      'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#38BDF8',
     },
     {
       'key': 'turbo_dodge', 'category': 'arcade',
       'title_ar': 'سباق التفادي', 'title_en': 'Turbo Dodge',
       'goal_ar': 'صمود + جمع النجوم', 'goal_en': 'Survive + collect stars',
-      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'lb_points': 17, 'accent': '#10B981',
+      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'lb_points': 17, 'lb_min': 11, 'lb_max': 23, 'accent': '#10B981',
     },
     {
       'key': 'tap_jump_runner', 'category': 'arcade',
       'title_ar': 'العدّاء القافز', 'title_en': 'Dash Runner',
       'goal_ar': 'صمود + جمع عملات', 'goal_en': 'Survive + collect coins',
-      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'lb_points': 17, 'accent': '#D946EF',
+      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'lb_points': 17, 'lb_min': 11, 'lb_max': 23, 'accent': '#D946EF',
     },
     {
       'key': 'flappy_hop', 'category': 'reflex',
       'title_ar': 'القفز الطائر', 'title_en': 'Flappy Hop',
       'goal_ar': 'اعبر 4 / 8 / 12 عموداً', 'goal_en': 'Pass 4 / 8 / 12 gates',
-      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'lb_points': 16, 'accent': '#0EA5E9',
+      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#0EA5E9',
     },
     {
       'key': 'bubble_pop', 'category': 'puzzle',
       'title_ar': 'فقاعات الألوان', 'title_en': 'Bubble Pop',
       'goal_ar': 'حقق الهدف ضمن النقرات', 'goal_en': 'Score inside tap limit',
-      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'accent': '#06B6D4',
+      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#06B6D4',
     },
     {
       'key': 'neon_snake', 'category': 'classic',
       'title_ar': 'ثعبان النيون', 'title_en': 'Neon Snake',
       'goal_ar': 'التهم 9-15 كرة مضيئة', 'goal_en': 'Eat 9-15 glowing orbs',
-      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'accent': '#22C55E',
+      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#22C55E',
     },
     {
       'key': 'math_blitz', 'category': 'puzzle',
       'title_ar': 'سباق الحساب', 'title_en': 'Math Blitz',
       'goal_ar': 'حل 9-13 مسألة ذكية', 'goal_en': 'Solve 9-13 equations',
-      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 15, 'accent': '#14B8A6',
+      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 15, 'lb_min': 10, 'lb_max': 22, 'accent': '#14B8A6',
     },
     {
       'key': 'memory_flip', 'category': 'puzzle',
       'title_ar': 'تطابق الذاكرة', 'title_en': 'Memory Flip',
       'goal_ar': 'طابق 8 أزواج بالمهلة', 'goal_en': 'Match 8 pairs under cap',
-      'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'lb_points': 15, 'accent': '#8B5CF6',
+      'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'lb_points': 15, 'lb_min': 10, 'lb_max': 22, 'accent': '#8B5CF6',
     },
     {
       'key': 'fruit_slice', 'category': 'reflex',
       'title_ar': 'تقطيع الفواكه', 'title_en': 'Fruit Slash',
       'goal_ar': 'قطّع 13-20 فاكهة بالوقت', 'goal_en': 'Slice 13-20 fruits on timer',
-      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 14, 'accent': '#FB7185',
+      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#FB7185',
     },
     {
       'key': 'penalty_kick', 'category': 'classic',
       'title_ar': 'ركلات الترجيح', 'title_en': 'Penalty Pro',
       'goal_ar': 'سجّل 4-6 أهداف من الركلات', 'goal_en': 'Score 4-6 penalty goals',
-      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 14, 'accent': '#16A34A',
+      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#16A34A',
     },
     {
       'key': 'stack_tower', 'category': 'reflex',
       'title_ar': 'برج التوازن', 'title_en': 'Stack Tower',
       'goal_ar': 'ابنِ 8 / 10 / 12 طابقاً', 'goal_en': 'Build 8 / 10 / 12 floors',
-      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 14, 'accent': '#F97316',
+      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#F97316',
     },
     {
       'key': 'color_switch_tap', 'category': 'reflex',
       'title_ar': 'تطابق الألوان', 'title_en': 'Color Catch',
       'goal_ar': 'التقط 12-20 كرة مطابقة', 'goal_en': 'Catch 12-20 orbs',
-      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 13, 'accent': '#EC4899',
+      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 13, 'lb_min': 8, 'lb_max': 20, 'accent': '#EC4899',
     },
     {
       'key': 'whack_spark', 'category': 'reflex',
       'title_ar': 'صائد الشرار', 'title_en': 'Whack Spark',
       'goal_ar': 'اجمع النقاط قبل المؤقت', 'goal_en': 'Beat score before timeout',
-      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 12, 'accent': '#EAB308',
+      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 12, 'lb_min': 8, 'lb_max': 20, 'accent': '#EAB308',
     },
     {
       'key': 'tic_tac_pro', 'category': 'classic',
       'title_ar': 'تحدي X-O الذكي', 'title_en': 'Smart X vs O',
       'goal_ar': 'انتصر 2-3 مرات على AI', 'goal_en': 'Win 2-3 rounds vs AI',
-      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'lb_points': 12, 'accent': '#F43F5E',
+      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'lb_points': 12, 'lb_min': 8, 'lb_max': 20, 'accent': '#F43F5E',
     },
   ];
 
@@ -182,12 +176,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
   void initState() {
     super.initState();
     _loadRewardsStatus();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
   }
 
   List<Map<String, dynamic>> _mergeGamesCatalog(List rawGames) {
@@ -254,9 +242,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
         setState(() {
           _dailyClaims = (res['daily_claims'] ?? 0) as int;
           _maxDailyClaims = (res['max_daily_claims'] ?? 20) as int;
-          _myWeekScore = (res['my_week_score'] ?? 0) as int;
-          _myWeekRank = (res['my_week_rank'] is num) ? (res['my_week_rank'] as num).toInt() : null;
-          _weekSecondsLeft = (res['week_seconds_remaining'] ?? 0) as int;
           if (rawPrizes is List && rawPrizes.length >= 3) {
             _weekPrizes = rawPrizes.take(3).map((e) => (e is num) ? e.toInt() : 0).toList();
           }
@@ -279,19 +264,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
     return Color(int.parse('FF${hex.substring(1)}', radix: 16));
   }
 
-  List<Map<String, dynamic>> get _filteredGames {
-    final q = _searchQuery.trim().toLowerCase();
-    return _games.where((g) {
-      final catOk = _selectedCategory == 'all' || (g['category']?.toString() ?? 'arcade') == _selectedCategory;
-      if (!catOk) return false;
-      if (q.isEmpty) return true;
-      final ar = (g['title_ar'] ?? '').toString().toLowerCase();
-      final en = (g['title_en'] ?? '').toString().toLowerCase();
-      final goalAr = (g['goal_ar'] ?? '').toString().toLowerCase();
-      return ar.contains(q) || en.contains(q) || goalAr.contains(q);
-    }).toList();
-  }
-
   Future<void> _openGame(Map<String, dynamic> game) async {
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final title = (isAr ? game['title_ar'] : game['title_en'])?.toString() ?? 'Nishan Game';
@@ -299,7 +271,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final asset = game['asset']?.toString() ?? 'assets/games/game_2048.html';
     final minSeconds = (game['min_seconds'] is num) ? (game['min_seconds'] as num).toInt() : 15;
     final minScore = (game['min_score'] is num) ? (game['min_score'] as num).toInt() : 10;
-    final lbPoints = (game['lb_points'] is num) ? (game['lb_points'] as num).toInt() : 15;
+    final lbMax = (game['lb_max'] is num)
+        ? (game['lb_max'] as num).toInt()
+        : ((game['lb_points'] is num) ? (game['lb_points'] as num).toInt() : 15);
     final accent = _parseColor(game['accent']?.toString());
     final remaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
 
@@ -311,7 +285,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
           assetPath: asset,
           minSeconds: minSeconds,
           minScore: minScore,
-          lbPoints: lbPoints,
+          lbPoints: lbMax,
           accentColor: accent,
           adsSupportedCountry: _adsSupportedCountry,
           initialRemainingClaims: remaining,
@@ -333,13 +307,173 @@ class _RewardsScreenState extends State<RewardsScreen> {
     );
   }
 
+  void _showRewardsInfoSheet(bool isDark, bool isAr) {
+    final surface = isDark ? AppColors.darkSurface : Colors.white;
+    final textCol = isDark ? Colors.white : AppColors.royalBlue;
+    final mutedCol = isDark ? Colors.white70 : Colors.black54;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: surface,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 42,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(9),
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: 0.16),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Icon(Icons.info_rounded, color: AppColors.gold, size: 22),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    isAr ? 'كيف يعمل ميدان التحديات والصناديق؟' : 'How Arcade & Mystery Boxes Work',
+                    style: TextStyle(color: textCol, fontSize: 16.5, fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            _infoRuleRow(
+              Icons.card_giftcard_rounded,
+              const Color(0xFFF59E0B),
+              isAr ? 'صناديق النقاط الفورية' : 'Instant Reward Boxes',
+              isAr
+                  ? 'بعد إكمال تحدي أي لعبة يظهر لك صندوق مكافآت. بمشاهدة إعلان قصير يفتح الصندوق وتضاف إلى محفظتك من 1 إلى 5 نقاط مباشرة.'
+                  : 'Complete any mini-game goal to unlock a Mystery Box containing 1–5 wallet points upon watching a short ad.',
+              isDark,
+              textCol,
+              mutedCol,
+            ),
+            const SizedBox(height: 10),
+            _infoRuleRow(
+              Icons.inventory_2_rounded,
+              const Color(0xFF38BDF8),
+              isAr ? 'الحد اليومي للصناديق ($_maxDailyClaims صندوقاً)' : 'Daily Limit ($_maxDailyClaims Boxes)',
+              isAr
+                  ? 'يمكنك فتح حتى $_maxDailyClaims صندوقاً يومياً، ويتجدد العداد تلقائياً كل يوم، بينما يمكنك الاستمرار باللعب في أي وقت.'
+                  : 'You can open up to $_maxDailyClaims boxes per day while continuing to play anytime for leaderboard points.',
+              isDark,
+              textCol,
+              mutedCol,
+            ),
+            const SizedBox(height: 10),
+            _infoRuleRow(
+              Icons.bolt_rounded,
+              const Color(0xFF10B981),
+              isAr ? 'نقاط الصدارة حسب جودة اللعب' : 'Skill & Speed Leaderboard Points',
+              isAr
+                  ? 'عند كل فوز تُحتسب نقاط الصدارة حسب سرعتك في إنهاء الجولة ومقدار النتيجة والأداء — الفوز السريع والمتقن يمنحك نقاطاً مضاعفة!'
+                  : 'Every win awards Weekly Leaderboard points scaled dynamically by win speed and score margin.',
+              isDark,
+              textCol,
+              mutedCol,
+            ),
+            const SizedBox(height: 10),
+            _infoRuleRow(
+              Icons.emoji_events_rounded,
+              const Color(0xFFA855F7),
+              isAr ? 'جوائز الجمعة (10:00 مساءً)' : 'Weekly Friday 10:00 PM Prizes',
+              isAr
+                  ? 'أعلى 3 متصدرين أسبوعياً يستلمون تلقائياً جوائز المحفظة: ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]} نقطة كل جمعة!'
+                  : 'Top 3 leaderboard challengers automatically receive ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]} points every Friday 10 PM.',
+              isDark,
+              textCol,
+              mutedCol,
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              height: 46,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: const Color(0xFF0F172A),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                child: Text(
+                  isAr ? 'فهمت، لنبدأ اللعب!' : 'Got It!',
+                  style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 14.5),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _infoRuleRow(
+    IconData icon,
+    Color color,
+    String title,
+    String desc,
+    bool isDark,
+    Color textCol,
+    Color mutedCol,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkElevated : const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: color, size: 19),
+          ),
+          const SizedBox(width: 11),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: TextStyle(color: textCol, fontSize: 13.5, fontWeight: FontWeight.w900)),
+                const SizedBox(height: 3),
+                Text(desc, style: TextStyle(color: mutedCol, fontSize: 11.8, height: 1.4)),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDark;
     final auth = Provider.of<AuthProvider>(context);
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
     final remaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
-    final filtered = _filteredGames;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -354,27 +488,27 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
                 physics: const BouncingScrollPhysics(),
                 children: [
-                  _buildCompactHeader(isDark, isAr, auth.user?.points ?? 0, remaining),
-                  const SizedBox(height: 12),
+                  _buildVaultAndBoxHeader(isDark, isAr, auth.user?.points ?? 0, _dailyClaims, remaining),
+                  const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Row(
                         children: [
                           Container(
-                            padding: const EdgeInsets.all(6),
+                            padding: const EdgeInsets.all(7),
                             decoration: BoxDecoration(
                               color: AppColors.gold.withValues(alpha: 0.16),
-                              borderRadius: BorderRadius.circular(9),
+                              borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.videogame_asset_rounded, color: AppColors.gold, size: 18),
+                            child: const Icon(Icons.videogame_asset_rounded, color: AppColors.gold, size: 19),
                           ),
                           const SizedBox(width: 8),
                           Text(
                             isAr ? 'ميدان التحديات (${_games.length})' : 'Nishan Arcade (${_games.length})',
                             style: TextStyle(
                               color: isDark ? Colors.white : AppColors.royalBlue,
-                              fontSize: 16,
+                              fontSize: 16.5,
                               fontWeight: FontWeight.w900,
                             ),
                           ),
@@ -384,20 +518,20 @@ class _RewardsScreenState extends State<RewardsScreen> {
                         onTap: _openLeaderboard,
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5.5),
+                          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
                           decoration: BoxDecoration(
-                            color: AppColors.gold.withValues(alpha: 0.15),
+                            color: AppColors.gold.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
+                            border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.emoji_events_rounded, size: 15, color: AppColors.gold),
+                              const Icon(Icons.emoji_events_rounded, size: 15.5, color: AppColors.gold),
                               const SizedBox(width: 5),
                               Text(
                                 isAr ? 'الصدارة' : 'Leaderboard',
-                                style: const TextStyle(color: AppColors.gold, fontSize: 11.5, fontWeight: FontWeight.w900),
+                                style: const TextStyle(color: AppColors.gold, fontSize: 12, fontWeight: FontWeight.w900),
                               ),
                             ],
                           ),
@@ -405,64 +539,49 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  _buildSearchBar(isDark, isAr),
-                  const SizedBox(height: 9),
-                  _buildCategoryChips(isDark, isAr),
                   const SizedBox(height: 12),
-                  if (filtered.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 34),
-                      child: Center(
-                        child: Text(
-                          isAr ? 'لا توجد لعبة مطابقة للبحث حالياً' : 'No matching games found',
-                          style: TextStyle(color: isDark ? Colors.white60 : AppColors.lightTextFaint),
-                        ),
-                      ),
-                    )
-                  else
-                    GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length,
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        mainAxisSpacing: 11,
-                        crossAxisSpacing: 11,
-                        childAspectRatio: 0.96,
-                      ),
-                      itemBuilder: (_, idx) => _buildGameTile(filtered[idx], isDark, isAr),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _games.length,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 2,
+                      mainAxisSpacing: 12,
+                      crossAxisSpacing: 12,
+                      childAspectRatio: 0.90,
                     ),
+                    itemBuilder: (_, idx) => _buildGameTile(_games[idx], isDark, isAr),
+                  ),
                 ],
               ),
             ),
     );
   }
 
-  String _compactTimeLeft(bool isAr) {
-    final days = _weekSecondsLeft ~/ 86400;
-    final hours = (_weekSecondsLeft % 86400) ~/ 3600;
-    if (days > 0) return isAr ? '$daysي $hoursس' : '${days}d ${hours}h';
-    final mins = (_weekSecondsLeft % 3600) ~/ 60;
-    return isAr ? '$hoursس $minsد' : '${hours}h ${mins}m';
-  }
+  Widget _buildVaultAndBoxHeader(
+    bool isDark,
+    bool isAr,
+    int totalPoints,
+    int openedToday,
+    int remaining,
+  ) {
+    final progress = (_maxDailyClaims > 0 ? (openedToday / _maxDailyClaims) : 0.0).clamp(0.0, 1.0);
 
-  Widget _buildCompactHeader(bool isDark, bool isAr, int totalPoints, int remaining) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFF021B4A), Color(0xFF0A347A)],
+          colors: [Color(0xFF021B4A), Color(0xFF0B357A)],
         ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.35), width: 1.1),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.gold.withValues(alpha: 0.4), width: 1.2),
         boxShadow: [
           BoxShadow(
             color: const Color(0xFF021B4A).withValues(alpha: isDark ? 0.50 : 0.22),
-            blurRadius: 16,
-            offset: const Offset(0, 7),
+            blurRadius: 18,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -471,21 +590,24 @@ class _RewardsScreenState extends State<RewardsScreen> {
           Row(
             children: [
               Container(
-                padding: const EdgeInsets.all(9),
+                padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   gradient: AppColors.primaryGradient,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
+                  boxShadow: [
+                    BoxShadow(color: AppColors.gold.withValues(alpha: 0.3), blurRadius: 10),
+                  ],
                 ),
-                child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 20),
+                child: const Icon(Icons.account_balance_wallet_rounded, color: Colors.white, size: 22),
               ),
-              const SizedBox(width: 10),
+              const SizedBox(width: 11),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAr ? 'رصيد نقاطك' : 'Points Balance',
-                      style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w600),
+                      isAr ? 'رصيد نقاطك' : 'Your Points Balance',
+                      style: const TextStyle(color: Colors.white70, fontSize: 11.5, fontWeight: FontWeight.w600),
                     ),
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.baseline,
@@ -493,161 +615,103 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       children: [
                         Text(
                           '$totalPoints',
-                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900),
+                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
                         ),
-                        const SizedBox(width: 4),
+                        const SizedBox(width: 5),
                         Text(
                           isAr ? 'نقطة' : 'pts',
-                          style: const TextStyle(color: Color(0xFFFDE047), fontSize: 12, fontWeight: FontWeight.w800),
+                          style: const TextStyle(color: Color(0xFFFDE047), fontSize: 12.5, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
                   ],
                 ),
               ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  isAr ? '$remaining/$_maxDailyClaims متبقي' : '$remaining/$_maxDailyClaims left',
-                  style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w800),
+              // Info (!) button explaining arcade & mystery boxes
+              InkWell(
+                onTap: () => _showRewardsInfoSheet(isDark, isAr),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.14),
+                    borderRadius: BorderRadius.circular(13),
+                    border: Border.all(color: AppColors.gold.withValues(alpha: 0.45)),
+                  ),
+                  child: const Center(
+                    child: Text(
+                      '!',
+                      style: TextStyle(
+                        color: Color(0xFFFDE047),
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          InkWell(
-            onTap: _openLeaderboard,
-            borderRadius: BorderRadius.circular(13),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(13),
-                border: Border.all(color: AppColors.gold.withValues(alpha: 0.30)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.emoji_events_rounded, color: Color(0xFFFDE047), size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          // Opened boxes tracker + Mystery box content info
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.09),
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
                       children: [
+                        const Icon(Icons.card_giftcard_rounded, color: Color(0xFFFDE047), size: 17),
+                        const SizedBox(width: 6),
                         Text(
-                          isAr
-                              ? 'صدارة الجمعة 10م: ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]}'
-                              : 'Friday 10PM: ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Color(0xFFFDE047), fontSize: 11.5, fontWeight: FontWeight.w900),
-                        ),
-                        Text(
-                          isAr
-                              ? 'نقاطك: $_myWeekScore${_myWeekRank != null ? ' • مركزك #$_myWeekRank' : ''} • متبقي ${_compactTimeLeft(isAr)}'
-                              : 'Score: $_myWeekScore${_myWeekRank != null ? ' • #$_myWeekRank' : ''} • ${_compactTimeLeft(isAr)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: Colors.white70, fontSize: 10.5, fontWeight: FontWeight.w600),
+                          isAr ? 'الصناديق المفتوحة اليوم' : 'Boxes Opened Today',
+                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                       ],
                     ),
+                    Text(
+                      '$openedToday / $_maxDailyClaims',
+                      style: const TextStyle(color: Color(0xFFFDE047), fontSize: 13, fontWeight: FontWeight.w900),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 7),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: progress,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFDE047)),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white70, size: 18),
-                ],
-              ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    const Icon(Icons.auto_awesome_rounded, color: Color(0xFF34D399), size: 15),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        isAr
+                            ? 'يحتوي الصندوق على: 1 – 5 نقاط فورية لرصيدك (متبقي $remaining اليوم)'
+                            : 'Each box contains: 1–5 wallet points ($remaining left today)',
+                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSearchBar(bool isDark, bool isAr) {
-    return TextField(
-      controller: _searchController,
-      onChanged: (v) => setState(() => _searchQuery = v),
-      style: TextStyle(color: isDark ? Colors.white : AppColors.royalBlue, fontSize: 13),
-      decoration: InputDecoration(
-        hintText: isAr ? 'ابحث عن لعبة...' : 'Search games...',
-        hintStyle: TextStyle(color: isDark ? Colors.white54 : AppColors.lightTextFaint, fontSize: 12.5),
-        prefixIcon: const Icon(Icons.search_rounded, size: 19),
-        suffixIcon: _searchQuery.isNotEmpty
-            ? IconButton(
-                icon: const Icon(Icons.close_rounded, size: 18),
-                onPressed: () {
-                  _searchController.clear();
-                  setState(() => _searchQuery = '');
-                },
-              )
-            : null,
-        filled: true,
-        fillColor: isDark ? AppColors.darkSurface : Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        isDense: true,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCategoryChips(bool isDark, bool isAr) {
-    final cats = [
-      {'id': 'all', 'ar': 'الكل (${_games.length})', 'en': 'All (${_games.length})', 'icon': Icons.apps_rounded},
-      {'id': 'classic', 'ar': 'لوحية ورياضة', 'en': 'Classic', 'icon': Icons.emoji_events_rounded},
-      {'id': 'arcade', 'ar': 'أركيد', 'en': 'Arcade', 'icon': Icons.sports_esports_rounded},
-      {'id': 'puzzle', 'ar': 'ذكاء وألغاز', 'en': 'Puzzle', 'icon': Icons.extension_rounded},
-      {'id': 'reflex', 'ar': 'سرعة', 'en': 'Reflex', 'icon': Icons.bolt_rounded},
-    ];
-    return SizedBox(
-      height: 36,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: cats.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 7),
-        itemBuilder: (_, idx) {
-          final c = cats[idx];
-          final id = c['id'] as String;
-          final active = _selectedCategory == id;
-          final activeBg = isDark ? AppColors.primary : AppColors.royalBlue;
-          return ChoiceChip(
-            avatar: Icon(
-              c['icon'] as IconData,
-              size: 14,
-              color: active
-                  ? (isDark ? const Color(0xFF0F172A) : Colors.white)
-                  : (isDark ? Colors.white70 : AppColors.royalBlue),
-            ),
-            label: Text(
-              isAr ? c['ar'] as String : c['en'] as String,
-              style: TextStyle(
-                color: active
-                    ? (isDark ? const Color(0xFF0F172A) : Colors.white)
-                    : (isDark ? Colors.white70 : AppColors.royalBlue),
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            selected: active,
-            showCheckmark: false,
-            selectedColor: activeBg,
-            backgroundColor: isDark ? AppColors.darkSurface : Colors.white,
-            side: BorderSide(
-              color: active ? Colors.transparent : (isDark ? AppColors.darkBorder : AppColors.lightBorder),
-            ),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            onSelected: (_) => setState(() => _selectedCategory = id),
-          );
-        },
       ),
     );
   }
@@ -657,109 +721,175 @@ class _RewardsScreenState extends State<RewardsScreen> {
     final color = _parseColor(game['accent']?.toString());
     final title = (isAr ? game['title_ar'] : game['title_en'])?.toString() ?? key;
     final goal = (isAr ? game['goal_ar'] : game['goal_en'])?.toString() ?? '';
-    final lbPts = (game['lb_points'] ?? 15) as num;
+    final baseLb = (game['lb_points'] ?? 15) as int;
+    final minPts = (game['lb_min'] ?? (baseLb * 0.65).round().clamp(8, 25)) as int;
+    final maxPts = (game['lb_max'] ?? (minPts + (baseLb >= 20 ? 15 : 12))) as int;
 
-    return InkWell(
-      onTap: () => _openGame(game),
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: isDark ? AppColors.darkSurface : Colors.white,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: color.withValues(alpha: isDark ? 0.36 : 0.28), width: 1.15),
-          boxShadow: [
-            BoxShadow(
-              color: color.withValues(alpha: isDark ? 0.12 : 0.08),
-              blurRadius: 12,
-              offset: const Offset(0, 4),
+    final cardBg = isDark ? const Color(0xFF0A1B3D) : Colors.white;
+    final titleColor = isDark ? Colors.white : AppColors.royalBlue;
+    final goalTextCol = isDark ? Colors.white.withValues(alpha: 0.84) : AppColors.royalBlue.withValues(alpha: 0.85);
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () => _openGame(game),
+        borderRadius: BorderRadius.circular(22),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color.alphaBlend(color.withValues(alpha: isDark ? 0.22 : 0.11), cardBg),
+                cardBg,
+              ],
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(19),
-          child: Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+            border: Border.all(color: color.withValues(alpha: isDark ? 0.48 : 0.32), width: 1.3),
+            boxShadow: [
+              BoxShadow(
+                color: color.withValues(alpha: isDark ? 0.18 : 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // Subtle decorative accent glow behind emblem
+              Positioned(
+                top: -18,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Container(
+                    width: 96,
+                    height: 96,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: RadialGradient(
+                        colors: [
+                          color.withValues(alpha: isDark ? 0.28 : 0.16),
+                          color.withValues(alpha: 0.0),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(11, 10, 11, 11),
+                child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    GameEmblemBadge(gameKey: key, accentColor: color, size: 42),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF59E0B).withValues(alpha: isDark ? 0.18 : 0.14),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(Icons.bolt_rounded, color: Color(0xFFF59E0B), size: 12),
+                              Text(
+                                '$minPts–$maxPts',
+                                style: const TextStyle(
+                                  color: Color(0xFFF59E0B),
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: color,
+                            boxShadow: [BoxShadow(color: color.withValues(alpha: 0.7), blurRadius: 6)],
+                          ),
+                        ),
+                      ],
+                    ),
+                    Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: color.withValues(alpha: 0.38), width: 1.4),
+                          boxShadow: [
+                            BoxShadow(color: color.withValues(alpha: 0.25), blurRadius: 12, offset: const Offset(0, 4)),
+                          ],
+                        ),
+                        child: GameEmblemBadge(gameKey: key, accentColor: color, size: 46),
+                      ),
+                    ),
+                    Column(
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: titleColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          goal,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: goalTextCol,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                      height: 32,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.32)),
+                        gradient: LinearGradient(
+                          colors: [color, color.withValues(alpha: 0.80)],
+                        ),
+                        borderRadius: BorderRadius.circular(11),
+                        boxShadow: [
+                          BoxShadow(
+                            color: color.withValues(alpha: 0.32),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
                       child: Row(
-                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.emoji_events_rounded, color: Color(0xFFF59E0B), size: 11),
-                          const SizedBox(width: 2.5),
+                          const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 17),
+                          const SizedBox(width: 3),
                           Text(
-                            '+$lbPts',
-                            style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 10, fontWeight: FontWeight.w900),
+                            isAr ? 'العب الآن' : 'Play Now',
+                            style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
                           ),
                         ],
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : AppColors.royalBlue,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: isDark ? 0.12 : 0.08),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: color.withValues(alpha: 0.22)),
-                  ),
-                  child: Text(
-                    '🎯 $goal',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: isDark ? Colors.white70 : AppColors.royalBlue.withValues(alpha: 0.85),
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(colors: [color, color.withValues(alpha: 0.82)]),
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.play_arrow_rounded, color: Colors.white, size: 15),
-                      const SizedBox(width: 3),
-                      Text(
-                        isAr ? 'ابدأ التحدي' : 'Play',
-                        style: const TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w900),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

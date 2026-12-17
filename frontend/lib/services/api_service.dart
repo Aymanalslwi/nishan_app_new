@@ -494,6 +494,20 @@ class ApiService {
   }
 
   // Rewards & Session-Based Mini-Game endpoints
+  static Future<Map<String, dynamic>> getAdConfig() async {
+    try {
+      final response = await http
+          .get(
+            Uri.parse('$baseUrl/rewards/ad-config'),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(milliseconds: 2500));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'status': 'error', 'message': _getErrorMessage(e)};
+    }
+  }
+
   static Future<Map<String, dynamic>> getRewardsHubStatus(String token) async {
     try {
       final response = await http

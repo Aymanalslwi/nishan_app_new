@@ -13,7 +13,6 @@ import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
 import '../widgets/topup_receipt_dialog.dart';
 import '../l10n/app_translations.dart';
-import '../utils/ad_helper.dart';
 import '../providers/locale_provider.dart';
 import '../widgets/glowing_background.dart';
 import '../widgets/brand_marks.dart';
@@ -76,13 +75,6 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
         _verifiedProfile = null;
       }
       setState(() {});
-    });
-    
-    // Check and maybe show interstitial ad
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        AdHelper.recordActivityAndMaybeShow(context);
-      }
     });
   }
 

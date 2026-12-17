@@ -339,15 +339,85 @@ class RewardsService:
             completed_at__date=today,
         ).count()
 
+    @staticmethod
+    def calculate_dynamic_lb_points(game_cfg, elapsed_seconds, safe_score):
+        """
+        Quality-based weekly leaderboard scoring:
+        Rewards base points + speed efficiency (elapsed close to min_seconds)
+        + performance margin (score exceeding min_score).
+        """
+        base_lb = int(game_cfg.get('lb_points', 15))
+        min_sec = max(8, int(game_cfg.get('min_seconds', 12)))
+        min_sc = max(1, int(game_cfg.get('min_score', 10)))
+
+        base_pts = max(8, round(base_lb * 0.65))
+        speed_cap = 7 if base_lb >= 20 else 6
+        skill_cap = 8 if base_lb >= 20 else 6
+        max_pts = base_pts + speed_cap + skill_cap
+
+        # Speed bonus: full bonus near fast finish, tapers down cleanly over +45s
+        over_sec = max(0.0, float(elapsed_seconds) - float(min_sec))
+        speed_ratio = max(0.0, min(1.0, 1.0 - max(0.0, over_sec - 5.0) / 42.0))
+        speed_bonus = int(round(speed_cap * speed_ratio))
+
+        # Skill margin bonus: reward exceeding target score/captures/tiles
+        extra_score = max(0, int(safe_score) - min_sc)
+        score_span = max(4.0, float(min_sc) * 1.4)
+        skill_ratio = max(0.0, min(1.0, float(extra_score) / score_span))
+        skill_bonus = int(round(skill_cap * skill_ratio))
+
+        total_pts = max(base_pts, min(max_pts, base_pts + speed_bonus + skill_bonus))
+        bonus_sum = speed_bonus + skill_bonus
+        if bonus_sum >= 10:
+            q_ar, q_en = 'أداء أسطوري فائق ⚡', 'Legendary Run ⚡'
+        elif bonus_sum >= 6:
+            q_ar, q_en = 'سرعة ومهارة عالية 🔥', 'Pro Speed & Skill 🔥'
+        elif bonus_sum >= 2:
+            q_ar, q_en = 'فوز متقن ✨', 'Clean Victory ✨'
+        else:
+            q_ar, q_en = 'إتمام التحدي 🎯', 'Challenge Cleared 🎯'
+
+        return {
+            'total': total_pts,
+            'min_pts': base_pts,
+            'max_pts': max_pts,
+            'base': base_pts,
+            'speed_bonus': speed_bonus,
+            'skill_bonus': skill_bonus,
+            'quality_label_ar': q_ar,
+            'quality_label_en': q_en,
+        }
+
     @classmethod
-    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today):
-        """Awards leaderboard points once per completed session (inside atomic lock)."""
+    def _enriched_catalog(cls):
+        out = []
+        for g in cls.GAME_CATALOG.values():
+            base_lb = int(g.get('lb_points', 15))
+            base_pts = max(8, round(base_lb * 0.65))
+            max_pts = base_pts + (7 if base_lb >= 20 else 6) + (8 if base_lb >= 20 else 6)
+            item = dict(g)
+            item['lb_min'] = base_pts
+            item['lb_max'] = max_pts
+            item['quality_hint_ar'] = 'حسب سرعة الفوز وجودة الأداء'
+            item['quality_hint_en'] = 'Based on speed & play quality'
+            out.append(item)
+        return out
+
+    @classmethod
+    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today, elapsed_seconds=None, safe_score=None):
+        """Awards quality-based leaderboard points once per completed session (inside atomic lock)."""
         if session.leaderboard_awarded:
-            return {'points_added': 0}
+            return {'points_added': 0, 'breakdown': None}
         if cls._today_lb_wins_count(locked_user.id, today) >= cls.MAX_DAILY_LEADERBOARD_WINS:
-            return {'points_added': 0, 'cap_reached': True}
-        lb_pts = int(game_cfg.get('lb_points', 15))
+            return {'points_added': 0, 'cap_reached': True, 'breakdown': None}
+
+        eff_elapsed = elapsed_seconds if elapsed_seconds is not None else game_cfg.get('min_seconds', 15)
+        eff_score = safe_score if safe_score is not None else max(session.score, game_cfg.get('min_score', 10))
+        calc = cls.calculate_dynamic_lb_points(game_cfg, eff_elapsed, eff_score)
+        lb_pts = calc['total']
+
         lb_res = LeaderboardService.award_points(locked_user, lb_pts)
+        lb_res['breakdown'] = calc
         session.leaderboard_awarded = True
         session.leaderboard_points = lb_pts
         return lb_res
@@ -415,7 +485,7 @@ class RewardsService:
             'my_week_score': lb_info['my_score'],
             'my_week_wins': lb_info['my_wins'],
             'my_week_rank': lb_info['my_rank'],
-            'games': list(cls.GAME_CATALOG.values()),
+            'games': cls._enriched_catalog(),
         }
 
     @classmethod
@@ -539,7 +609,14 @@ class RewardsService:
                     'message': 'أكمل التحدي وحقق الحد الأدنى من التقدم لتسجيل الفوز.',
                 }
 
-            lb_res = cls._award_session_lb_points_locked(locked_user, session, game_cfg, today)
+            lb_res = cls._award_session_lb_points_locked(
+                locked_user,
+                session,
+                game_cfg,
+                today,
+                elapsed_seconds=elapsed_seconds,
+                safe_score=safe_score,
+            )
             session.score = max(session.score, safe_score)
             session.won = True
             if session.status == 'started':
@@ -572,6 +649,7 @@ class RewardsService:
         return {
             'status': 'success',
             'lb_points_earned': lb_added,
+            'lb_breakdown': lb_res.get('breakdown'),
             'cap_reached': lb_res.get('cap_reached', False),
             'my_week_score': my_score,
             'my_week_rank': my_rank,
@@ -677,7 +755,14 @@ class RewardsService:
             locked_user.last_ticket_reset = today
             locked_user.save(update_fields=['points', 'daily_tickets_earned', 'last_ticket_reset'])
 
-            lb_res = cls._award_session_lb_points_locked(locked_user, session, game_cfg, today)
+            lb_res = cls._award_session_lb_points_locked(
+                locked_user,
+                session,
+                game_cfg,
+                today,
+                elapsed_seconds=elapsed_seconds,
+                safe_score=safe_score,
+            )
 
             session.status = 'claimed'
             session.completed_at = session.completed_at or now

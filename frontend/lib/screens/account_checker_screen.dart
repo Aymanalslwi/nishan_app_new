@@ -6,11 +6,14 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_translations.dart';
 import '../models/game.dart';
+import '../providers/auth_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
+import '../utils/ad_helper.dart';
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
+import '../widgets/account_share_card.dart';
 import '../widgets/brand_marks.dart';
 import '../widgets/glowing_background.dart';
 import 'game_details_screen.dart';
@@ -43,6 +46,7 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   String _selectedRegion = '';
   bool _compareMode = false;
   bool _isLoading = false;
+  bool _isPreparingCard = false;
   String? _errorMsg;
   Map<String, dynamic>? _result;
   Map<String, dynamic>? _compareResult;
@@ -75,6 +79,10 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     super.initState();
     _selectedGame = widget.initialGame == 'tiktok' ? 'tiktok' : 'free_fire';
     _selectedRegion = widget.initialRegion;
+    if (!widget.returnOnSelect) {
+      AdHelper.loadInterstitialAd();
+      AdHelper.loadRewardedAd();
+    }
     if (widget.initialQuery.trim().isNotEmpty) {
       _queryController.text = widget.initialQuery.trim();
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -129,6 +137,15 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       _wishFilter = 'all';
       _combatTab = 'squad';
     });
+
+    if (!widget.returnOnSelect) {
+      final token = Provider.of<AuthProvider>(context, listen: false).token;
+      await AdHelper.tryShowCheckerAdGracefully(
+        maxWait: const Duration(milliseconds: 1800),
+        authToken: token,
+      );
+      if (!mounted) return;
+    }
 
     if (_selectedGame == 'free_fire' && _compareMode) {
       final q2 = _secondQueryController.text.trim();
@@ -765,85 +782,148 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
   ) {
     final profileUrl = (d['profile_url'] ?? '').toString().trim();
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (canCharge) ...[
-          Expanded(
-            flex: 3,
-            child: Container(
-              height: 44,
-              decoration: BoxDecoration(
-                gradient: context.dynamicPrimaryGradient,
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: ElevatedButton.icon(
-                onPressed: _useAccountForTopup,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.transparent,
-                  shadowColor: Colors.transparent,
-                  foregroundColor: Colors.white,
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+        Row(
+          children: [
+            if (canCharge) ...[
+              Expanded(
+                flex: 3,
+                child: Container(
+                  height: 44,
+                  decoration: BoxDecoration(
+                    gradient: context.dynamicPrimaryGradient,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: ElevatedButton.icon(
+                    onPressed: _useAccountForTopup,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.transparent,
+                      shadowColor: Colors.transparent,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                    ),
+                    icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
+                    label: Text(
+                      widget.returnOnSelect ? context.tr('use_id_for_topup') : context.tr('topup_this_account'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
+                    ),
+                  ),
                 ),
-                icon: const Icon(Icons.check_circle_outline_rounded, size: 17),
-                label: Text(
-                  widget.returnOnSelect ? context.tr('use_id_for_topup') : context.tr('topup_this_account'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, fontFamily: 'Cairo'),
+              ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              flex: canCharge ? 2 : 1,
+              child: SizedBox(
+                height: 44,
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    final id = (d['account_id'] ?? '').toString();
+                    Clipboard.setData(ClipboardData(text: id));
+                    AppNotifications.showSuccess(context, context.tr('player_id_copied'));
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: borderCol),
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                  ),
+                  icon: Icon(Icons.copy_rounded, size: 15, color: textColor),
+                  label: Text(
+                    isAr ? 'نسخ' : 'Copy',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: textColor, fontSize: 12.5, fontFamily: 'Cairo'),
+                  ),
                 ),
               ),
             ),
+            if (profileUrl.isNotEmpty) ...[
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 44,
+                width: 44,
+                child: OutlinedButton(
+                  onPressed: () async {
+                    final uri = Uri.tryParse(profileUrl);
+                    if (uri != null) {
+                      await launchUrl(uri, mode: LaunchMode.externalApplication);
+                    }
+                  },
+                  style: OutlinedButton.styleFrom(
+                    side: BorderSide(color: borderCol),
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
+                  ),
+                  child: Icon(Icons.open_in_new_rounded, size: 17, color: primaryColor),
+                ),
+              ),
+            ],
+          ],
+        ),
+        const SizedBox(height: 9),
+        Container(
+          height: 44,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFFF59E0B), Color(0xFFD97706)],
+            ),
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFF59E0B).withValues(alpha: 0.28),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-          const SizedBox(width: 8),
-        ],
-        Expanded(
-          flex: canCharge ? 2 : 1,
-          child: SizedBox(
-            height: 44,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                final id = (d['account_id'] ?? '').toString();
-                Clipboard.setData(ClipboardData(text: id));
-                AppNotifications.showSuccess(context, context.tr('player_id_copied'));
-              },
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: borderCol),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-              ),
-              icon: Icon(Icons.copy_rounded, size: 15, color: textColor),
-              label: Text(
-                isAr ? 'نسخ' : 'Copy',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: textColor, fontSize: 12.5, fontFamily: 'Cairo'),
-              ),
+          child: ElevatedButton.icon(
+            onPressed: _isPreparingCard ? null : _openCollectibleCard,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.transparent,
+              shadowColor: Colors.transparent,
+              foregroundColor: const Color(0xFF0F172A),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+            icon: _isPreparingCard
+                ? const SizedBox(
+                    width: 17,
+                    height: 17,
+                    child: CircularProgressIndicator(strokeWidth: 2, color: Color(0xFF0F172A)),
+                  )
+                : const Icon(Icons.style_rounded, size: 18),
+            label: Text(
+              _isPreparingCard
+                  ? (isAr ? 'جاري تجهيز البطاقة المميزة...' : 'Preparing VIP Card...')
+                  : (isAr ? 'حفظ بطاقة الحساب المميزة (صورة HD)' : 'Save Collectible VIP Card (HD)'),
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, fontFamily: 'Cairo'),
             ),
           ),
         ),
-        if (profileUrl.isNotEmpty) ...[
-          const SizedBox(width: 8),
-          SizedBox(
-            height: 44,
-            width: 44,
-            child: OutlinedButton(
-              onPressed: () async {
-                final uri = Uri.tryParse(profileUrl);
-                if (uri != null) {
-                  await launchUrl(uri, mode: LaunchMode.externalApplication);
-                }
-              },
-              style: OutlinedButton.styleFrom(
-                side: BorderSide(color: borderCol),
-                padding: EdgeInsets.zero,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(11)),
-              ),
-              child: Icon(Icons.open_in_new_rounded, size: 17, color: primaryColor),
-            ),
-          ),
-        ],
       ],
+    );
+  }
+
+  Future<void> _openCollectibleCard() async {
+    if (_result == null || _isPreparingCard) return;
+    setState(() => _isPreparingCard = true);
+    bool watched = false;
+    try {
+      watched = await AdHelper.tryShowRewardedWithGrace(
+        maxWait: const Duration(seconds: 3),
+      );
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() => _isPreparingCard = false);
+    await AccountShareCardDialog.show(
+      context,
+      gameKey: _selectedGame,
+      data: _result!,
+      watchedRewardedAd: watched,
     );
   }
 
@@ -1027,6 +1107,50 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
     );
   }
 
+  ({IconData icon, Color color}) _statMeta(String label) {
+    final l = label.toLowerCase();
+    if (l.contains('مستوى') || l.contains('level')) {
+      return (icon: Icons.military_tech_rounded, color: const Color(0xFFF59E0B));
+    }
+    if (l.contains('إعجاب') || l.contains('like')) {
+      return (icon: Icons.favorite_rounded, color: const Color(0xFFF43F5E));
+    }
+    if (l.contains('سمعة') || l.contains('honor')) {
+      return (icon: Icons.verified_user_rounded, color: const Color(0xFF10B981));
+    }
+    if (l.contains('جيل') || l.contains('era')) {
+      return (icon: Icons.auto_awesome_rounded, color: const Color(0xFFA855F7));
+    }
+    if (l.contains('تاريخ') || l.contains('إنشاء') || l.contains('created')) {
+      return (icon: Icons.calendar_month_rounded, color: const Color(0xFF38BDF8));
+    }
+    if (l.contains('عمر') || l.contains('age')) {
+      return (icon: Icons.hourglass_bottom_rounded, color: const Color(0xFFEC4899));
+    }
+    if (l.contains('آخر') || l.contains('دخول') || l.contains('login')) {
+      return (icon: Icons.access_time_filled_rounded, color: const Color(0xFF0EA5E9));
+    }
+    if (l.contains('ماس') || l.contains('diamond') || l.contains('إنفاق')) {
+      return (icon: Icons.diamond_rounded, color: const Color(0xFF06B6D4));
+    }
+    if (l.contains('مصدر') || l.contains('source')) {
+      return (icon: Icons.cloud_done_rounded, color: const Color(0xFF22C55E));
+    }
+    if (l.contains('متابع') || l.contains('follower')) {
+      return (icon: Icons.groups_rounded, color: const Color(0xFF38BDF8));
+    }
+    if (l.contains('يتابع') || l.contains('following')) {
+      return (icon: Icons.person_add_alt_1_rounded, color: const Color(0xFFA855F7));
+    }
+    if (l.contains('فيديو') || l.contains('video')) {
+      return (icon: Icons.play_circle_fill_rounded, color: const Color(0xFFF43F5E));
+    }
+    if (l.contains('دول') || l.contains('country') || l.contains('منطق') || l.contains('لغ')) {
+      return (icon: Icons.public_rounded, color: const Color(0xFF10B981));
+    }
+    return (icon: Icons.analytics_rounded, color: AppColors.gold);
+  }
+
   Widget _buildStatsGrid(List<Map> stats, bool isDark, Color textColor, Color mutedColor, Color borderCol) {
     return GridView.builder(
       shrinkWrap: true,
@@ -1034,39 +1158,59 @@ class _AccountCheckerScreenState extends State<AccountCheckerScreen> {
       itemCount: stats.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: 2.35,
+        mainAxisSpacing: 9,
+        crossAxisSpacing: 9,
+        childAspectRatio: 2.05,
       ),
       itemBuilder: (ctx, i) {
         final item = stats[i];
+        final label = (item['label'] ?? '').toString();
+        final value = BrandMarks.cleanDisplayText((item['value'] ?? '-').toString());
+        final meta = _statMeta(label);
         return Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: isDark ? AppColors.darkBg.withValues(alpha: 0.65) : AppColors.lightElevated,
-            borderRadius: BorderRadius.circular(11),
-            border: Border.all(color: borderCol),
+            color: isDark ? AppColors.darkBg.withValues(alpha: 0.72) : AppColors.lightElevated,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: meta.color.withValues(alpha: isDark ? 0.25 : 0.18)),
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
+          child: Row(
             children: [
-              Text(
-                (item['label'] ?? '').toString(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: mutedColor, fontSize: 10),
+              Container(
+                width: 30,
+                height: 30,
+                decoration: BoxDecoration(
+                  color: meta.color.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Icon(meta.icon, color: meta.color, size: 17),
               ),
-              const SizedBox(height: 2),
-              Text(
-                BrandMarks.cleanDisplayText((item['value'] ?? '-').toString()),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  color: textColor,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                  fontFamily: 'Cairo',
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: mutedColor, fontSize: 9.8, fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: textColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11.3,
+                        height: 1.15,
+                        fontFamily: 'Cairo',
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -26,7 +27,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   List<Map<String, dynamic>> _entries = const [];
   int? _myRank;
   int _myScore = 0;
-  int _myWins = 0;
   Map<String, dynamic>? _lastWeek;
   Timer? _countdownTimer;
 
@@ -69,7 +69,6 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         }
         _myRank = (res['my_rank'] is num) ? (res['my_rank'] as num).toInt() : null;
         _myScore = (res['my_score'] is num) ? (res['my_score'] as num).toInt() : 0;
-        _myWins = (res['my_wins'] is num) ? (res['my_wins'] as num).toInt() : 0;
         _lastWeek = res['last_week'] is Map ? Map<String, dynamic>.from(res['last_week'] as Map) : null;
         _isLoading = false;
       });
@@ -97,7 +96,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   void _showGamePointsSheet(bool isDark, bool isAr) {
     final sorted = List<Map<String, dynamic>>.from(widget.gamesCatalog)
-      ..sort((a, b) => ((b['lb_points'] ?? 15) as num).compareTo((a['lb_points'] ?? 15) as num));
+      ..sort((a, b) => ((b['lb_max'] ?? b['lb_points'] ?? 15) as num)
+          .compareTo((a['lb_max'] ?? a['lb_points'] ?? 15) as num));
 
     showModalBottomSheet<void>(
       context: context,
@@ -108,7 +108,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       ),
       builder: (ctx) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.65,
+        initialChildSize: 0.68,
         maxChildSize: 0.88,
         minChildSize: 0.4,
         builder: (_, scrollCtrl) => Column(
@@ -130,7 +130,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isAr ? 'نقاط الصدارة لكل لعبة' : 'Leaderboard Points per Game',
+                      isAr ? 'نقاط الصدارة حسب جودة اللعب' : 'Performance Leaderboard Scoring',
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.royalBlue,
                         fontSize: 16,
@@ -145,12 +145,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text(
                 isAr
-                    ? 'تُضاف نقاط الصدارة تلقائياً عند الفوز بكل جولة (حسب صعوبة ومدّة اللعبة) حتى لو أغلقت الصندوق، ويتوّج أعلى 3 لاعبين كل جمعة الساعة 10:00 مساءً.'
-                    : 'Points are awarded automatically on every win based on game skill & length, and Top 3 winners claim prizes every Friday at 10:00 PM.',
+                    ? 'تُمنح نقاط الصدارة تلقائياً عند كل فوز بناءً على: سرعة إنهاء التحدي + تفوق النتيجة والأداء! يتوّج أعلى 3 لاعبين كل جمعة 10:00 مساءً.'
+                    : 'Points are awarded dynamically based on win speed & performance score margin. Top 3 winners claim prizes every Friday 10:00 PM.',
                 style: TextStyle(
                   color: isDark ? Colors.white70 : Colors.black54,
                   fontSize: 12,
-                  height: 1.4,
+                  height: 1.45,
                 ),
               ),
             ),
@@ -163,7 +163,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (_, idx) {
                   final g = sorted[idx];
-                  final pts = (g['lb_points'] ?? 15) as num;
+                  final baseLb = (g['lb_points'] ?? 15) as int;
+                  final minPts = (g['lb_min'] ?? (baseLb * 0.65).round().clamp(8, 25)) as int;
+                  final maxPts = (g['lb_max'] ?? (minPts + (baseLb >= 20 ? 15 : 12))) as int;
                   final key = g['key']?.toString() ?? '';
                   final title = (isAr ? g['title_ar'] : g['title_en'])?.toString() ?? key;
                   final hex = g['accent']?.toString() ?? '#F59E0B';
@@ -182,13 +184,26 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         GameEmblemBadge(gameKey: key, accentColor: accent, size: 36),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: Text(
-                            title,
-                            style: TextStyle(
-                              color: isDark ? Colors.white : AppColors.royalBlue,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 13.5,
-                            ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                title,
+                                style: TextStyle(
+                                  color: isDark ? Colors.white : AppColors.royalBlue,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              Text(
+                                isAr ? 'السرعة + الأداء العالي يضاعفان النقاط' : 'Speed + skill bonus',
+                                style: TextStyle(
+                                  color: isDark ? Colors.white54 : Colors.black45,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                         Container(
@@ -198,7 +213,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '+$pts ${isAr ? 'نقطة' : 'pts'}',
+                            '$minPts–$maxPts ${isAr ? 'نقطة' : 'pts'}',
                             style: const TextStyle(
                               color: AppColors.gold,
                               fontSize: 12,
@@ -215,6 +230,66 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _playerAvatar({
+    required String? avatarUrl,
+    required String username,
+    required double radius,
+    Color? borderColor,
+    required bool isDark,
+  }) {
+    final resolved = ApiService.resolveMediaUrl(avatarUrl);
+    final initial = username.trim().isNotEmpty ? username.trim().characters.first.toUpperCase() : '?';
+
+    return Container(
+      width: radius * 2,
+      height: radius * 2,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: isDark ? const Color(0xFF152952) : const Color(0xFFE2E8F0),
+        border: Border.all(
+          color: borderColor ?? (isDark ? Colors.white24 : AppColors.royalBlue.withValues(alpha: 0.2)),
+          width: borderColor != null ? 2.0 : 1.2,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: resolved.isNotEmpty
+          ? CachedNetworkImage(
+              imageUrl: resolved,
+              fit: BoxFit.cover,
+              placeholder: (_, __) => Center(
+                child: Text(
+                  initial,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.royalBlue,
+                    fontWeight: FontWeight.w900,
+                    fontSize: radius * 0.78,
+                  ),
+                ),
+              ),
+              errorWidget: (_, __, ___) => Center(
+                child: Text(
+                  initial,
+                  style: TextStyle(
+                    color: isDark ? Colors.white : AppColors.royalBlue,
+                    fontWeight: FontWeight.w900,
+                    fontSize: radius * 0.78,
+                  ),
+                ),
+              ),
+            )
+          : Center(
+              child: Text(
+                initial,
+                style: TextStyle(
+                  color: isDark ? Colors.white : AppColors.royalBlue,
+                  fontWeight: FontWeight.w900,
+                  fontSize: radius * 0.78,
+                ),
+              ),
+            ),
     );
   }
 
@@ -293,7 +368,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         onPressed: () => _showGamePointsSheet(isDark, isAr),
                         icon: const Icon(Icons.stars_rounded, size: 16, color: AppColors.gold),
                         label: Text(
-                          isAr ? 'نقاط الألعاب' : 'Game Points',
+                          isAr ? 'معايير النقاط' : 'Scoring Guide',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -411,14 +486,14 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
 
   Widget _buildMySummaryCard(bool isDark, bool isAr, Color surface) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
       decoration: BoxDecoration(
         color: surface,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
         children: [
           _metricItem(
             isDark,
@@ -430,15 +505,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
           _metricItem(
             isDark,
             isAr ? 'نقاط الأسبوع' : 'Week Score',
-            '$_myScore',
+            '$_myScore ${isAr ? 'نقطة' : 'pts'}',
             const Color(0xFF10B981),
-          ),
-          Container(width: 1, height: 28, color: isDark ? Colors.white12 : Colors.black12),
-          _metricItem(
-            isDark,
-            isAr ? 'مرات الفوز' : 'Wins',
-            '$_myWins',
-            AppColors.royalBlue,
           ),
         ],
       ),
@@ -478,11 +546,11 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: _podiumSlot(e2, 2, _prizes[1], const Color(0xFF94A3B8), 118, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e2, 2, _prizes[1], const Color(0xFF94A3B8), 148, isDark, isAr, surface)),
         const SizedBox(width: 8),
-        Expanded(child: _podiumSlot(e1, 1, _prizes[0], const Color(0xFFF59E0B), 138, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e1, 1, _prizes[0], const Color(0xFFF59E0B), 168, isDark, isAr, surface)),
         const SizedBox(width: 8),
-        Expanded(child: _podiumSlot(e3, 3, _prizes[2], const Color(0xFFD97706), 110, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e3, 3, _prizes[2], const Color(0xFFD97706), 138, isDark, isAr, surface)),
       ],
     );
   }
@@ -498,6 +566,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     Color surface,
   ) {
     final name = entry?['username']?.toString() ?? '—';
+    final avatar = entry?['avatar']?.toString();
     final score = entry?['score'] ?? 0;
 
     return Container(
@@ -519,15 +588,22 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2.5),
             decoration: BoxDecoration(
               color: medalColor.withValues(alpha: 0.16),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               rank == 1 ? '👑 #1' : '#$rank',
-              style: TextStyle(color: medalColor, fontSize: 11.5, fontWeight: FontWeight.w900),
+              style: TextStyle(color: medalColor, fontSize: 11, fontWeight: FontWeight.w900),
             ),
+          ),
+          _playerAvatar(
+            avatarUrl: avatar,
+            username: name,
+            radius: rank == 1 ? 20 : 16.5,
+            borderColor: medalColor,
+            isDark: isDark,
           ),
           Text(
             name,
@@ -541,15 +617,17 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ),
           Text(
-            '$score ${isAr ? 'ن' : 'pt'}',
+            '$score ${isAr ? 'نقطة' : 'pts'}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               color: isDark ? Colors.white70 : Colors.black87,
-              fontSize: 12.5,
+              fontSize: 12,
               fontWeight: FontWeight.w900,
             ),
           ),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
             decoration: BoxDecoration(
               color: const Color(0xFF10B981).withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(8),
@@ -613,13 +691,13 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget _buildRankRow(Map<String, dynamic> e, bool isDark, bool isAr, Color surface) {
     final rank = (e['rank'] ?? 0) as int;
     final username = e['username']?.toString() ?? 'Player';
+    final avatar = e['avatar']?.toString();
     final score = (e['score'] ?? 0) as int;
-    final wins = (e['wins_count'] ?? 0) as int;
     final isMe = e['is_me'] == true;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
       decoration: BoxDecoration(
         color: isMe ? AppColors.gold.withValues(alpha: isDark ? 0.16 : 0.12) : surface,
         borderRadius: BorderRadius.circular(15),
@@ -631,7 +709,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       child: Row(
         children: [
           SizedBox(
-            width: 34,
+            width: 30,
             child: Text(
               '#$rank',
               style: TextStyle(
@@ -641,29 +719,24 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               ),
             ),
           ),
+          _playerAvatar(
+            avatarUrl: avatar,
+            username: username,
+            radius: 17.5,
+            borderColor: rank <= 3 ? AppColors.gold : null,
+            isDark: isDark,
+          ),
+          const SizedBox(width: 10),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  isMe ? '$username (${isAr ? 'أنت' : 'You'})' : username,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : AppColors.royalBlue,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  isAr ? '$wins فوز' : '$wins wins',
-                  style: TextStyle(
-                    color: isDark ? Colors.white54 : Colors.black45,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+            child: Text(
+              isMe ? '$username (${isAr ? 'أنت' : 'You'})' : username,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: isDark ? Colors.white : AppColors.royalBlue,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
           Container(

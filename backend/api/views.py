@@ -536,6 +536,11 @@ def create_transaction(request):
 
 # Rewards endpoints
 @api_view(['GET'])
+def ad_config(request):
+    return Response({'status': 'success', 'unity_config': RewardsService.get_unity_config()})
+
+
+@api_view(['GET'])
 def rewards_hub_status(request):
     user = get_user_from_request(request)
     if not user:

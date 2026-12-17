@@ -36,7 +36,7 @@ Future<void> main() async {
     DeviceOrientation.portraitUp,
   ]);
   await Firebase.initializeApp();
-  await AdHelper.initialize();
+  unawaited(AdHelper.syncAndInitialize());
   await LocalNotificationService.initialize();
   await FCMService.initialize();
   runApp(const NishanApp());
