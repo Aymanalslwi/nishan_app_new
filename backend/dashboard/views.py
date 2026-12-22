@@ -667,11 +667,13 @@ def settings_save(request):
         
         app_version = request.POST.get('APP_VERSION', '1.0.0')
         force_update = request.POST.get('FORCE_UPDATE', 'False')
-        unity_android_game_id = request.POST.get('UNITY_ANDROID_GAME_ID', '800194630').strip() or '800194630'
-        unity_rewarded_id = request.POST.get('UNITY_REWARDED_ID', 'Rewarded_Android').strip() or 'Rewarded_Android'
-        unity_interstitial_id = request.POST.get('UNITY_INTERSTITIAL_ID', 'Interstitial_Android').strip() or 'Interstitial_Android'
+        unity_android_game_id = request.POST.get('UNITY_ANDROID_GAME_ID', '800539745').strip() or '800539745'
+        unity_rewarded_id = request.POST.get('UNITY_REWARDED_ID', 'BP_Rewarded_Android').strip() or 'BP_Rewarded_Android'
+        unity_interstitial_id = request.POST.get('UNITY_INTERSTITIAL_ID', 'BP_Interstitial_Android').strip() or 'BP_Interstitial_Android'
         unity_test_mode = request.POST.get('UNITY_TEST_MODE', 'True')
         ad_box_target_user = request.POST.get('AD_BOX_TARGET_USER', '').strip()
+        mega_username = request.POST.get('MEGA_CENTER_USERNAME', '').strip()
+        mega_api_key = request.POST.get('MEGA_CENTER_API_KEY', '').strip()
         
         try:
             Setting.objects.update_or_create(key='APP_NAME', defaults={'value': app_name})
@@ -686,13 +688,17 @@ def settings_save(request):
             Setting.objects.update_or_create(key='UNITY_INTERSTITIAL_ID', defaults={'value': unity_interstitial_id})
             Setting.objects.update_or_create(key='UNITY_TEST_MODE', defaults={'value': unity_test_mode})
             Setting.objects.update_or_create(key='AD_BOX_TARGET_USER', defaults={'value': ad_box_target_user})
+            if mega_username:
+                Setting.objects.update_or_create(key='MEGA_CENTER_USERNAME', defaults={'value': mega_username})
+            if mega_api_key:
+                Setting.objects.update_or_create(key='MEGA_CENTER_API_KEY', defaults={'value': mega_api_key})
             
             # Save any other dynamic setting fields
             handled_keys = {
                 'csrfmiddlewaretoken', 'APP_NAME', 'APP_STATUS', 'ZAINCASH_API_KEY',
                 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE',
                 'UNITY_ANDROID_GAME_ID', 'UNITY_REWARDED_ID', 'UNITY_INTERSTITIAL_ID',
-                'UNITY_TEST_MODE', 'AD_BOX_TARGET_USER',
+                'UNITY_TEST_MODE', 'AD_BOX_TARGET_USER', 'MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY',
             }
             for key, val in request.POST.items():
                 if key not in handled_keys:
@@ -1195,9 +1201,9 @@ def settings_view(request):
         'SUPPORT_WHATSAPP': '',
         'APP_VERSION': '1.0.0',
         'FORCE_UPDATE': 'False',
-        'UNITY_ANDROID_GAME_ID': '800194630',
-        'UNITY_REWARDED_ID': 'Rewarded_Android',
-        'UNITY_INTERSTITIAL_ID': 'Interstitial_Android',
+        'UNITY_ANDROID_GAME_ID': '800539745',
+        'UNITY_REWARDED_ID': 'BP_Rewarded_Android',
+        'UNITY_INTERSTITIAL_ID': 'BP_Interstitial_Android',
         'UNITY_TEST_MODE': 'True',
         'AD_BOX_TARGET_USER': '',
     }
@@ -1211,11 +1217,18 @@ def settings_view(request):
     for s in standard_settings:
         settings_dict[s.key] = s.value
         
-    other_settings = Setting.objects.exclude(key__in=standard_keys)
+    other_settings = Setting.objects.exclude(key__in=standard_keys + ['MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY'])
+
+    from api.services.mega_center_service import MegaCenterService
+    active_mega_user, active_mega_key, _ = MegaCenterService._get_credentials()
+    mega_health = MegaCenterService.check_connection_health()
     
     context = {
         'settings_dict': settings_dict,
         'other_settings': other_settings,
+        'mega_username_effective': active_mega_user,
+        'mega_has_key': bool(active_mega_key),
+        'mega_health': mega_health,
         'active_tab': 'settings'
     }
     return render(request, 'dashboard/settings.html', context)

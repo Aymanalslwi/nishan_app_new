@@ -108,4 +108,24 @@ class CacheService {
     final prefs = await SharedPreferences.getInstance();
     return prefs.getBool(_keyIsCategoryGridView) ?? true;
   }
+
+  static const _keyRewardsSummary = 'cached_rewards_summary_v1';
+
+  static Future<void> saveRewardsSummary(Map<String, dynamic> summary) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString(_keyRewardsSummary, jsonEncode(summary));
+    } catch (_) {}
+  }
+
+  static Future<Map<String, dynamic>?> loadRewardsSummary() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final s = prefs.getString(_keyRewardsSummary);
+      if (s == null || s.isEmpty) return null;
+      final decoded = jsonDecode(s);
+      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+    } catch (_) {}
+    return null;
+  }
 }

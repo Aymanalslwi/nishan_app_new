@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
@@ -13,6 +12,7 @@ import '../utils/app_colors.dart';
 import 'game_details_screen.dart';
 import '../l10n/app_translations.dart';
 import '../providers/locale_provider.dart';
+import '../widgets/app_network_image.dart';
 import '../widgets/glowing_background.dart';
 import '../utils/notifications.dart';
 
@@ -157,13 +157,7 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
   }
 
   Widget _buildGameListCard(Game game, bool isDark, bool isAr) {
-    String imageUrl = game.iconPath;
-    var base = ApiService.baseUrl;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
+    final localAsset = AppMediaResolver.resolveLocalGameAsset(game.id, game.iconPath);
 
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final defaultBorderColor = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05);
@@ -197,40 +191,20 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
             padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                imageUrl.isEmpty
-                    ? Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Center(
-                          child: Icon(Icons.broken_image,
-                              size: 24, color: isDark ? AppColors.primary : AppColors.royalBlue),
-                        ),
-                      )
-                    : ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: CachedNetworkImage(
-                          imageUrl: imageUrl,
-                          width: 54,
-                          height: 54,
-                          fit: BoxFit.cover,
-                          placeholder: (ctx, url) => Container(
-                            width: 54,
-                            height: 54,
-                            color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.05),
-                            child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                          ),
-                          errorWidget: (ctx, url, error) => Container(
-                            width: 54,
-                            height: 54,
-                            color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.05),
-                            child: const Center(child: Icon(Icons.broken_image, size: 24, color: Colors.grey)),
-                          ),
-                        ),
-                      ),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AppMediaImage(
+                    imageUrl: game.iconPath,
+                    localAsset: localAsset,
+                    width: 54,
+                    height: 54,
+                    fit: BoxFit.cover,
+                    useDarkGradientFallback: false,
+                    fallbackBgColor: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.1),
+                    fallbackIconColor: isDark ? AppColors.primary : AppColors.royalBlue,
+                    fallbackIconSize: 24,
+                  ),
+                ),
                 const SizedBox(width: 16),
                 Expanded(
                   child: Column(
@@ -304,13 +278,7 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
   }
 
   Widget _buildGameCard(Game game, bool isDark, bool isAr) {
-    String imageUrl = game.iconPath;
-    var base = ApiService.baseUrl;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
+    final localAsset = AppMediaResolver.resolveLocalGameAsset(game.id, game.iconPath);
 
     final cardBg = isDark ? AppColors.darkSurface : AppColors.lightSurface;
     final defaultBorderColor = isDark ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05);
@@ -352,27 +320,15 @@ class _CategoryDetailsScreenState extends State<CategoryDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Expanded(
-                    child: imageUrl.isEmpty
-                        ? Container(
-                            color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.1),
-                           child: Center(
-                            child: Icon(Icons.broken_image,
-                                size: 48, color: isDark ? AppColors.primary : AppColors.royalBlue)),
-                          )
-                        : CachedNetworkImage(
-                            imageUrl: imageUrl,
-                            fit: BoxFit.cover,
-                            placeholder: (ctx, url) => Container(
-                              color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.05),
-                              child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                            ),
-                            errorWidget: (ctx, url, error) => Container(
-                              color: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.05),
-                              child: const Center(
-                                  child: Icon(Icons.broken_image,
-                                      size: 48, color: Colors.grey)),
-                            ),
-                          ),
+                    child: AppMediaImage(
+                      imageUrl: game.iconPath,
+                      localAsset: localAsset,
+                      fit: BoxFit.cover,
+                      useDarkGradientFallback: false,
+                      fallbackBgColor: (isDark ? AppColors.primary : AppColors.royalBlue).withValues(alpha: 0.1),
+                      fallbackIconColor: isDark ? AppColors.primary : AppColors.royalBlue,
+                      fallbackIconSize: 44,
+                    ),
                   ),
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),

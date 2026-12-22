@@ -13,6 +13,8 @@ class SecurityHeadersMiddleware:
 
     def __call__(self, request):
         response = self.get_response(request)
+        if (request.path.startswith('/media/') or request.path.startswith('/static/')) and response.status_code == 200:
+            response.setdefault('Cache-Control', 'public, max-age=86400')
         response.setdefault('X-Content-Type-Options', 'nosniff')
         response.setdefault('X-Frame-Options', 'DENY')
         response.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')

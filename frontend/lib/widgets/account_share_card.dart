@@ -299,14 +299,7 @@ class _CollectibleCardCanvas extends StatelessWidget {
                         ],
                       ),
                     ),
-                    Text(
-                      'nishan-app.site',
-                      style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.62),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+                    const SizedBox.shrink(),
                   ],
                 ),
                 const SizedBox(height: 14),

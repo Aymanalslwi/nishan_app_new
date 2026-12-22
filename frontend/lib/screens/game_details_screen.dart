@@ -11,6 +11,7 @@ import '../services/cache_service.dart';
 import '../models/transaction.dart' as tmodel;
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
+import '../widgets/app_network_image.dart';
 import '../widgets/topup_receipt_dialog.dart';
 import '../l10n/app_translations.dart';
 import '../providers/locale_provider.dart';
@@ -253,16 +254,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     bool isVerifyingInSheet = false;
     String? verifyErrorInSheet;
 
-    String imageUrl = widget.game.iconPath;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (!imageUrl.startsWith('assets/') &&
-        imageUrl.isNotEmpty &&
-        !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
+    final String imageUrl = AppMediaResolver.resolveUrl(widget.game.iconPath);
 
     if (inputType == 'none') {
       _playerIdController.text = '-';
@@ -334,21 +326,24 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                         // ---------------- STATE 1: ENTER ID ----------------
                         Row(
                           children: [
-                            CircleAvatar(
-                              radius: 18,
-                              backgroundColor: primaryColor.withValues(alpha: 0.1),
-                              backgroundImage: (pkg.image != null && pkg.image!.isNotEmpty)
-                                  ? (pkg.image!.startsWith('http')
-                                      ? CachedNetworkImageProvider(pkg.image!)
-                                      : AssetImage(pkg.image!) as ImageProvider)
-                                  : (imageUrl.isNotEmpty
-                                      ? (imageUrl.startsWith('http')
-                                          ? CachedNetworkImageProvider(imageUrl)
-                                          : AssetImage(imageUrl) as ImageProvider)
-                                      : null),
-                              child: (pkg.image == null || pkg.image!.isEmpty) && imageUrl.isEmpty
-                                  ? Icon(Icons.card_giftcard, color: primaryColor, size: 16)
-                                  : null,
+                            Builder(
+                              builder: (_) {
+                                final localAsset = AppMediaResolver.resolveLocalGameAsset(
+                                  widget.game.id,
+                                  widget.game.iconPath,
+                                );
+                                final avatarProvider = (pkg.image != null && pkg.image!.isNotEmpty)
+                                    ? AppMediaResolver.resolveProvider(pkg.image, localAsset: localAsset)
+                                    : AppMediaResolver.resolveProvider(imageUrl, localAsset: localAsset);
+                                return CircleAvatar(
+                                  radius: 18,
+                                  backgroundColor: primaryColor.withValues(alpha: 0.1),
+                                  backgroundImage: avatarProvider,
+                                  child: avatarProvider == null
+                                      ? Icon(Icons.card_giftcard, color: primaryColor, size: 16)
+                                      : null,
+                                );
+                              },
                             ),
                             const SizedBox(width: 12),
                             Expanded(
@@ -676,16 +671,18 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                     ),
                                     child: ClipRRect(
                                       borderRadius: BorderRadius.circular(10),
-                                      child: imageUrl.isEmpty
-                                          ? Icon(Icons.videogame_asset_outlined, size: 24, color: primaryColor)
-                                          : (imageUrl.startsWith('assets/')
-                                              ? Image.asset(imageUrl, fit: BoxFit.cover)
-                                              : CachedNetworkImage(
-                                                  imageUrl: imageUrl,
-                                                  fit: BoxFit.cover,
-                                                  placeholder: (context, url) => const Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                                                  errorWidget: (context, url, error) => const Icon(Icons.broken_image, size: 24),
-                                                )),
+                                      child: AppMediaImage(
+                                        imageUrl: imageUrl,
+                                        localAsset: AppMediaResolver.resolveLocalGameAsset(
+                                          widget.game.id,
+                                          widget.game.iconPath,
+                                        ),
+                                        fit: BoxFit.cover,
+                                        fallbackIcon: Icons.videogame_asset_outlined,
+                                        fallbackIconSize: 24,
+                                        useDarkGradientFallback: false,
+                                        fallbackIconColor: primaryColor,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 12),
@@ -961,16 +958,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     }
 
     // Build image URL for the game
-    String imageUrl = widget.game.iconPath;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (!imageUrl.startsWith('assets/') &&
-        imageUrl.isNotEmpty &&
-        !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
+    final String imageUrl = AppMediaResolver.resolveUrl(widget.game.iconPath);
 
     final isAr = Provider.of<LocaleProvider>(context, listen: false).isArabic;
     final localizedGameName = isAr ? (widget.game.nameAr ?? widget.game.name) : (widget.game.nameEn ?? widget.game.name);
@@ -1110,37 +1098,16 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
       );
     }
 
-    return finalImgPath.startsWith('http')
-        ? CachedNetworkImage(
-            imageUrl: finalImgPath,
-            fit: BoxFit.cover,
-            placeholder: (context, url) => Container(
-              color: isDark ? const Color(0xFF020D1E) : Colors.grey.shade100,
-              child: const Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              ),
-            ),
-            errorWidget: (context, url, error) => Container(
-              color: isDark ? const Color(0xFF020D1E) : Colors.grey.shade100,
-              child: const Center(
-                child: Icon(Icons.broken_image_rounded, size: 36, color: Colors.white30),
-              ),
-            ),
-          )
-        : Image.asset(
-            finalImgPath,
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: isDark ? const Color(0xFF020D1E) : Colors.grey.shade100,
-              child: const Center(
-                child: Icon(Icons.broken_image_rounded, size: 36, color: Colors.white30),
-              ),
-            ),
-          );
+    return AppMediaImage(
+      imageUrl: finalImgPath,
+      localAsset: AppMediaResolver.resolveLocalGameAsset(widget.game.id, widget.game.iconPath),
+      fit: BoxFit.cover,
+      fallbackIcon: Icons.card_giftcard_rounded,
+      fallbackIconSize: 36,
+      useDarkGradientFallback: false,
+      fallbackBgColor: isDark ? const Color(0xFF020D1E) : Colors.grey.shade100,
+      fallbackIconColor: primaryColor.withValues(alpha: 0.5),
+    );
   }
 
   @override
@@ -1157,16 +1124,7 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
     final primaryColor = isDark ? AppColors.primary : AppColors.primaryDark;
 
     // build network image URL
-    String imageUrl = game.iconPath;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (!imageUrl.startsWith('assets/') &&
-        imageUrl.isNotEmpty &&
-        !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
+    final String imageUrl = AppMediaResolver.resolveUrl(game.iconPath);
 
     return Container(
       color: bgColor,
@@ -1236,23 +1194,16 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                   ),
                                   child: ClipRRect(
                                     borderRadius: BorderRadius.circular(20),
-                                    child: imageUrl.isEmpty
-                                        ? Container(
-                                            color: isDark ? Colors.white10 : Colors.black12,
-                                            child: Icon(Icons.videogame_asset_outlined, size: 48, color: primaryColor),
-                                          )
-                                        : (imageUrl.startsWith('assets/')
-                                            ? Image.asset(imageUrl, fit: BoxFit.cover)
-                                            : CachedNetworkImage(
-                                                imageUrl: imageUrl,
-                                                fit: BoxFit.cover,
-                                                placeholder: (context, url) => const Center(
-                                                    child: CircularProgressIndicator()),
-                                                errorWidget: (context, url, error) => Container(
-                                                  color: isDark ? Colors.white10 : Colors.black12,
-                                                  child: Icon(Icons.broken_image, size: 48, color: primaryColor),
-                                                ),
-                                              )),
+                                    child: AppMediaImage(
+                                      imageUrl: imageUrl,
+                                      localAsset: AppMediaResolver.resolveLocalGameAsset(game.id, game.iconPath),
+                                      fit: BoxFit.cover,
+                                      fallbackIcon: Icons.videogame_asset_outlined,
+                                      fallbackIconSize: 48,
+                                      useDarkGradientFallback: false,
+                                      fallbackBgColor: isDark ? Colors.white10 : Colors.black12,
+                                      fallbackIconColor: primaryColor,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1683,23 +1634,24 @@ class _GameDetailsScreenState extends State<GameDetailsScreen> {
                                           padding: const EdgeInsets.all(12),
                                           child: Row(
                                             children: [
-                                              CircleAvatar(
-                                                radius: 20,
-                                                backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
-                                                backgroundImage: (pkg.image != null &&
-                                                        pkg.image!.isNotEmpty)
-                                                    ? (pkg.image!.startsWith('http')
-                                                        ? CachedNetworkImageProvider(pkg.image!)
-                                                        : AssetImage(pkg.image!) as ImageProvider)
-                                                    : (imageUrl.isNotEmpty
-                                                        ? (imageUrl.startsWith('http')
-                                                            ? CachedNetworkImageProvider(imageUrl)
-                                                            : AssetImage(imageUrl) as ImageProvider)
-                                                        : null),
-                                                child: (pkg.image == null || pkg.image!.isEmpty) && imageUrl.isEmpty
-                                                    ? Icon(Icons.card_giftcard,
-                                                        color: primaryColor, size: 18)
-                                                    : null,
+                                              Builder(
+                                                builder: (_) {
+                                                  final localAsset = AppMediaResolver.resolveLocalGameAsset(
+                                                    game.id,
+                                                    game.iconPath,
+                                                  );
+                                                  final avatarProvider = (pkg.image != null && pkg.image!.isNotEmpty)
+                                                      ? AppMediaResolver.resolveProvider(pkg.image, localAsset: localAsset)
+                                                      : AppMediaResolver.resolveProvider(imageUrl, localAsset: localAsset);
+                                                  return CircleAvatar(
+                                                    radius: 20,
+                                                    backgroundColor: isDark ? AppColors.darkBg : AppColors.lightBg,
+                                                    backgroundImage: avatarProvider,
+                                                    child: avatarProvider == null
+                                                        ? Icon(Icons.card_giftcard, color: primaryColor, size: 18)
+                                                        : null,
+                                                  );
+                                                },
                                               ),
                                               const SizedBox(width: 12),
                                               Expanded(

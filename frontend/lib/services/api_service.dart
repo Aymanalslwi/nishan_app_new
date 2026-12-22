@@ -501,7 +501,7 @@ class ApiService {
             Uri.parse('$baseUrl/rewards/ad-config'),
             headers: {'Content-Type': 'application/json'},
           )
-          .timeout(const Duration(milliseconds: 2500));
+          .timeout(const Duration(seconds: 6));
       return jsonDecode(response.body);
     } catch (e) {
       return {'status': 'error', 'message': _getErrorMessage(e)};

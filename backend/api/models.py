@@ -116,12 +116,26 @@ class Game(models.Model):
         if old_active is not None and old_active != self.is_active:
             self.packages.all().update(is_active=self.is_active)
 
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+
+    def delete(self, *args, **kwargs):
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+        return super().delete(*args, **kwargs)
+
     def __str__(self):
         return self.name
 
     @property
     def has_discount(self):
-        for p in self.packages.filter(is_active=True):
+        valid_promos = [p for p in _get_valid_promotions() if p.discount_percent > 0]
+        if not valid_promos:
+            return False
+        pkgs = getattr(self, 'active_packages', None)
+        if pkgs is None:
+            pkgs = self.packages.filter(is_active=True)
+        for p in pkgs:
             if p.resolved_is_on_sale and p.resolved_discount_percent > 0:
                 return True
         return False
@@ -165,14 +179,43 @@ class Category(models.Model):
             Category.objects.filter(sort_order__gte=self.sort_order).update(sort_order=models.F('sort_order') + 1)
                 
         super().save(*args, **kwargs)
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+
+    def delete(self, *args, **kwargs):
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+        return super().delete(*args, **kwargs)
 
     def __str__(self):
         return self.name
 
     @property
     def has_discount(self):
-        for g in self.games.filter(is_active=True):
-            if g.has_discount:
+        valid_promos = [p for p in _get_valid_promotions() if p.discount_percent > 0]
+        if not valid_promos:
+            return False
+        for p in valid_promos:
+            if p.target_type == 'all':
+                return self.games.filter(is_active=True, packages__is_active=True).exists()
+            if p.target_type == 'category' and any(c.id == self.id for c in p.categories.all()):
+                return True
+        game_ids = set()
+        pkg_ids = set()
+        price_ranges = []
+        for p in valid_promos:
+            if p.target_type == 'game':
+                game_ids.update(g.id for g in p.games.all())
+            elif p.target_type == 'package':
+                pkg_ids.update(pkg.id for pkg in p.packages.all())
+            elif p.target_type == 'price_range' and p.min_price is not None and p.max_price is not None:
+                price_ranges.append((p.min_price, p.max_price))
+        if game_ids and self.games.filter(is_active=True, id__in=game_ids, packages__is_active=True).exists():
+            return True
+        if pkg_ids and Package.objects.filter(game__category_id=self.id, game__is_active=True, is_active=True, id__in=pkg_ids).exists():
+            return True
+        for min_p, max_p in price_ranges:
+            if Package.objects.filter(game__category_id=self.id, game__is_active=True, is_active=True, price__gte=min_p, price__lte=max_p).exists():
                 return True
         return False
 
@@ -226,6 +269,13 @@ class Package(models.Model):
             Package.objects.filter(game_id=self.game_id, sort_order__gte=self.sort_order).update(sort_order=models.F('sort_order') + 1)
                 
         super().save(*args, **kwargs)
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+
+    def delete(self, *args, **kwargs):
+        from .cache_utils import bump_catalog_version
+        bump_catalog_version()
+        return super().delete(*args, **kwargs)
 
     def __str__(self):
         try:
@@ -239,22 +289,7 @@ class Package(models.Model):
             return self._resolved_promotion_cache
             
         try:
-            from django.core.cache import cache
-            from django.utils import timezone
-            
-            promos = cache.get('active_promotions_list')
-            if promos is None:
-                promos = list(Promotion.objects.filter(is_active=True).order_by('-id').prefetch_related('categories', 'games', 'packages'))
-                cache.set('active_promotions_list', promos, 3)
-                
-            now = timezone.now()
-            valid_promos = []
-            for promo in promos:
-                if promo.start_date and promo.start_date > now:
-                    continue
-                if promo.end_date and promo.end_date < now:
-                    continue
-                valid_promos.append(promo)
+            valid_promos = _get_valid_promotions()
                 
             # 1. Package level
             for promo in valid_promos:
@@ -361,6 +396,16 @@ class Setting(models.Model):
     key = models.CharField(max_length=100, primary_key=True)
     value = models.TextField()
 
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        from .cache_utils import bump_config_version
+        bump_config_version()
+
+    def delete(self, *args, **kwargs):
+        from .cache_utils import bump_config_version
+        bump_config_version()
+        return super().delete(*args, **kwargs)
+
     def __str__(self):
         return f"{self.key}: {self.value}"
 
@@ -461,6 +506,21 @@ class SupportMessage(models.Model):
         return f"{sender}: {msg[:20]}"
 
 
+def _get_valid_promotions():
+    from django.core.cache import cache
+    from django.utils import timezone
+    promos = cache.get('active_promotions_list')
+    if promos is None:
+        promos = list(Promotion.objects.filter(is_active=True).order_by('-id').prefetch_related('categories', 'games', 'packages'))
+        cache.set('active_promotions_list', promos, 60)
+    now = timezone.now()
+    return [
+        promo for promo in promos
+        if (not promo.start_date or promo.start_date <= now)
+        and (not promo.end_date or promo.end_date >= now)
+    ]
+
+
 class Promotion(models.Model):
     TARGET_CHOICES = [
         ('all', 'كل التطبيق'),
@@ -487,14 +547,15 @@ class Promotion(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def save(self, *args, **kwargs):
-        from django.core.cache import cache
-        cache.delete('active_promotions_list')
+        from .cache_utils import bump_catalog_version
         super().save(*args, **kwargs)
+        bump_catalog_version()
 
     def delete(self, *args, **kwargs):
-        from django.core.cache import cache
-        cache.delete('active_promotions_list')
-        super().delete(*args, **kwargs)
+        from .cache_utils import bump_catalog_version
+        res = super().delete(*args, **kwargs)
+        bump_catalog_version()
+        return res
 
     class Meta:
         ordering = ['-created_at']

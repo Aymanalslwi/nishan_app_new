@@ -12,23 +12,100 @@ logger = logging.getLogger(__name__)
 class MegaCenterService:
     @staticmethod
     def _get_credentials():
-        username = os.environ.get("MEGA_CENTER_USERNAME")
-        api_key = os.environ.get("MEGA_CENTER_API_KEY")
+        from django.core.cache import cache
+        from ..cache_utils import get_config_version
+
+        db_user = ''
+        db_key = ''
+        try:
+            cache_key = f"mega_creds_v{get_config_version()}"
+            cached = cache.get(cache_key)
+            if cached is None:
+                from ..models import Setting
+                rows = {
+                    s.key: (s.value or '').strip()
+                    for s in Setting.objects.filter(key__in=['MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY'])
+                }
+                cached = (rows.get('MEGA_CENTER_USERNAME', ''), rows.get('MEGA_CENTER_API_KEY', ''))
+                cache.set(cache_key, cached, timeout=60)
+            db_user, db_key = cached
+        except Exception:
+            pass
+
+        env_user = (os.environ.get("MEGA_CENTER_USERNAME") or "").strip()
+        env_key = (os.environ.get("MEGA_CENTER_API_KEY") or "").strip()
         mock_mode_str = os.environ.get("MOCK_MODE")
 
-        if username and api_key:
-            mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
-            return username, api_key, mock_mode
-
-        config_path = os.path.join(settings.BASE_DIR, 'config.json')
         config = {}
+        config_path = os.path.join(settings.BASE_DIR, 'config.json')
         if os.path.exists(config_path):
             try:
                 with open(config_path, 'r', encoding='utf-8') as f:
                     config = json.load(f)
             except Exception:
                 pass
-        return config.get("MEGA_CENTER_USERNAME"), config.get("MEGA_CENTER_API_KEY"), config.get("MOCK_MODE", True)
+
+        username = db_user or env_user or str(config.get("MEGA_CENTER_USERNAME") or "").strip()
+        api_key = db_key or env_key or str(config.get("MEGA_CENTER_API_KEY") or "").strip()
+        if env_user and env_key:
+            mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else False
+        else:
+            mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else bool(config.get("MOCK_MODE", True))
+        return username, api_key, mock_mode
+
+    @classmethod
+    def check_connection_health(cls, timeout=6):
+        """Return live Mega Center API status, balance, HTTP status, and error detail."""
+        username, api_key, mock_mode = cls._get_credentials()
+        if mock_mode:
+            return {'ok': False, 'mock_mode': True, 'status_code': None, 'balance': 0.0, 'message': 'وضع التجربة نشط (MOCK_MODE=True)'}
+        if not username or not api_key:
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'message': 'بيانات MEGA_CENTER_USERNAME أو MEGA_CENTER_API_KEY مفقودة'}
+        try:
+            response = requests.post(
+                'https://megatec-center.com/api/rest.php',
+                data={'request': 'balance'},
+                headers=cls._build_headers(username, api_key),
+                timeout=timeout,
+            )
+            resp_json = {}
+            try:
+                resp_json = response.json()
+            except Exception:
+                pass
+            if response.status_code == 200 and resp_json.get('status') is True:
+                return {
+                    'ok': True,
+                    'mock_mode': False,
+                    'status_code': 200,
+                    'balance': float(resp_json.get('balance', 0.0)),
+                    'message': 'متصل بميجا سنتر بنجاح',
+                }
+            msg = str(resp_json.get('message') or response.text[:160] or f'HTTP {response.status_code}').strip()
+            return {
+                'ok': False,
+                'mock_mode': False,
+                'status_code': response.status_code,
+                'balance': 0.0,
+                'message': msg,
+            }
+        except Exception as e:
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'message': str(e)}
+
+    @staticmethod
+    def _classify_api_error(raw_msg, status_code=200):
+        """Map Mega Center JSON or HTTP failure into an actionable, honest Arabic message."""
+        raw_clean = str(raw_msg or '').strip()
+        raw_lower = raw_clean.lower()
+        if status_code in (401, 403) or any(tok in raw_lower for tok in ('invalid  user', 'invalid user', 'unauthorized', 'invalid key', 'user / key', 'ip')):
+            return 'خطأ مصادقة مزود الشحن (Invalid User/Key أو تقييد IP) — تم إرجاع النقاط تلقائياً.'
+        if 'balance' in raw_lower or 'رصيد' in raw_clean or 'insufficient' in raw_lower:
+            return 'عذراً، الخدمة غير متوفرة مؤقتاً (رصيد المزود غير كافٍ)، يرجى المحاولة لاحقاً.'
+        if any(tok in raw_lower for tok in ('id', 'player', 'parameter', 'wrong', 'معرف', 'حساب')):
+            return 'معرف اللاعب غير صحيح، يرجى التحقق من البيانات المدخلة.'
+        if status_code != 200:
+            return f'حدث خطأ مؤقت من مزود الخدمة (HTTP {status_code}). يرجى المحاولة لاحقاً.'
+        return 'عذراً، تعذر معالجة الطلب من مزود الخدمة حالياً، يرجى التواصل مع الدعم.'
 
     @staticmethod
     def _build_headers(username, api_key):
@@ -142,8 +219,13 @@ class MegaCenterService:
                 timeout=25
             )
 
-            if response.status_code == 200:
+            resp_json = {}
+            try:
                 resp_json = response.json()
+            except Exception:
+                pass
+
+            if response.status_code == 200 and isinstance(resp_json, dict) and resp_json:
                 order_id = cls._extract_order_id(resp_json)
                 is_ok = (resp_json.get('status') is True) or (bool(order_id) and resp_json.get('status') is not False)
                 if is_ok:
@@ -160,26 +242,16 @@ class MegaCenterService:
                         'message': resp_json.get('message', 'تم إرسال الطلب لميجا سنتر بنجاح'),
                         'raw_response': response.text
                     }
-                else:
-                    raw_msg = str(resp_json.get('message', ''))
-                    raw_msg_lower = raw_msg.lower()
-                    if 'balance' in raw_msg_lower or 'رصيد' in raw_msg or 'insufficient' in raw_msg_lower:
-                        friendly_msg = 'عذراً، الخدمة غير متوفرة مؤقتاً، يرجى المحاولة لاحقاً.'
-                    elif 'id' in raw_msg_lower or 'player' in raw_msg_lower or 'parameter' in raw_msg_lower or 'wrong' in raw_msg_lower or 'معرف' in raw_msg or 'حساب' in raw_msg:
-                        friendly_msg = 'معرف اللاعب غير صحيح، يرجى التحقق من البيانات المدخلة.'
-                    else:
-                        friendly_msg = 'عذراً، تعذر معالجة الطلب من مزود الخدمة حالياً، يرجى التواصل مع الدعم.'
-                    return {
-                        'status': 'error',
-                        'message': friendly_msg,
-                        'raw_response': response.text
-                    }
-            else:
-                return {
-                    'status': 'error',
-                    'message': 'حدث خطأ في الاتصال بالخادم. يرجى المحاولة لاحقاً.',
-                    'raw_response': response.text
-                }
+
+            raw_msg = str(resp_json.get('message') or response.text[:250] or '') if isinstance(resp_json, dict) else response.text[:250]
+            logger.error(
+                f"MegaCenter place_order rejected HTTP {response.status_code} service={package.provider_service_id}: {raw_msg}"
+            )
+            return {
+                'status': 'error',
+                'message': cls._classify_api_error(raw_msg, status_code=response.status_code),
+                'raw_response': response.text
+            }
         except Exception as e:
             logger.error(f"MegaCenter place_order error: {e}")
             return {
@@ -381,18 +453,25 @@ class MegaCenterService:
                 timeout=15
             )
 
-            if response.status_code == 200:
+            resp_json = {}
+            try:
                 resp_json = response.json()
+            except Exception:
+                pass
+
+            if response.status_code == 200 and isinstance(resp_json, dict) and resp_json:
                 result = cls._classify_order_response(resp_json, clean_order_id, is_neworder=False)
                 if result['status'] == 'Pending':
                     logger.warning(f"MegaCenter order {clean_order_id} still Pending. Raw: {response.text[:500]}")
                 else:
                     logger.info(f"MegaCenter order {clean_order_id} -> {result['status']}")
                 return result
+            raw_err = str(resp_json.get('message') or response.text[:200]) if isinstance(resp_json, dict) else response.text[:200]
+            logger.error(f"MegaCenter check_order_status HTTP {response.status_code} for {clean_order_id}: {raw_err}")
             return {
                 'status': 'Pending',
                 'lookup_error': True,
-                'message': f'HTTP Error {response.status_code}'
+                'message': f'HTTP {response.status_code}: {raw_err}'
             }
         except Exception as e:
             logger.error(f"MegaCenter check_order_status error for {clean_order_id}: {e}")

@@ -1,6 +1,7 @@
 from rest_framework import serializers
+from django.conf import settings
 from .models import User, Game, Transaction, AdView, Setting, Category, Package, DailyRewardProgress, PointLedger
-import os
+from .cache_utils import append_media_version
 
 
 class UserSerializer(serializers.ModelSerializer):
@@ -32,38 +33,13 @@ class UserSerializer(serializers.ModelSerializer):
         if not avatar:
             return None
         try:
-            url = avatar.url
-            try:
-                local_path = avatar.path
-                mtime = int(os.path.getmtime(local_path))
-                sep = '?' if '?' not in url else '&'
-                url_with_v = f"{url}{sep}v={mtime}"
-            except Exception:
-                url_with_v = url
-
+            url_with_v = append_media_version(avatar.url, avatar)
             if request:
                 return request.build_absolute_uri(url_with_v)
             return url_with_v
         except Exception:
             return None
 
-
-class GameSerializer(serializers.ModelSerializer):
-    icon_url = serializers.SerializerMethodField()
-    category_id = serializers.SerializerMethodField()
-    category_name = serializers.SerializerMethodField()
-    category_image = serializers.SerializerMethodField()
-    packages = serializers.SerializerMethodField()
-    has_discount = serializers.BooleanField(read_only=True)
-
-    input_type = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Game
-        fields = ['id', 'name', 'name_ar', 'name_en', 'icon_path', 'icon_url', 'created_at', 'category_id', 'category_name', 'category_image', 'packages', 'input_type', 'has_discount']
-
-    def get_input_type(self, obj):
-        return obj.input_type or 'id'
 
 def _make_absolute_url(url, request=None):
     if not url:
@@ -72,7 +48,7 @@ def _make_absolute_url(url, request=None):
         return url
     if request:
         return request.build_absolute_uri(url)
-    base_domain = getattr(settings, 'BACKEND_URL', 'https://nishan-app-new.onrender.com').rstrip('/')
+    base_domain = getattr(settings, 'BACKEND_URL', 'https://nishan-app.site').rstrip('/')
     return f"{base_domain}{url if url.startswith('/') else '/' + url}"
 
 class GameSerializer(serializers.ModelSerializer):
@@ -98,15 +74,7 @@ class GameSerializer(serializers.ModelSerializer):
         if not icon:
             return ''
         try:
-            url = icon.url
-            try:
-                local_path = icon.path
-                mtime = int(os.path.getmtime(local_path))
-                sep = '?' if '?' not in url else '&'
-                url_with_v = f"{url}{sep}v={mtime}"
-            except Exception:
-                url_with_v = url
-            return _make_absolute_url(url_with_v, request)
+            return _make_absolute_url(append_media_version(icon.url, icon), request)
         except Exception:
             return ''
 
@@ -128,15 +96,7 @@ class GameSerializer(serializers.ModelSerializer):
         if not cat or not getattr(cat, 'image', None):
             return ''
         try:
-            url = cat.image.url
-            try:
-                local_path = cat.image.path
-                mtime = int(os.path.getmtime(local_path))
-                sep = '?' if '?' not in url else '&'
-                url_with_v = f"{url}{sep}v={mtime}"
-            except Exception:
-                url_with_v = url
-            return _make_absolute_url(url_with_v, request)
+            return _make_absolute_url(append_media_version(cat.image.url, cat.image), request)
         except Exception:
             return ''
 
@@ -164,15 +124,7 @@ class CategorySerializer(serializers.ModelSerializer):
         if not img or not getattr(img, 'name', None):
             return _make_absolute_url('/media/categories/cat_games.png', request)
         try:
-            url = img.url
-            try:
-                local_path = img.path
-                mtime = int(os.path.getmtime(local_path))
-                sep = '?' if '?' not in url else '&'
-                url_with_v = f"{url}{sep}v={mtime}"
-            except Exception:
-                url_with_v = url
-            return _make_absolute_url(url_with_v, request)
+            return _make_absolute_url(append_media_version(img.url, img), request)
         except Exception:
             return _make_absolute_url('/media/categories/cat_games.png', request)
 
@@ -204,15 +156,7 @@ class PackageSerializer(serializers.ModelSerializer):
                 return _make_absolute_url(game.icon_path.url, request)
             return _make_absolute_url('/media/categories/cat_cards.png', request)
         try:
-            url = img.url
-            try:
-                local_path = img.path
-                mtime = int(os.path.getmtime(local_path))
-                sep = '?' if '?' not in url else '&'
-                url_with_v = f"{url}{sep}v={mtime}"
-            except Exception:
-                url_with_v = url
-            return _make_absolute_url(url_with_v, request)
+            return _make_absolute_url(append_media_version(img.url, img), request)
         except Exception:
             return _make_absolute_url('/media/categories/cat_cards.png', request)
 

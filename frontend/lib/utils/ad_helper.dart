@@ -13,15 +13,17 @@ import 'vpn_checker.dart';
 
 class AdHelper {
   // Unity Ads Config (synced from Backend Settings before init)
-  static String androidGameId = '800194630';
-  static String iosGameId = '800194631';
+  static String androidGameId = '800539745';
+  static String iosGameId = '800539746';
 
-  static String interstitialAdUnitId = 'Interstitial_Android';
-  static String rewardedAdUnitId = 'Rewarded_Android';
-  static String bannerAdUnitId = 'Banner_Android';
+  static String interstitialAdUnitId = 'BP_Interstitial_Android';
+  static String rewardedAdUnitId = 'BP_Rewarded_Android';
+  static String bannerAdUnitId = 'BP_Banner_Android';
   static bool testMode = true;
 
   static DateTime _lastAdShownTime =
+      DateTime.now().subtract(const Duration(minutes: 5));
+  static DateTime _lastCheckerAdTime =
       DateTime.now().subtract(const Duration(minutes: 5));
   static int _activityCount = 0;
   static int _gameTransitionsWithoutAd = 0;
@@ -109,7 +111,7 @@ class AdHelper {
     }
   }
 
-  /// Initialize Unity Ads and actually await its onComplete / onFailed callback (up to 6s).
+  /// Initialize Unity Ads and actually await its onComplete / onFailed callback (up to 12s).
   static Future<bool> initialize() async {
     final sig = '$_activeGameId|$testMode';
     if (_isInitialized && _initializedSignature == sig) return true;
@@ -143,7 +145,7 @@ class AdHelper {
         },
       );
       return await completer.future.timeout(
-        const Duration(seconds: 6),
+        const Duration(seconds: 12),
         onTimeout: () {
           _initCompleter = null;
           if (!_isInitialized) {
@@ -313,15 +315,21 @@ class AdHelper {
   }
 
   /// Non-blocking ad attempt when user verifies an account in Account Checker.
-  /// Searches briefly (maxWait), shows ad if ready, or continues immediately if unavailable.
+  /// Enforces a minimum 2.5-minute cooldown between checker interstitials.
   static Future<void> tryShowCheckerAdGracefully({
-    Duration maxWait = const Duration(milliseconds: 1800),
+    Duration maxWait = const Duration(milliseconds: 1200),
     String? authToken,
   }) async {
     try {
+      final now = DateTime.now();
+      if (now.difference(_lastCheckerAdTime).inSeconds < 150 ||
+          now.difference(_lastAdShownTime).inSeconds < 90) {
+        return;
+      }
       if (await _shouldBlockVpn()) return;
       final ready = await ensureInterstitialReady(timeout: maxWait);
       if (ready) {
+        _lastCheckerAdTime = DateTime.now();
         await _showInterstitialInternal(authToken: authToken);
       }
     } catch (_) {}
@@ -375,12 +383,12 @@ class AdHelper {
     _gameTransitionsWithoutAd++;
 
     if (_isAdminUser(context)) return;
-    if (!testMode && _gameTransitionsWithoutAd < 2) return;
+    // Always enforce at least 3 round transitions & 3 minutes between passive interstitials.
+    if (_gameTransitionsWithoutAd < 3) return;
 
-    const minSecondsBetweenAds = kDebugMode ? 45 : 90;
-    if (!testMode &&
-        DateTime.now().difference(_lastAdShownTime).inSeconds <
-            minSecondsBetweenAds) {
+    const minSecondsBetweenAds = 180;
+    if (DateTime.now().difference(_lastAdShownTime).inSeconds <
+        minSecondsBetweenAds) {
       return;
     }
 
@@ -389,23 +397,23 @@ class AdHelper {
     await _showInterstitialInternal(authToken: authToken);
   }
 
-  /// Store/Rewards navigation Interstitial (strictly omitted inside Top-Up screens).
+  /// Gentle Rewards navigation Interstitial with strict 5-minute cooldown (never on Top-Up screens).
   static void recordActivityAndMaybeShow(BuildContext context) async {
     _activityCount++;
 
     final timePassed = DateTime.now().difference(_lastAdShownTime);
-    const cooldownLimit = kDebugMode ? 60 : 300;
-    if (!testMode && timePassed.inSeconds < cooldownLimit) return;
+    const cooldownLimit = 300; // 5 minutes minimum between passive nav ads
+    if (timePassed.inSeconds < cooldownLimit) return;
 
-    const activityLimit = kDebugMode ? 4 : 6;
+    const activityLimit = 10;
     if (_activityCount < activityLimit) return;
 
     if (_isAdminUser(context)) return;
     if (await _shouldBlockVpn()) return;
 
     final random = Random();
-    const double prob = kDebugMode ? 0.5 : 0.6;
-    if (testMode || random.nextDouble() < prob) {
+    const double prob = 0.45;
+    if (random.nextDouble() < prob) {
       String? token;
       try {
         if (context.mounted) {

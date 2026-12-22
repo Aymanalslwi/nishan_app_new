@@ -73,24 +73,29 @@ def health_check(request):
 @api_view(['GET'])
 def get_config(request):
     try:
-        app_name = Setting.objects.filter(key='APP_NAME').first()
-        app_status = Setting.objects.filter(key='APP_STATUS').first()
-        support_whatsapp = Setting.objects.filter(key='SUPPORT_WHATSAPP').first()
-        app_version = Setting.objects.filter(key='APP_VERSION').first()
-        force_update = Setting.objects.filter(key='FORCE_UPDATE').first()
-        play_store_url = Setting.objects.filter(key='PLAY_STORE_URL').first()
+        from django.core.cache import cache
+        from .cache_utils import get_config_version
         from .services.rewards_service import RewardsService
 
-        return Response({
+        cache_key = f"api_config_v{get_config_version()}"
+        cached_payload = cache.get(cache_key)
+        if cached_payload is not None:
+            return Response(cached_payload)
+
+        keys = ['APP_NAME', 'APP_STATUS', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE', 'PLAY_STORE_URL']
+        vals = {s.key: s.value for s in Setting.objects.filter(key__in=keys)}
+        payload = {
             'status': 'success',
-            'app_name': app_name.value if app_name else 'Nishan App',
-            'app_status': app_status.value if app_status else 'active',
-            'support_whatsapp': support_whatsapp.value if support_whatsapp else '',
-            'app_version': app_version.value if app_version else '1.0.0',
-            'force_update': force_update.value.lower() == 'true' if force_update else False,
-            'play_store_url': play_store_url.value if play_store_url else 'https://play.google.com/store/apps/details?id=com.nishan.official',
+            'app_name': vals.get('APP_NAME') or 'Nishan App',
+            'app_status': vals.get('APP_STATUS') or 'active',
+            'support_whatsapp': vals.get('SUPPORT_WHATSAPP') or '',
+            'app_version': vals.get('APP_VERSION') or '1.0.0',
+            'force_update': str(vals.get('FORCE_UPDATE', '')).lower() == 'true',
+            'play_store_url': vals.get('PLAY_STORE_URL') or 'https://play.google.com/store/apps/details?id=com.nishan.official',
             'points_per_usd': RewardsService.get_points_per_usd(),
-        })
+        }
+        cache.set(cache_key, payload, timeout=60)
+        return Response(payload)
     except Exception as e:
         return Response({'status': 'error', 'message': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -399,14 +404,22 @@ def update_user(request):
 # Games endpoints
 @api_view(['GET'])
 def get_games(request):
+    from django.core.cache import cache
+    from django.db.models import Prefetch
+    from api.models import Package
+    from .cache_utils import get_catalog_version
+
     # Optional filtering by category_id and sorting
     category_id = request.query_params.get('category_id') if hasattr(request, 'query_params') else request.GET.get('category_id')
     sort_by = request.query_params.get('sort') if hasattr(request, 'query_params') else request.GET.get('sort')
-    
-    from django.db.models import Prefetch
-    from api.models import Package
+    host_key = f"{request.scheme}_{request.get_host()}"
+    cache_key = f"api_games_v{get_catalog_version()}_{host_key}_{category_id}_{sort_by}"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        return Response(cached_data)
+
     games_qs = Game.objects.filter(is_active=True).select_related('category').prefetch_related(
-        Prefetch('packages', queryset=Package.objects.filter(is_active=True).order_by('sort_order', 'price'), to_attr='active_packages')
+        Prefetch('packages', queryset=Package.objects.filter(is_active=True).select_related('game').order_by('sort_order', 'price'), to_attr='active_packages')
     )
     if category_id:
         try:
@@ -424,16 +437,28 @@ def get_games(request):
     elif sort_by == 'usage':
         games_qs = games_qs.order_by('-usage_count')
 
-    games = games_qs
-    serializer = GameSerializer(games, many=True, context={'request': request})
-    return Response(serializer.data)
+    serializer = GameSerializer(games_qs, many=True, context={'request': request})
+    data = list(serializer.data)
+    cache.set(cache_key, data, timeout=60)
+    return Response(data)
 
 
 @api_view(['GET'])
 def get_categories(request):
+    from django.core.cache import cache
+    from .cache_utils import get_catalog_version
+
+    host_key = f"{request.scheme}_{request.get_host()}"
+    cache_key = f"api_cats_v{get_catalog_version()}_{host_key}"
+    cached_data = cache.get(cache_key)
+    if cached_data is not None:
+        return Response(cached_data)
+
     cats = Category.objects.filter(is_active=True).order_by('sort_order', 'id')
     serializer = CategorySerializer(cats, many=True, context={'request': request})
-    return Response(serializer.data)
+    data = list(serializer.data)
+    cache.set(cache_key, data, timeout=60)
+    return Response(data)
 
 
 # Transactions endpoints

@@ -79,15 +79,15 @@
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
                     <label class="block text-sm font-medium text-slate-400 mb-1">معرّف Unity Android Game ID</label>
-                    <input type="text" name="UNITY_ANDROID_GAME_ID" value="{{ settings_dict.UNITY_ANDROID_GAME_ID|default:'800194630' }}" placeholder="مثال: 5812345" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                    <input type="text" name="UNITY_ANDROID_GAME_ID" value="{{ settings_dict.UNITY_ANDROID_GAME_ID|default:'800539745' }}" placeholder="مثال: 800539745" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-400 mb-1">وحدة المكافأة (Rewarded ID)</label>
-                    <input type="text" name="UNITY_REWARDED_ID" value="{{ settings_dict.UNITY_REWARDED_ID|default:'Rewarded_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                    <input type="text" name="UNITY_REWARDED_ID" value="{{ settings_dict.UNITY_REWARDED_ID|default:'BP_Rewarded_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-400 mb-1">وحدة الإعلان البيني (Interstitial ID)</label>
-                    <input type="text" name="UNITY_INTERSTITIAL_ID" value="{{ settings_dict.UNITY_INTERSTITIAL_ID|default:'Interstitial_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
+                    <input type="text" name="UNITY_INTERSTITIAL_ID" value="{{ settings_dict.UNITY_INTERSTITIAL_ID|default:'BP_Interstitial_Android' }}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
                 </div>
                 <div>
                     <label class="block text-sm font-medium text-slate-400 mb-1">وضع التجربة (Unity Test Mode)</label>
@@ -101,6 +101,37 @@
                     <input type="text" name="AD_BOX_TARGET_USER" value="{{ settings_dict.AD_BOX_TARGET_USER|default:'' }}" placeholder="اتركه فارغاً للجميع، أو اكتب اسم المستخدم مثل: ayman1" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-amber-400 transition-colors" dir="ltr">
                 </div>
             </div>
+        </div>
+
+        <!-- Mega Center API Provider Settings & Live Health -->
+        <div class="md:col-span-2 glass-panel p-6 rounded-2xl border border-indigo-500/20">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 border-b border-white/10 pb-3">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i data-lucide="zap" class="w-5 h-5 text-indigo-400"></i> إعدادات مزود الشحن (Mega Center API)
+                </h3>
+                {% if mega_health.ok %}
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                    متصل ✓ | الرصيد: ${{ mega_health.balance|floatformat:2 }}
+                </span>
+                {% else %}
+                <span class="px-3 py-1 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30" dir="ltr">
+                    غير متصل (HTTP {{ mega_health.status_code|default:'ERR' }}): {{ mega_health.message }}
+                </span>
+                {% endif %}
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">اسم مستخدم ميجا سنتر (MEGA_CENTER_USERNAME)</label>
+                    <input type="text" name="MEGA_CENTER_USERNAME" value="{{ mega_username_effective|default:'' }}" placeholder="اسم المستخدم في megatec-center.com" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">مفتاح API جديد (MEGA_CENTER_API_KEY)</label>
+                    <input type="password" name="MEGA_CENTER_API_KEY" value="" placeholder="{% if mega_has_key %}محفوظ حالياً — اكتب المفتاح الجديد هنا للتحديث فقط{% else %}ألصق مفتاح الـ API الجديد هنا{% endif %}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr" autocomplete="off">
+                </div>
+            </div>
+            <p class="text-xs text-slate-400 mt-3">
+                ملاحظة: إذا ظهر خطأ <code class="text-rose-300">Invalid User / key (403)</code>، حدّث مفتاح API من لوحة <span dir="ltr" class="text-slate-200">megatec-center.com</span> وتأكد من عدم تفعيل حظر الـ IP في حسابك هناك.
+            </p>
         </div>
 
         <!-- Dynamic Settings from DB -->

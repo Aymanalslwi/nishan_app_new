@@ -249,6 +249,8 @@ def admin_games_save(request):
     if item_type == 'game':
         if action == 'delete':
             Game.objects.filter(id=item_id).delete()
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
         elif action in ['add', 'edit']:
             name = request.data.get('name')
@@ -260,11 +262,15 @@ def admin_games_save(request):
                 Game.objects.create(id=item_id, name=name, category=cat, input_type=in_type)
             else:
                 Game.objects.filter(id=item_id).update(name=name, category=cat, input_type=in_type)
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
             
     elif item_type == 'package':
         if action == 'delete':
             Package.objects.filter(id=item_id).delete()
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
         elif action in ['add', 'edit']:
             name = request.data.get('name')
@@ -278,11 +284,15 @@ def admin_games_save(request):
                 Package.objects.create(name=name, game=game, price=price, note=note)
             else:
                 Package.objects.filter(id=item_id).update(name=name, game=game, price=price, note=note)
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
             
     elif item_type == 'category':
         if action == 'delete':
             Category.objects.filter(id=item_id).delete()
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
         elif action in ['add', 'edit']:
             name = request.data.get('name')
@@ -293,6 +303,8 @@ def admin_games_save(request):
                 Category.objects.create(name=name, sort_order=sort_order, is_active=is_active)
             else:
                 Category.objects.filter(id=item_id).update(name=name, sort_order=sort_order, is_active=is_active)
+            from .cache_utils import bump_catalog_version
+            bump_catalog_version()
             return Response({'status': 'success'})
             
     return Response({'status': 'error', 'message': 'Invalid action'})
@@ -396,6 +408,8 @@ def admin_settings(request):
         key = request.data.get('key')
         value = request.data.get('value')
         Setting.objects.update_or_create(key=key, defaults={'value': value})
+        from .cache_utils import bump_config_version
+        bump_config_version()
         return Response({'status': 'success', 'message': 'تم تحديث الإعداد'})
 
 @api_view(['GET'])

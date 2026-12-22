@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../services/api_service.dart';
+import '../services/cache_service.dart';
 import '../utils/ad_helper.dart';
 import '../utils/app_theme.dart';
 import '../widgets/rewards/game_emblems.dart';
@@ -18,7 +19,7 @@ class RewardsScreen extends StatefulWidget {
 }
 
 class _RewardsScreenState extends State<RewardsScreen> {
-  bool _isLoading = true;
+  bool _isLoading = false;
   int _dailyClaims = 0;
   int _maxDailyClaims = 20;
   List<int> _weekPrizes = const [2000, 1000, 500];
@@ -175,7 +176,28 @@ class _RewardsScreenState extends State<RewardsScreen> {
   @override
   void initState() {
     super.initState();
-    _loadRewardsStatus();
+    _hydrateAndRefreshRewards();
+  }
+
+  Future<void> _hydrateAndRefreshRewards() async {
+    final cached = await CacheService.loadRewardsSummary();
+    if (cached != null && mounted) {
+      final rawPrizes = cached['week_prizes'];
+      final rawGames = cached['games'];
+      setState(() {
+        _dailyClaims = (cached['daily_claims'] ?? _dailyClaims) as int;
+        _maxDailyClaims = (cached['max_daily_claims'] ?? _maxDailyClaims) as int;
+        if (rawPrizes is List && rawPrizes.length >= 3) {
+          _weekPrizes = rawPrizes.take(3).map((e) => (e is num) ? e.toInt() : 0).toList();
+        }
+        _adsSupportedCountry = (cached['ads_supported_country'] ?? true) == true;
+        if (rawGames is List && rawGames.isNotEmpty) {
+          _games = _mergeGamesCatalog(rawGames);
+        }
+        _isLoading = false;
+      });
+    }
+    await _loadRewardsStatus();
   }
 
   List<Map<String, dynamic>> _mergeGamesCatalog(List rawGames) {
@@ -214,7 +236,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
 
   Future<void> _loadRewardsStatus() async {
     if (!mounted) return;
-    setState(() => _isLoading = true);
+    if (_games.isEmpty) {
+      setState(() => _isLoading = true);
+    }
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
     final blockedLocally = await AdHelper.isCountryBlockedForAds();
@@ -249,6 +273,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
           if (rawGames is List && rawGames.isNotEmpty) {
             _games = _mergeGamesCatalog(rawGames);
           }
+        });
+        CacheService.saveRewardsSummary({
+          'daily_claims': res['daily_claims'] ?? 0,
+          'max_daily_claims': res['max_daily_claims'] ?? 20,
+          'week_prizes': rawPrizes,
+          'ads_supported_country': _adsSupportedCountry,
+          'games': rawGames,
         });
       } else {
         setState(() => _adsSupportedCountry = !blockedLocally);

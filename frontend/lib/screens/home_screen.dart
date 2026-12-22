@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
 import 'dart:math';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'dart:async';
 import 'dart:io';
@@ -13,6 +12,7 @@ import 'package:intl/intl.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 import '../providers/streak_provider.dart';
+import '../widgets/app_network_image.dart';
 import '../widgets/user_avatar.dart';
 import '../models/game.dart';
 import '../models/game_data.dart';
@@ -307,6 +307,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
           _mixedItems = [..._games, ..._categories];
           _isLoading = false;
         });
+        unawaited(AppMediaResolver.precacheCatalog(context, cats, allGames));
       }
     } catch (e) {
       if (mounted) {
@@ -1517,122 +1518,49 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin, 
   }
 
   Widget _buildCategoryBackground(Category cat) {
-    String imageUrl = cat.image;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
-
-    if (imageUrl.isEmpty) {
-      return Container(
-        decoration: BoxDecoration(
-          gradient: context.dynamicPrimaryGradient,
-        ),
-        child: const Center(
-          child: Icon(Icons.folder, size: 48, color: Colors.white),
-        ),
-      );
-    }
-
-    return CachedNetworkImage(
-      imageUrl: imageUrl,
+    final localAsset = AppMediaResolver.resolveLocalCategoryAsset(
+      '${cat.name} ${cat.nameEn ?? ''}',
+      cat.image,
+    );
+    return AppMediaImage(
+      imageUrl: cat.image,
+      localAsset: localAsset,
       fit: BoxFit.cover,
-      placeholder: (context, url) => Container(
-        decoration: BoxDecoration(gradient: context.dynamicPrimaryGradient),
-        child: const Center(child: CircularProgressIndicator(color: Colors.white)),
-      ),
-      errorWidget: (context, url, error) => Container(
-        decoration: BoxDecoration(gradient: context.dynamicPrimaryGradient),
-        child: const Center(child: Icon(Icons.broken_image, size: 48, color: Colors.white)),
-      ),
+      fallbackIcon: Icons.folder,
+      fallbackIconSize: 48,
+      memCacheWidth: 720,
     );
   }
 
   Widget _buildGameBackgroundImage(Game game) {
-    String imageUrl = game.iconPath;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (imageUrl.startsWith('assets/')) {
-      return Hero(
-        tag: game.id,
-        child: Image.asset(imageUrl, fit: BoxFit.cover),
-      );
-    }
-
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
-
-    if (imageUrl.isEmpty) {
-      return Container(
-        decoration: BoxDecoration(gradient: context.dynamicPrimaryGradient),
-        child: const Center(
-          child: Icon(Icons.videogame_asset_outlined, size: 48, color: Colors.white),
-        ),
-      );
-    }
-
+    final localAsset = AppMediaResolver.resolveLocalGameAsset(game.id, game.iconPath);
     return Hero(
       tag: game.id,
-      child: CachedNetworkImage(
-        imageUrl: imageUrl,
+      child: AppMediaImage(
+        imageUrl: game.iconPath,
+        localAsset: localAsset,
         fit: BoxFit.cover,
-        placeholder: (context, url) => Container(
-          decoration: BoxDecoration(gradient: context.dynamicPrimaryGradient),
-          child: const Center(child: CircularProgressIndicator(color: Colors.white)),
-        ),
-        errorWidget: (context, url, error) => Container(
-          decoration: BoxDecoration(gradient: context.dynamicPrimaryGradient),
-          child: const Center(child: Icon(Icons.broken_image, size: 48, color: Colors.white)),
-        ),
+        fallbackIcon: Icons.videogame_asset_outlined,
+        fallbackIconSize: 48,
       ),
     );
   }
 
   Widget _buildGameImage(Game game) {
-    final url = game.iconPath;
-    String imageUrl = url;
-    final baseRaw = ApiService.baseUrl;
-    var base = baseRaw;
-    if (base.endsWith('/api')) base = base.substring(0, base.length - 4);
-    if (imageUrl.startsWith('assets/')) {
-      return Hero(
-        tag: game.id,
-        child: Container(
-          padding: const EdgeInsets.all(8),
-          child: Image.asset(imageUrl, fit: BoxFit.contain),
-        ),
-      );
-    }
-
-    if (imageUrl.isNotEmpty && !imageUrl.startsWith('http')) {
-      if (!imageUrl.startsWith('/')) imageUrl = '/$imageUrl';
-      imageUrl = base + imageUrl;
-    }
-
+    final localAsset = AppMediaResolver.resolveLocalGameAsset(game.id, game.iconPath);
     return Hero(
       tag: game.id,
       child: Container(
         padding: const EdgeInsets.all(8),
-        child: imageUrl.isEmpty
-            ? const Center(child: Icon(Icons.videogame_asset_outlined, size: 48, color: Colors.white))
-            : CachedNetworkImage(
-                imageUrl: imageUrl,
-                fit: BoxFit.contain,
-                placeholder: (context, url) => const Center(
-                  child: CircularProgressIndicator(
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-                errorWidget: (context, url, error) => const Center(
-                  child: Icon(Icons.broken_image, size: 48, color: Colors.white),
-                ),
-              ),
+        child: AppMediaImage(
+          imageUrl: game.iconPath,
+          localAsset: localAsset,
+          fit: BoxFit.contain,
+          fallbackIcon: Icons.videogame_asset_outlined,
+          fallbackIconSize: 48,
+          useDarkGradientFallback: false,
+          fallbackIconColor: Colors.white,
+        ),
       ),
     );
   }

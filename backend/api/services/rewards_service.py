@@ -220,22 +220,33 @@ class RewardsService:
 
     @classmethod
     def get_points_per_usd(cls):
+        from ..cache_utils import get_config_version
+        cache_key = f"rewards_ppu_v{get_config_version()}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+        val = cls.DEFAULT_POINTS_PER_USD
         try:
             setting = Setting.objects.filter(key='POINTS_PER_USD').first()
             if setting and str(setting.value).strip().isdigit():
-                val = int(str(setting.value).strip())
-                return max(1000, val)
+                val = max(1000, int(str(setting.value).strip()))
         except Exception:
             pass
-        return cls.DEFAULT_POINTS_PER_USD
+        cache.set(cache_key, val, timeout=60)
+        return val
 
     @classmethod
     def get_unity_config(cls):
+        from ..cache_utils import get_config_version
+        cache_key = f"rewards_unity_cfg_v{get_config_version()}"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
         defaults = {
-            'UNITY_ANDROID_GAME_ID': '800194630',
-            'UNITY_IOS_GAME_ID': '800194631',
-            'UNITY_REWARDED_ID': 'Rewarded_Android',
-            'UNITY_INTERSTITIAL_ID': 'Interstitial_Android',
+            'UNITY_ANDROID_GAME_ID': '800539745',
+            'UNITY_IOS_GAME_ID': '800539746',
+            'UNITY_REWARDED_ID': 'BP_Rewarded_Android',
+            'UNITY_INTERSTITIAL_ID': 'BP_Interstitial_Android',
             'UNITY_TEST_MODE': 'True',
         }
         vals = dict(defaults)
@@ -246,28 +257,42 @@ class RewardsService:
                     vals[s.key] = v
         except Exception:
             pass
-        return {
+        result = {
             'android_game_id': vals['UNITY_ANDROID_GAME_ID'],
             'ios_game_id': vals['UNITY_IOS_GAME_ID'],
             'rewarded_id': vals['UNITY_REWARDED_ID'],
             'interstitial_id': vals['UNITY_INTERSTITIAL_ID'],
             'test_mode': vals['UNITY_TEST_MODE'].lower() in ('1', 'true', 'yes', 'on'),
         }
+        cache.set(cache_key, result, timeout=60)
+        return result
+
+    @classmethod
+    def _get_cached_csv_setting(cls, key):
+        from ..cache_utils import get_config_version
+        cache_key = f"rewards_csv_{key}_v{get_config_version()}"
+        tokens = cache.get(cache_key)
+        if tokens is None:
+            tokens = []
+            try:
+                s = Setting.objects.filter(key=key).first()
+                raw = str(s.value).strip() if s and s.value else ''
+                if raw:
+                    tokens = [x.strip().lower() for x in raw.split(',') if x.strip()]
+            except Exception:
+                pass
+            cache.set(cache_key, tokens, timeout=60)
+        return tokens
 
     @classmethod
     def _is_blocked_country(cls, country):
-        try:
-            s = Setting.objects.filter(key='AD_BLOCKED_COUNTRIES').first()
-            raw = str(s.value).strip() if s and s.value else ''
-            if not raw:
-                return False
-            blocked = [x.strip().lower() for x in raw.split(',') if x.strip()]
-            if not country:
-                return False
-            c = country.lower().strip()
-            return any(b in c for b in blocked)
-        except Exception:
+        if not country:
             return False
+        blocked = cls._get_cached_csv_setting('AD_BLOCKED_COUNTRIES')
+        if not blocked:
+            return False
+        c = country.lower().strip()
+        return any(b in c for b in blocked)
 
     @classmethod
     def _is_ad_box_allowed_for_user(cls, user):
@@ -275,21 +300,17 @@ class RewardsService:
             return False
         if cls._is_blocked_country(getattr(user, 'country', None)):
             return False
-        try:
-            s = Setting.objects.filter(key='AD_BOX_TARGET_USER').first()
-            raw = str(s.value).strip() if s and s.value else ''
-            if not raw:
-                return True
-            allowed = {x.strip().lower() for x in raw.split(',') if x.strip()}
-            candidates = {
-                str(getattr(user, 'username', '') or '').strip().lower(),
-                str(getattr(user, 'account_id', '') or '').strip().lower(),
-                str(getattr(user, 'email', '') or '').strip().lower(),
-                str(getattr(user, 'id', '') or '').strip().lower(),
-            }
-            return bool(candidates & allowed)
-        except Exception:
+        allowed_list = cls._get_cached_csv_setting('AD_BOX_TARGET_USER')
+        if not allowed_list:
             return True
+        allowed = set(allowed_list)
+        candidates = {
+            str(getattr(user, 'username', '') or '').strip().lower(),
+            str(getattr(user, 'account_id', '') or '').strip().lower(),
+            str(getattr(user, 'email', '') or '').strip().lower(),
+            str(getattr(user, 'id', '') or '').strip().lower(),
+        }
+        return bool(candidates & allowed)
 
     @classmethod
     def _is_high_ecpm_country(cls, country):
