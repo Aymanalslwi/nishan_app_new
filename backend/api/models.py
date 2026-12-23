@@ -676,3 +676,19 @@ class WeeklyLeaderboardEntry(models.Model):
 
     def __str__(self):
         return f"[{self.week_key}] {self.user.username}: {self.score}"
+
+
+class WeeklyStageClaim(models.Model):
+    week_key = models.CharField(max_length=20, db_index=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='weekly_stage_claims')
+    stage_number = models.IntegerField()
+    target_stars = models.IntegerField(default=0)
+    reward_points = models.IntegerField(default=0)
+    claimed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('week_key', 'user', 'stage_number')
+        ordering = ['week_key', 'stage_number']
+
+    def __str__(self):
+        return f"[{self.week_key}] {self.user.username} stage {self.stage_number} (+{self.reward_points})"

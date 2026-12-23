@@ -23,11 +23,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   bool _isLoading = true;
   String? _errorMsg;
   int _secondsRemaining = 0;
-  List<int> _prizes = const [2000, 1000, 500];
+  bool _prizesEnabled = false;
+  List<int> _prizes = const [];
   List<Map<String, dynamic>> _entries = const [];
   int? _myRank;
   int _myScore = 0;
-  Map<String, dynamic>? _lastWeek;
+  int _starsToTop10 = 0;
   Timer? _countdownTimer;
 
   @override
@@ -61,15 +62,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
       final rawEntries = res['entries'];
       setState(() {
         _secondsRemaining = (res['seconds_remaining'] is num) ? (res['seconds_remaining'] as num).toInt() : 0;
-        if (rawPrizes is List && rawPrizes.length >= 3) {
-          _prizes = rawPrizes.take(3).map((e) => (e is num) ? e.toInt() : 0).toList();
+        _prizesEnabled = res['prizes_enabled'] == true;
+        if (rawPrizes is List) {
+          _prizes = rawPrizes.map((e) => (e is num) ? e.toInt() : 0).toList();
         }
         if (rawEntries is List) {
           _entries = rawEntries.map((e) => Map<String, dynamic>.from(e as Map)).toList();
         }
         _myRank = (res['my_rank'] is num) ? (res['my_rank'] as num).toInt() : null;
         _myScore = (res['my_score'] is num) ? (res['my_score'] as num).toInt() : 0;
-        _lastWeek = res['last_week'] is Map ? Map<String, dynamic>.from(res['last_week'] as Map) : null;
+        _starsToTop10 = (res['stars_to_top10'] is num) ? (res['stars_to_top10'] as num).toInt() : 0;
         _isLoading = false;
       });
     } else {
@@ -130,7 +132,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      isAr ? 'نقاط الصدارة حسب جودة اللعب' : 'Performance Leaderboard Scoring',
+                      isAr ? 'نجوم المراحل حسب جودة اللعب' : 'Skill & Speed Stars Guide',
                       style: TextStyle(
                         color: isDark ? Colors.white : AppColors.royalBlue,
                         fontSize: 16,
@@ -145,8 +147,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 18),
               child: Text(
                 isAr
-                    ? 'تُمنح نقاط الصدارة تلقائياً عند كل فوز بناءً على: سرعة إنهاء التحدي + تفوق النتيجة والأداء! يتوّج أعلى 3 لاعبين كل جمعة 10:00 مساءً.'
-                    : 'Points are awarded dynamically based on win speed & performance score margin. Top 3 winners claim prizes every Friday 10:00 PM.',
+                    ? 'تُمنح النجوم تلقائياً عند كل فوز بناءً على: سرعة إنهاء التحدي + تفوق النتيجة والأداء، ويمكنك مضاعفتها بإعلان اختياري! تعرض القائمة أفضل 10 متنافسين أسبوعياً.'
+                    : 'Stars are awarded on every win by speed & skill, with optional 2x ad boost. Only the Top 10 weekly challengers appear on the board.',
                 style: TextStyle(
                   color: isDark ? Colors.white70 : Colors.black54,
                   fontSize: 12,
@@ -213,7 +215,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: Text(
-                            '$minPts–$maxPts ${isAr ? 'نقطة' : 'pts'}',
+                            '$minPts–$maxPts ⭐',
                             style: const TextStyle(
                               color: AppColors.gold,
                               fontSize: 12,
@@ -348,16 +350,12 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   ],
                   const SizedBox(height: 14),
                   _buildTopPodium(isDark, isAr, surface),
-                  if (_lastWeek != null && (_lastWeek!['winners'] is List) && (_lastWeek!['winners'] as List).isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    _buildLastWeekBanner(isDark, isAr, surface),
-                  ],
                   const SizedBox(height: 16),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        isAr ? 'ترتيب المتنافسين' : 'Top Challengers',
+                        isAr ? 'أفضل 10 متنافسين' : 'Top 10 Challengers',
                         style: TextStyle(
                           color: isDark ? Colors.white : AppColors.royalBlue,
                           fontSize: 15.5,
@@ -368,7 +366,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                         onPressed: () => _showGamePointsSheet(isDark, isAr),
                         icon: const Icon(Icons.stars_rounded, size: 16, color: AppColors.gold),
                         label: Text(
-                          isAr ? 'معايير النقاط' : 'Scoring Guide',
+                          isAr ? 'معايير النجوم' : 'Stars Guide',
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                         ),
                       ),
@@ -437,15 +435,19 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      isAr ? 'توزيع الجوائز كل جمعة 10:00 م' : 'Prizes Delivered Friday 10:00 PM',
+                      isAr ? 'قائمة الشرف الأسبوعية (أفضل 10)' : 'Weekly Top 10 Honor Board',
                       style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      isAr
-                          ? 'الأول ${_prizes[0]} • الثاني ${_prizes[1]} • الثالث ${_prizes[2]} نقطة'
-                          : '1st: ${_prizes[0]} • 2nd: ${_prizes[1]} • 3rd: ${_prizes[2]} pts',
-                      style: const TextStyle(color: Color(0xFFFDE047), fontSize: 12, fontWeight: FontWeight.w800),
+                      _prizesEnabled && _prizes.length >= 3
+                          ? (isAr
+                              ? 'الأول ${_prizes[0]} • الثاني ${_prizes[1]} • الثالث ${_prizes[2]} نقطة'
+                              : '1st: ${_prizes[0]} • 2nd: ${_prizes[1]} • 3rd: ${_prizes[2]} pts')
+                          : (isAr
+                              ? 'نافس لدخول أفضل 10 وحل محل العاشر • يتجدد كل جمعة 10:00 م'
+                              : 'Beat #10 to enter the Top 10 board • Resets Friday 10:00 PM'),
+                      style: const TextStyle(color: Color(0xFFFDE047), fontSize: 11.5, fontWeight: FontWeight.w800),
                     ),
                   ],
                 ),
@@ -467,8 +469,8 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                 const SizedBox(width: 6),
                 Text(
                   isAr
-                      ? 'المتبقي للتسليم: ${_formatCountdown(_secondsRemaining, isAr)}'
-                      : 'Time left: ${_formatCountdown(_secondsRemaining, isAr)}',
+                      ? 'تجديد الأسبوع بعد: ${_formatCountdown(_secondsRemaining, isAr)}'
+                      : 'Week resets in: ${_formatCountdown(_secondsRemaining, isAr)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 13,
@@ -492,22 +494,35 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      child: Column(
         children: [
-          _metricItem(
-            isDark,
-            isAr ? 'مركزك الحالي' : 'Your Rank',
-            _myRank != null ? '#$_myRank' : '—',
-            AppColors.gold,
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _metricItem(
+                isDark,
+                isAr ? 'مركزك الحالي' : 'Your Rank',
+                _myRank != null ? '#$_myRank' : '—',
+                AppColors.gold,
+              ),
+              Container(width: 1, height: 28, color: isDark ? Colors.white12 : Colors.black12),
+              _metricItem(
+                isDark,
+                isAr ? 'نجوم الأسبوع' : 'Week Stars',
+                '$_myScore ⭐',
+                const Color(0xFF10B981),
+              ),
+            ],
           ),
-          Container(width: 1, height: 28, color: isDark ? Colors.white12 : Colors.black12),
-          _metricItem(
-            isDark,
-            isAr ? 'نقاط الأسبوع' : 'Week Score',
-            '$_myScore ${isAr ? 'نقطة' : 'pts'}',
-            const Color(0xFF10B981),
-          ),
+          if (_starsToTop10 > 0) ...[
+            const SizedBox(height: 8),
+            Text(
+              isAr
+                  ? 'تحتاج +$_starsToTop10 نجمة فقط لتصعد ضمن قائمة أفضل 10!'
+                  : 'Earn +$_starsToTop10 more stars to break into Top 10!',
+              style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 11.5, fontWeight: FontWeight.w800),
+            ),
+          ],
         ],
       ),
     );
@@ -543,14 +558,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     final e2 = _entries.length > 1 ? _entries[1] : null;
     final e3 = _entries.length > 2 ? _entries[2] : null;
 
+    final p1 = _prizesEnabled && _prizes.isNotEmpty ? _prizes[0] : 0;
+    final p2 = _prizesEnabled && _prizes.length > 1 ? _prizes[1] : 0;
+    final p3 = _prizesEnabled && _prizes.length > 2 ? _prizes[2] : 0;
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Expanded(child: _podiumSlot(e2, 2, _prizes[1], const Color(0xFF94A3B8), 148, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e2, 2, p2, const Color(0xFF94A3B8), 144, isDark, isAr, surface)),
         const SizedBox(width: 8),
-        Expanded(child: _podiumSlot(e1, 1, _prizes[0], const Color(0xFFF59E0B), 168, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e1, 1, p1, const Color(0xFFF59E0B), 164, isDark, isAr, surface)),
         const SizedBox(width: 8),
-        Expanded(child: _podiumSlot(e3, 3, _prizes[2], const Color(0xFFD97706), 138, isDark, isAr, surface)),
+        Expanded(child: _podiumSlot(e3, 3, p3, const Color(0xFFD97706), 134, isDark, isAr, surface)),
       ],
     );
   }
@@ -617,7 +636,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
             ),
           ),
           Text(
-            '$score ${isAr ? 'نقطة' : 'pts'}',
+            '$score ⭐',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -626,63 +645,18 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               fontWeight: FontWeight.w900,
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
-            decoration: BoxDecoration(
-              color: const Color(0xFF10B981).withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(8),
+          if (_prizesEnabled && prize > 0)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2.5),
+              decoration: BoxDecoration(
+                color: const Color(0xFF10B981).withValues(alpha: 0.14),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '+$prize',
+                style: const TextStyle(color: Color(0xFF10B981), fontSize: 10.5, fontWeight: FontWeight.w900),
+              ),
             ),
-            child: Text(
-              '+$prize',
-              style: const TextStyle(color: Color(0xFF10B981), fontSize: 10.5, fontWeight: FontWeight.w900),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildLastWeekBanner(bool isDark, bool isAr, Color surface) {
-    final winners = (_lastWeek!['winners'] as List)
-        .map((w) => Map<String, dynamic>.from(w as Map))
-        .toList();
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.gold.withValues(alpha: 0.35)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isAr ? '🏆 أبطال الجمعة الماضية (${_lastWeek!['week_key']})' : '🏆 Last Friday Champions',
-            style: TextStyle(
-              color: isDark ? Colors.white : AppColors.royalBlue,
-              fontSize: 12.5,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 6,
-            children: winners
-                .map((w) => Chip(
-                      backgroundColor: AppColors.gold.withValues(alpha: 0.12),
-                      side: BorderSide(color: AppColors.gold.withValues(alpha: 0.3)),
-                      label: Text(
-                        '#${w['rank']} ${w['username']} (+${w['prize']})',
-                        style: TextStyle(
-                          color: isDark ? Colors.white : AppColors.royalBlue,
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ))
-                .toList(),
-          ),
         ],
       ),
     );
@@ -746,7 +720,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
-              '$score ${isAr ? 'نقطة' : 'pts'}',
+              '$score ⭐',
               style: const TextStyle(color: Color(0xFF10B981), fontSize: 12.5, fontWeight: FontWeight.w900),
             ),
           ),

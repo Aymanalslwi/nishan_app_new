@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -20,11 +22,29 @@ class RewardsScreen extends StatefulWidget {
 
 class _RewardsScreenState extends State<RewardsScreen> {
   bool _isLoading = false;
+  int _dailyStarRounds = 0;
+  int _maxDailyStarRounds = 20;
   int _dailyClaims = 0;
   int _maxDailyClaims = 20;
-  List<int> _weekPrizes = const [2000, 1000, 500];
+  int _adCooldownSeconds = 0;
+  int _myWeekScore = 0;
+  int _weekSecondsRemaining = 0;
+  int _totalStagePoints = 200;
+  int _claimedStagePoints = 0;
   bool _adsSupportedCountry = true;
+  List<Map<String, dynamic>> _stages = _defaultStages;
   List<Map<String, dynamic>> _games = _defaultGames;
+  Timer? _tickTimer;
+
+  static const List<Map<String, dynamic>> _defaultStages = [
+    {'stage': 1, 'target_stars': 300, 'reward_points': 10, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start', 'unlocked': false},
+    {'stage': 2, 'target_stars': 750, 'reward_points': 15, 'title_ar': 'تقدّم واثق', 'title_en': 'Steady Climb', 'unlocked': false},
+    {'stage': 3, 'target_stars': 1350, 'reward_points': 20, 'title_ar': 'نجم الصعود', 'title_en': 'Rising Star', 'unlocked': false},
+    {'stage': 4, 'target_stars': 2100, 'reward_points': 25, 'title_ar': 'متحدي النخبة', 'title_en': 'Elite Challenger', 'unlocked': false},
+    {'stage': 5, 'target_stars': 3000, 'reward_points': 35, 'title_ar': 'بطل الميدان', 'title_en': 'Arena Champion', 'unlocked': false},
+    {'stage': 6, 'target_stars': 3900, 'reward_points': 45, 'title_ar': 'سيد المهارة', 'title_en': 'Skill Master', 'unlocked': false},
+    {'stage': 7, 'target_stars': 4800, 'reward_points': 50, 'title_ar': 'القمة الذهبية', 'title_en': 'Golden Summit', 'unlocked': false},
+  ];
 
   static const List<Map<String, dynamic>> _defaultGames = [
     {
@@ -176,21 +196,42 @@ class _RewardsScreenState extends State<RewardsScreen> {
   @override
   void initState() {
     super.initState();
+    _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (_adCooldownSeconds > 0 || _weekSecondsRemaining > 0) {
+        setState(() {
+          if (_adCooldownSeconds > 0) _adCooldownSeconds--;
+          if (_weekSecondsRemaining > 0) _weekSecondsRemaining--;
+        });
+      }
+    });
     _hydrateAndRefreshRewards();
+  }
+
+  @override
+  void dispose() {
+    _tickTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _hydrateAndRefreshRewards() async {
     final cached = await CacheService.loadRewardsSummary();
     if (cached != null && mounted) {
-      final rawPrizes = cached['week_prizes'];
+      final rawStages = cached['stages'];
       final rawGames = cached['games'];
       setState(() {
+        _dailyStarRounds = (cached['daily_star_rounds'] ?? _dailyStarRounds) as int;
+        _maxDailyStarRounds = (cached['max_daily_star_rounds'] ?? _maxDailyStarRounds) as int;
         _dailyClaims = (cached['daily_claims'] ?? _dailyClaims) as int;
         _maxDailyClaims = (cached['max_daily_claims'] ?? _maxDailyClaims) as int;
-        if (rawPrizes is List && rawPrizes.length >= 3) {
-          _weekPrizes = rawPrizes.take(3).map((e) => (e is num) ? e.toInt() : 0).toList();
-        }
+        _myWeekScore = (cached['my_week_score'] ?? _myWeekScore) as int;
+        _weekSecondsRemaining = (cached['week_seconds_remaining'] ?? _weekSecondsRemaining) as int;
+        _totalStagePoints = (cached['total_stage_points'] ?? _totalStagePoints) as int;
+        _claimedStagePoints = (cached['claimed_stage_points'] ?? _claimedStagePoints) as int;
         _adsSupportedCountry = (cached['ads_supported_country'] ?? true) == true;
+        if (rawStages is List && rawStages.isNotEmpty) {
+          _stages = rawStages.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+        }
         if (rawGames is List && rawGames.isNotEmpty) {
           _games = _mergeGamesCatalog(rawGames);
         }
@@ -262,22 +303,35 @@ class _RewardsScreenState extends State<RewardsScreen> {
     if (mounted) {
       if (res['status'] == 'success') {
         final rawGames = res['games'];
-        final rawPrizes = res['week_prizes'];
+        final rawStages = res['stages'];
         setState(() {
+          _dailyStarRounds = (res['daily_star_rounds'] ?? 0) as int;
+          _maxDailyStarRounds = (res['max_daily_star_rounds'] ?? 20) as int;
           _dailyClaims = (res['daily_claims'] ?? 0) as int;
           _maxDailyClaims = (res['max_daily_claims'] ?? 20) as int;
-          if (rawPrizes is List && rawPrizes.length >= 3) {
-            _weekPrizes = rawPrizes.take(3).map((e) => (e is num) ? e.toInt() : 0).toList();
-          }
+          _adCooldownSeconds = (res['ad_cooldown_seconds'] ?? 0) as int;
+          _myWeekScore = (res['my_week_score'] ?? 0) as int;
+          _weekSecondsRemaining = (res['week_seconds_remaining'] ?? 0) as int;
+          _totalStagePoints = (res['total_stage_points'] ?? 200) as int;
+          _claimedStagePoints = (res['claimed_stage_points'] ?? 0) as int;
           _adsSupportedCountry = (res['ads_supported_country'] ?? true) == true && !blockedLocally;
+          if (rawStages is List && rawStages.isNotEmpty) {
+            _stages = rawStages.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          }
           if (rawGames is List && rawGames.isNotEmpty) {
             _games = _mergeGamesCatalog(rawGames);
           }
         });
         CacheService.saveRewardsSummary({
+          'daily_star_rounds': res['daily_star_rounds'] ?? 0,
+          'max_daily_star_rounds': res['max_daily_star_rounds'] ?? 20,
           'daily_claims': res['daily_claims'] ?? 0,
           'max_daily_claims': res['max_daily_claims'] ?? 20,
-          'week_prizes': rawPrizes,
+          'my_week_score': res['my_week_score'] ?? 0,
+          'week_seconds_remaining': res['week_seconds_remaining'] ?? 0,
+          'total_stage_points': res['total_stage_points'] ?? 200,
+          'claimed_stage_points': res['claimed_stage_points'] ?? 0,
+          'stages': rawStages,
           'ads_supported_country': _adsSupportedCountry,
           'games': rawGames,
         });
@@ -306,7 +360,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
         ? (game['lb_max'] as num).toInt()
         : ((game['lb_points'] is num) ? (game['lb_points'] as num).toInt() : 15);
     final accent = _parseColor(game['accent']?.toString());
-    final remaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
+    final starRemaining = (_maxDailyStarRounds - _dailyStarRounds).clamp(0, _maxDailyStarRounds);
+    final boostRemaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
 
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -319,7 +374,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
           lbPoints: lbMax,
           accentColor: accent,
           adsSupportedCountry: _adsSupportedCountry,
-          initialRemainingClaims: remaining,
+          initialRemainingClaims: boostRemaining,
+          initialRemainingStarRounds: starRemaining,
+          initialAdCooldownSeconds: _adCooldownSeconds,
         ),
       ),
     );
@@ -380,7 +437,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    isAr ? 'كيف يعمل ميدان التحديات والصناديق؟' : 'How Arcade & Mystery Boxes Work',
+                    isAr ? 'كيف يعمل نظام المراحل والنجوم؟' : 'How Weekly Stages & Stars Work',
                     style: TextStyle(color: textCol, fontSize: 16.5, fontWeight: FontWeight.w900),
                   ),
                 ),
@@ -388,24 +445,24 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ),
             const SizedBox(height: 14),
             _infoRuleRow(
-              Icons.card_giftcard_rounded,
+              Icons.flag_rounded,
               const Color(0xFFF59E0B),
-              isAr ? 'صناديق النقاط الفورية' : 'Instant Reward Boxes',
+              isAr ? 'مسار المراحل الأسبوعي ($_totalStagePoints نقطة)' : 'Weekly Stages Road ($_totalStagePoints pts)',
               isAr
-                  ? 'بعد إكمال تحدي أي لعبة يظهر لك صندوق مكافآت. بمشاهدة إعلان قصير يفتح الصندوق وتضاف إلى محفظتك من 1 إلى 5 نقاط مباشرة.'
-                  : 'Complete any mini-game goal to unlock a Mystery Box containing 1–5 wallet points upon watching a short ad.',
+                  ? 'كل مرحلة تتجاوز نجومها تمنحك نقاط شحن مباشرة لمحفظتك فوراً بدون أي شروط إعلانات، ويتجدد السلم تلقائياً كل جمعة 10:00 م.'
+                  : 'Cross each stage star goal to unlock wallet points automatically with zero ad requirements. Resets Friday 10:00 PM.',
               isDark,
               textCol,
               mutedCol,
             ),
             const SizedBox(height: 10),
             _infoRuleRow(
-              Icons.inventory_2_rounded,
+              Icons.star_rounded,
               const Color(0xFF38BDF8),
-              isAr ? 'الحد اليومي للصناديق ($_maxDailyClaims صندوقاً)' : 'Daily Limit ($_maxDailyClaims Boxes)',
+              isAr ? 'خزان فرص النجوم ($_maxDailyStarRounds جولة/يوم)' : 'Daily Star Tank ($_maxDailyStarRounds rounds/day)',
               isAr
-                  ? 'يمكنك فتح حتى $_maxDailyClaims صندوقاً يومياً، ويتجدد العداد تلقائياً كل يوم، بينما يمكنك الاستمرار باللعب في أي وقت.'
-                  : 'You can open up to $_maxDailyClaims boxes per day while continuing to play anytime for leaderboard points.',
+                  ? 'في أول $_maxDailyStarRounds جولة يومياً تربح نجوم الأداء، وبعد نفاد العداد يستمر اللعب مفتوحاً للمتعة دون نجوم.'
+                  : 'Earn stars on your first $_maxDailyStarRounds rounds daily; once empty you can keep playing freely for fun.',
               isDark,
               textCol,
               mutedCol,
@@ -414,10 +471,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
             _infoRuleRow(
               Icons.bolt_rounded,
               const Color(0xFF10B981),
-              isAr ? 'نقاط الصدارة حسب جودة اللعب' : 'Skill & Speed Leaderboard Points',
+              isAr ? 'خزان المضاعفة والتعويض ($_maxDailyClaims فرصة/يوم)' : 'Optional Ad Boost Tank ($_maxDailyClaims/day)',
               isAr
-                  ? 'عند كل فوز تُحتسب نقاط الصدارة حسب سرعتك في إنهاء الجولة ومقدار النتيجة والأداء — الفوز السريع والمتقن يمنحك نقاطاً مضاعفة!'
-                  : 'Every win awards Weekly Leaderboard points scaled dynamically by win speed and score margin.',
+                  ? 'عند الفوز يمكنك مشاهدة إعلان لمضاعفة نجومك ×2، وعند الخسارة يمكنك تعويض حد أدنى من النجوم — اختياري بالكامل مع تهدئة ذكية.'
+                  : 'Optionally double win stars (2x) or claim minimum stars after a loss via a rewarded ad, with smart cooldown pacing.',
               isDark,
               textCol,
               mutedCol,
@@ -426,10 +483,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
             _infoRuleRow(
               Icons.emoji_events_rounded,
               const Color(0xFFA855F7),
-              isAr ? 'جوائز الجمعة (10:00 مساءً)' : 'Weekly Friday 10:00 PM Prizes',
+              isAr ? 'قائمة أفضل 10 بالصدارة' : 'Top 10 Leaderboard',
               isAr
-                  ? 'أعلى 3 متصدرين أسبوعياً يستلمون تلقائياً جوائز المحفظة: ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]} نقطة كل جمعة!'
-                  : 'Top 3 leaderboard challengers automatically receive ${_weekPrizes[0]} / ${_weekPrizes[1]} / ${_weekPrizes[2]} points every Friday 10 PM.',
+                  ? 'نافس اللاعبين لدخول قائمة الشرف لأفضل 10 نجوم في الأسبوع، وإذا تجاوزت المركز العاشر تصعد مكانه مباشرة!'
+                  : 'Compete to break into the Top 10 weekly stars board and climb ranks in real time.',
               isDark,
               textCol,
               mutedCol,
@@ -499,12 +556,25 @@ class _RewardsScreenState extends State<RewardsScreen> {
     );
   }
 
+  String _formatShortTimer(int secs, bool isAr) {
+    if (secs <= 0) return '0s';
+    final d = secs ~/ 86400;
+    final h = (secs % 86400) ~/ 3600;
+    final m = (secs % 3600) ~/ 60;
+    final s = secs % 60;
+    if (d > 0) return isAr ? '$dي $hس' : '${d}d ${h}h';
+    if (h > 0) return isAr ? '$hس $mد' : '${h}h ${m}m';
+    if (m > 0) return isAr ? '$mد $sث' : '${m}m ${s}s';
+    return isAr ? '$sث' : '${s}s';
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Provider.of<ThemeProvider>(context).isDark;
     final auth = Provider.of<AuthProvider>(context);
     final isAr = Localizations.localeOf(context).languageCode == 'ar';
-    final remaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
+    final starRemaining = (_maxDailyStarRounds - _dailyStarRounds).clamp(0, _maxDailyStarRounds);
+    final boostRemaining = (_maxDailyClaims - _dailyClaims).clamp(0, _maxDailyClaims);
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -519,7 +589,13 @@ class _RewardsScreenState extends State<RewardsScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 10, 16, 32),
                 physics: const BouncingScrollPhysics(),
                 children: [
-                  _buildVaultAndBoxHeader(isDark, isAr, auth.user?.points ?? 0, _dailyClaims, remaining),
+                  _buildVaultAndBoxHeader(
+                    isDark,
+                    isAr,
+                    auth.user?.points ?? 0,
+                    starRemaining,
+                    boostRemaining,
+                  ),
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -593,13 +669,30 @@ class _RewardsScreenState extends State<RewardsScreen> {
     bool isDark,
     bool isAr,
     int totalPoints,
-    int openedToday,
-    int remaining,
+    int starRemaining,
+    int boostRemaining,
   ) {
-    final progress = (_maxDailyClaims > 0 ? (openedToday / _maxDailyClaims) : 0.0).clamp(0.0, 1.0);
+    final starProgress = (_maxDailyStarRounds > 0 ? (starRemaining / _maxDailyStarRounds) : 0.0).clamp(0.0, 1.0);
+    final boostProgress = (_maxDailyClaims > 0 ? (boostRemaining / _maxDailyClaims) : 0.0).clamp(0.0, 1.0);
+
+    Map<String, dynamic>? nextStage;
+    int prevTarget = 0;
+    for (final st in _stages) {
+      if (st['unlocked'] == true) {
+        prevTarget = (st['target_stars'] as num?)?.toInt() ?? prevTarget;
+      } else {
+        nextStage = st;
+        break;
+      }
+    }
+    final nextTarget = (nextStage?['target_stars'] as num?)?.toInt() ?? 0;
+    final nextReward = (nextStage?['reward_points'] as num?)?.toInt() ?? 0;
+    final stageProgress = nextStage == null
+        ? 1.0
+        : ((_myWeekScore - prevTarget) / (nextTarget - prevTarget).clamp(1, 999999)).clamp(0.0, 1.0);
 
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
@@ -646,7 +739,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                       children: [
                         Text(
                           '$totalPoints',
-                          style: const TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.w900),
+                          style: const TextStyle(color: Colors.white, fontSize: 23, fontWeight: FontWeight.w900),
                         ),
                         const SizedBox(width: 5),
                         Text(
@@ -658,7 +751,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   ],
                 ),
               ),
-              // Info (!) button explaining arcade & mystery boxes
               InkWell(
                 onTap: () => _showRewardsInfoSheet(isDark, isAr),
                 borderRadius: BorderRadius.circular(14),
@@ -673,11 +765,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
                   child: const Center(
                     child: Text(
                       '!',
-                      style: TextStyle(
-                        color: Color(0xFFFDE047),
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
-                      ),
+                      style: TextStyle(color: Color(0xFFFDE047), fontSize: 19, fontWeight: FontWeight.w900),
                     ),
                   ),
                 ),
@@ -685,62 +773,225 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          // Opened boxes tracker + Mystery box content info
+          // Weekly Stages Road
           Container(
             padding: const EdgeInsets.all(11),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.09),
+              color: Colors.white.withValues(alpha: 0.08),
               borderRadius: BorderRadius.circular(15),
               border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
             ),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.card_giftcard_rounded, color: Color(0xFFFDE047), size: 17),
-                        const SizedBox(width: 6),
+                        const Icon(Icons.flag_rounded, color: Color(0xFFFDE047), size: 17),
+                        const SizedBox(width: 5),
                         Text(
-                          isAr ? 'الصناديق المفتوحة اليوم' : 'Boxes Opened Today',
-                          style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w800),
+                          isAr ? 'مسار المراحل الأسبوعي' : 'Weekly Stages Road',
+                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w900),
                         ),
                       ],
                     ),
-                    Text(
-                      '$openedToday / $_maxDailyClaims',
-                      style: const TextStyle(color: Color(0xFFFDE047), fontSize: 13, fontWeight: FontWeight.w900),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 7),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white.withValues(alpha: 0.12),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFFDE047)),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.auto_awesome_rounded, color: Color(0xFF34D399), size: 15),
-                    const SizedBox(width: 6),
-                    Expanded(
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.gold.withValues(alpha: 0.18),
+                        borderRadius: BorderRadius.circular(9),
+                      ),
                       child: Text(
-                        isAr
-                            ? 'يحتوي الصندوق على: 1 – 5 نقاط فورية لرصيدك (متبقي $remaining اليوم)'
-                            : 'Each box contains: 1–5 wallet points ($remaining left today)',
-                        style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+                        '$_myWeekScore ⭐  •  ${_formatShortTimer(_weekSecondsRemaining, isAr)}',
+                        style: const TextStyle(color: Color(0xFFFDE047), fontSize: 10.5, fontWeight: FontWeight.w800),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: stageProgress,
+                    minHeight: 6,
+                    backgroundColor: Colors.white.withValues(alpha: 0.12),
+                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF34D399)),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  nextStage == null
+                      ? (isAr
+                          ? '🏆 أكملت جميع مراحل الأسبوع! ($_claimedStagePoints/$_totalStagePoints نقطة)'
+                          : '🏆 All weekly stages cleared! ($_claimedStagePoints/$_totalStagePoints pts)')
+                      : (isAr
+                          ? 'المرحلة ${nextStage['stage']}: متبقي ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ لربح +$nextReward نقطة'
+                          : 'Stage ${nextStage['stage']}: ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ left for +$nextReward pts'),
+                  style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 9),
+                SizedBox(
+                  height: 54,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: _stages.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 7),
+                    itemBuilder: (_, idx) {
+                      final st = _stages[idx];
+                      final stNum = (st['stage'] ?? (idx + 1)) as int;
+                      final target = (st['target_stars'] ?? 0) as int;
+                      final reward = (st['reward_points'] ?? 0) as int;
+                      final unlocked = st['unlocked'] == true;
+                      final isNext = nextStage != null && nextStage['stage'] == stNum;
+
+                      return Container(
+                        width: 78,
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: unlocked
+                              ? const Color(0xFF10B981).withValues(alpha: 0.22)
+                              : (isNext ? AppColors.gold.withValues(alpha: 0.20) : Colors.white.withValues(alpha: 0.06)),
+                          borderRadius: BorderRadius.circular(11),
+                          border: Border.all(
+                            color: unlocked
+                                ? const Color(0xFF34D399)
+                                : (isNext ? AppColors.gold : Colors.white24),
+                            width: isNext ? 1.4 : 1.0,
+                          ),
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                if (unlocked)
+                                  const Icon(Icons.check_circle_rounded, color: Color(0xFF34D399), size: 12)
+                                else
+                                  Text(
+                                    '#$stNum',
+                                    style: TextStyle(
+                                      color: isNext ? const Color(0xFFFDE047) : Colors.white60,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  '+$reward',
+                                  style: TextStyle(
+                                    color: unlocked ? const Color(0xFF6EE7B7) : Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              '$target ⭐',
+                              style: const TextStyle(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.w700),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
               ],
             ),
+          ),
+          const SizedBox(height: 10),
+          // Dual Daily Tanks: Stars Tank + Ad Boost Tank
+          Row(
+            children: [
+              Expanded(
+                child: _buildTankBox(
+                  icon: Icons.star_rounded,
+                  color: starRemaining > 0 ? const Color(0xFFFDE047) : Colors.white54,
+                  title: isAr ? 'خزان النجوم' : 'Star Rounds',
+                  value: '$starRemaining / $_maxDailyStarRounds',
+                  progress: starProgress,
+                  hint: starRemaining > 0
+                      ? (isAr ? 'جولات بنجوم اليوم' : 'Rounds left today')
+                      : (isAr ? 'اكتمل — العب بحرية' : 'Full — Free Play'),
+                ),
+              ),
+              if (_adsSupportedCountry) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _buildTankBox(
+                    icon: Icons.bolt_rounded,
+                    color: _adCooldownSeconds > 0
+                        ? Colors.orangeAccent
+                        : (boostRemaining > 0 ? const Color(0xFF34D399) : Colors.white54),
+                    title: isAr ? 'خزان المضاعفة' : 'Ad Boosts',
+                    value: '$boostRemaining / $_maxDailyClaims',
+                    progress: boostProgress,
+                    hint: _adCooldownSeconds > 0
+                        ? (isAr ? 'تهدئة: ${_formatShortTimer(_adCooldownSeconds, isAr)}' : 'Cooldown: ${_formatShortTimer(_adCooldownSeconds, isAr)}')
+                        : (boostRemaining > 0
+                            ? (isAr ? 'جاهز للمضاعفة' : 'Ready to boost')
+                            : (isAr ? 'انتهت فرص اليوم' : 'Used for today')),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTankBox({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String value,
+    required double progress,
+    required String hint,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.13)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 15),
+                  const SizedBox(width: 4),
+                  Text(title, style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800)),
+                ],
+              ),
+              Text(value, style: TextStyle(color: color, fontSize: 11.5, fontWeight: FontWeight.w900)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(5),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 5,
+              backgroundColor: Colors.white.withValues(alpha: 0.12),
+              valueColor: AlwaysStoppedAnimation<Color>(color),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            hint,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white60, fontSize: 9.8, fontWeight: FontWeight.w700),
           ),
         ],
       ),
@@ -827,9 +1078,9 @@ class _RewardsScreenState extends State<RewardsScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(Icons.bolt_rounded, color: Color(0xFFF59E0B), size: 12),
+                              const Icon(Icons.star_rounded, color: Color(0xFFF59E0B), size: 12.5),
                               Text(
-                                '$minPts–$maxPts',
+                                ' $minPts–$maxPts',
                                 style: const TextStyle(
                                   color: Color(0xFFF59E0B),
                                   fontSize: 10,

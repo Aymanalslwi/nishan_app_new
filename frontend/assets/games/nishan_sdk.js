@@ -149,8 +149,8 @@
     playWinFanfare();
     const title = isAr ? '🏆 أحسنت! اكتمل التحدي' : '🏆 Challenge Cleared!';
     const sub = isAr
-      ? (customSubAr || 'جاري توثيق الفوز وتجهيز الصندوق...')
-      : (customSubEn || 'Recording victory & preparing box...');
+      ? (customSubAr || 'جاري توثيق الفوز والنجوم...')
+      : (customSubEn || 'Recording victory & stars...');
     showOverlay('🏆', title, sub);
     if (victoryTimer) clearTimeout(victoryTimer);
     victoryTimer = setTimeout(() => {
@@ -254,8 +254,8 @@
         '🏆',
         isAr ? 'أحسنت! اكتمل التحدي' : 'Bravo! Stage Cleared',
         isAr
-          ? `جاري تأكيد الفوز ونقاط الصدارة (${remS}ث)...`
-          : `Confirming victory & rank points (${remS}s)...`
+          ? `جاري تأكيد الفوز والنجوم (${remS}ث)...`
+          : `Confirming victory & stars (${remS}s)...`
       );
       if (elapsed >= minSeconds) {
         clearInterval(waitTimer);

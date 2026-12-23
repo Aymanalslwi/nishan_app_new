@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -24,6 +23,8 @@ class WebGameScreen extends StatefulWidget {
   final Color accentColor;
   final bool adsSupportedCountry;
   final int initialRemainingClaims;
+  final int initialRemainingStarRounds;
+  final int initialAdCooldownSeconds;
 
   const WebGameScreen({
     super.key,
@@ -36,6 +37,8 @@ class WebGameScreen extends StatefulWidget {
     required this.accentColor,
     required this.adsSupportedCountry,
     required this.initialRemainingClaims,
+    this.initialRemainingStarRounds = 20,
+    this.initialAdCooldownSeconds = 0,
   });
 
   @override
@@ -49,12 +52,16 @@ class _WebGameScreenState extends State<WebGameScreen> {
   bool _adsSupported = true;
   String? _sessionToken;
   late int _remainingClaims;
+  late int _remainingStarRounds;
+  late int _adCooldownSeconds;
 
   @override
   void initState() {
     super.initState();
     _adsSupported = widget.adsSupportedCountry;
     _remainingClaims = widget.initialRemainingClaims;
+    _remainingStarRounds = widget.initialRemainingStarRounds;
+    _adCooldownSeconds = widget.initialAdCooldownSeconds;
     _initController();
     _prepareRound();
   }
@@ -81,6 +88,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
         setState(() {
           _sessionToken = res['session_token'] as String?;
           _remainingClaims = (res['remaining_claims'] ?? _remainingClaims) as int;
+          _remainingStarRounds = (res['remaining_star_rounds'] ?? _remainingStarRounds) as int;
+          _adCooldownSeconds = (res['ad_cooldown_seconds'] ?? 0) as int;
         });
       }
     }
@@ -187,34 +196,72 @@ class _WebGameScreenState extends State<WebGameScreen> {
 
     int lbEarned = 0;
     int? myWeekRank;
-    int? myWeekScore;
+    int myWeekScore = 0;
+    int? nextStageTarget;
+    int? nextStageNum;
+    int? nextStageReward;
+    int stagePtsUnlocked = 0;
+    List<Map<String, dynamic>> unlockedStages = const [];
     Map<String, dynamic>? lbBreakdown;
-    bool canClaimBox = won &&
-        !auth.isGuest &&
-        auth.token != null &&
-        _adsSupported &&
-        _remainingClaims > 0 &&
-        _sessionToken != null;
+    bool starTankEmpty = _remainingStarRounds <= 0;
+    bool canDoubleStars = false;
+    bool canLossAd = false;
+    int lossMinStars = (widget.lbPoints * 0.45).round().clamp(6, 12);
 
-    if (won && !auth.isGuest && auth.token != null && _sessionToken != null) {
+    if (!auth.isGuest && auth.token != null && _sessionToken != null) {
       final winRes = await ApiService.recordGameWin(
         auth.token!,
         sessionToken: _sessionToken!,
         score: score,
-        won: true,
+        won: won,
       );
       if (winRes['status'] == 'success') {
         lbEarned = (winRes['lb_points_earned'] is num) ? (winRes['lb_points_earned'] as num).toInt() : 0;
         myWeekRank = (winRes['my_week_rank'] is num) ? (winRes['my_week_rank'] as num).toInt() : null;
-        myWeekScore = (winRes['my_week_score'] is num) ? (winRes['my_week_score'] as num).toInt() : null;
+        myWeekScore = (winRes['my_week_score'] is num) ? (winRes['my_week_score'] as num).toInt() : 0;
+        starTankEmpty = winRes['star_tank_empty'] == true;
         if (winRes['lb_breakdown'] is Map) {
           lbBreakdown = Map<String, dynamic>.from(winRes['lb_breakdown'] as Map);
         }
-        if (winRes['can_claim_box'] is bool) {
-          canClaimBox = winRes['can_claim_box'] == true;
+        if (winRes['next_stage'] is Map) {
+          final ns = winRes['next_stage'] as Map;
+          nextStageNum = (ns['stage'] as num?)?.toInt();
+          nextStageTarget = (ns['target_stars'] as num?)?.toInt();
+          nextStageReward = (ns['reward_points'] as num?)?.toInt();
+        }
+        stagePtsUnlocked = (winRes['stage_points_added'] is num) ? (winRes['stage_points_added'] as num).toInt() : 0;
+        if (winRes['newly_unlocked_stages'] is List) {
+          unlockedStages = (winRes['newly_unlocked_stages'] as List)
+              .map((e) => Map<String, dynamic>.from(e as Map))
+              .toList();
+        }
+        if (winRes['loss_min_stars'] is num) {
+          lossMinStars = (winRes['loss_min_stars'] as num).toInt();
         }
         if (winRes['remaining_claims'] is num) {
           _remainingClaims = (winRes['remaining_claims'] as num).toInt();
+        }
+        if (winRes['remaining_star_rounds'] is num) {
+          _remainingStarRounds = (winRes['remaining_star_rounds'] as num).toInt();
+        }
+        if (winRes['ad_cooldown_seconds'] is num) {
+          _adCooldownSeconds = (winRes['ad_cooldown_seconds'] as num).toInt();
+        }
+        canDoubleStars = won &&
+            !starTankEmpty &&
+            lbEarned > 0 &&
+            _adsSupported &&
+            _remainingClaims > 0 &&
+            _adCooldownSeconds == 0 &&
+            (winRes['can_double_stars'] == true);
+        canLossAd = !won &&
+            !starTankEmpty &&
+            _adsSupported &&
+            _remainingClaims > 0 &&
+            _adCooldownSeconds == 0 &&
+            (winRes['can_loss_ad'] == true);
+        if (stagePtsUnlocked > 0) {
+          await auth.refreshProfile();
         }
       }
     }
@@ -224,211 +271,128 @@ class _WebGameScreenState extends State<WebGameScreen> {
       return;
     }
 
-    String? nextAction;
-    if (won && canClaimBox) {
-      nextAction = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (_) => _MysteryRewardDialog(
-          isDark: isDark,
-          isAr: isAr,
-          accentColor: widget.accentColor,
-          score: score,
-          elapsed: elapsed,
-          lbEarned: lbEarned,
-          lbBreakdown: lbBreakdown,
-          myWeekRank: myWeekRank,
-          myWeekScore: myWeekScore,
-          onWatchAdAndClaim: () async {
-            final completer = _AdClaimResult();
-            AdHelper.showRewardedAd(
-              () async {
-                final claimRes = await ApiService.claimGameSession(
-                  auth.token!,
-                  sessionToken: _sessionToken!,
-                  score: score,
-                  won: true,
-                );
-                await auth.refreshProfile();
-                if (!mounted) {
-                  completer.resolveCancelled();
-                  return;
-                }
-                if (claimRes['status'] == 'success') {
-                  final pts = (claimRes['points_won'] ?? 1) as int;
-                  final rem = (claimRes['remaining_claims'] ?? (_remainingClaims - 1)) as int;
-                  setState(() => _remainingClaims = rem);
-                  completer.resolveSuccess(pts);
-                } else {
-                  completer.resolveError(
-                    claimRes['message']?.toString() ?? (isAr ? 'تعذر استلام المكافأة.' : 'Could not claim reward.'),
-                  );
-                }
-              },
-              () {
-                if (!completer.done) {
-                  completer.resolveCancelled();
-                }
-              },
-              onAdNotReady: () {
-                final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
-                completer.resolveError(
-                  isAr
-                      ? 'الإعلان غير جاهز حالياً$diag — حاول بعد ثوانٍ.'
-                      : 'Ad not ready yet$diag — tap again in a few seconds.',
-                );
-              },
-              onExcessiveFails: () {
-                final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
-                completer.resolveError(
-                  isAr
-                      ? 'تعذر تحميل الإعلان من Unity حالياً$diag.'
-                      : 'Unity ad failed to load$diag.',
-                );
-              },
-              onVpnDetected: () {
-                completer.resolveError(
-                  isAr
-                      ? 'يرجى إيقاف الـ VPN لفتح صندوق المكافأة.'
-                      : 'Please disable VPN to open reward boxes.',
-                );
-              },
+    Future<_AdClaimOutcome> handleRewardedBoost() async {
+      final completer = _AdClaimResult();
+      AdHelper.showRewardedAd(
+        () async {
+          final claimRes = await ApiService.claimGameSession(
+            auth.token!,
+            sessionToken: _sessionToken!,
+            score: score,
+            won: won,
+          );
+          await auth.refreshProfile();
+          if (!mounted) {
+            completer.resolveCancelled();
+            return;
+          }
+          if (claimRes['status'] == 'success') {
+            final starsAdded = (claimRes['stars_won'] ?? (won ? lbEarned : lossMinStars)) as int;
+            final stagePts = (claimRes['stage_points_added'] ?? 0) as int;
+            final weekScore = (claimRes['my_week_score'] ?? (myWeekScore + starsAdded)) as int;
+            final remClaims = (claimRes['remaining_claims'] ?? (_remainingClaims - 1)) as int;
+            final remStarRounds = (claimRes['remaining_star_rounds'] ?? _remainingStarRounds) as int;
+            final cd = (claimRes['ad_cooldown_seconds'] ?? 0) as int;
+            final unlocked = (claimRes['newly_unlocked_stages'] is List)
+                ? (claimRes['newly_unlocked_stages'] as List)
+                    .map((e) => Map<String, dynamic>.from(e as Map))
+                    .toList()
+                : <Map<String, dynamic>>[];
+            int? nsNum;
+            int? nsTarget;
+            int? nsReward;
+            if (claimRes['next_stage'] is Map) {
+              final ns = claimRes['next_stage'] as Map;
+              nsNum = (ns['stage'] as num?)?.toInt();
+              nsTarget = (ns['target_stars'] as num?)?.toInt();
+              nsReward = (ns['reward_points'] as num?)?.toInt();
+            }
+            setState(() {
+              _remainingClaims = remClaims;
+              _remainingStarRounds = remStarRounds;
+              _adCooldownSeconds = cd;
+            });
+            completer.resolveSuccess(
+              starsAdded: starsAdded,
+              stagePointsAdded: stagePts,
+              newWeekScore: weekScore,
+              newlyUnlocked: unlocked,
+              nextStageNum: nsNum,
+              nextStageTarget: nsTarget,
+              nextStageReward: nsReward,
             );
-            return completer.wait();
-          },
-        ),
+          } else {
+            completer.resolveError(
+              claimRes['message']?.toString() ?? (isAr ? 'تعذر احتساب المكافأة.' : 'Could not apply boost.'),
+            );
+          }
+        },
+        () {
+          if (!completer.done) {
+            completer.resolveCancelled();
+          }
+        },
+        onAdNotReady: () {
+          final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
+          completer.resolveError(
+            isAr
+                ? 'الإعلان غير جاهز حالياً$diag — حاول بعد ثوانٍ.'
+                : 'Ad not ready yet$diag — tap again in a few seconds.',
+          );
+        },
+        onExcessiveFails: () {
+          final diag = AdHelper.testMode ? ' (${AdHelper.lastDiagnostic})' : '';
+          completer.resolveError(
+            isAr
+                ? 'تعذر تحميل الإعلان من Unity حالياً$diag.'
+                : 'Unity ad failed to load$diag.',
+          );
+        },
+        onVpnDetected: () {
+          completer.resolveError(
+            isAr
+                ? 'يرجى إيقاف الـ VPN لمشاهدة الإعلان.'
+                : 'Please disable VPN to watch the ad.',
+          );
+        },
       );
-    } else {
-      nextAction = await showDialog<String>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogCtx) => Dialog(
-          backgroundColor: Colors.transparent,
-          insetPadding: const EdgeInsets.symmetric(horizontal: 24),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: isDark ? AppColors.darkSurface : Colors.white,
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(
-                color: won ? const Color(0xFF10B981).withValues(alpha: 0.5) : Colors.white12,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(15),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: (won ? const Color(0xFF10B981) : widget.accentColor).withValues(alpha: 0.14),
-                  ),
-                  child: Icon(
-                    won ? Icons.emoji_events_rounded : Icons.sports_esports_rounded,
-                    size: 40,
-                    color: won ? const Color(0xFF10B981) : widget.accentColor,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  won
-                      ? (isAr ? 'انتصار رائع!' : 'Victory!')
-                      : (isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again'),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: isDark ? Colors.white : AppColors.royalBlue,
-                    fontSize: 18.5,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isAr ? 'النتيجة: $score • المدة: $elapsed ثانية' : 'Score: $score • ${elapsed}s',
-                  style: TextStyle(
-                    color: isDark ? Colors.white70 : Colors.black54,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (won && lbEarned > 0) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF10B981).withValues(alpha: 0.14),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          isAr
-                              ? '${lbBreakdown?['quality_label_ar'] ?? '🏆'} • +$lbEarned نقطة بالصدارة'
-                              : '${lbBreakdown?['quality_label_en'] ?? '🏆'} • +$lbEarned Rank Pts',
-                          style: const TextStyle(color: Color(0xFF10B981), fontSize: 12, fontWeight: FontWeight.w900),
-                        ),
-                        if (lbBreakdown != null)
-                          Text(
-                            isAr
-                                ? 'أساسي ${lbBreakdown['base']} + سرعة ${lbBreakdown['speed_bonus']} + مهارة ${lbBreakdown['skill_bonus']}'
-                                : 'Base ${lbBreakdown['base']} + Speed ${lbBreakdown['speed_bonus']} + Skill ${lbBreakdown['skill_bonus']}',
-                            style: TextStyle(
-                              color: isDark ? Colors.white60 : Colors.black54,
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 18),
-                Row(
-                  children: [
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop('replay'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: widget.accentColor,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                        ),
-                        child: Text(
-                          isAr ? 'جولة جديدة' : 'Play Again',
-                          style: const TextStyle(fontWeight: FontWeight.w900),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(dialogCtx).pop('close'),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                        ),
-                        child: Text(
-                          isAr ? 'إغلاق' : 'Close',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
+      return completer.wait();
     }
+
+    final nextAction = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => _RoundResultDialog(
+        isDark: isDark,
+        isAr: isAr,
+        won: won,
+        accentColor: widget.accentColor,
+        score: score,
+        elapsed: elapsed,
+        starsEarned: lbEarned,
+        starTankEmpty: starTankEmpty,
+        canDoubleStars: canDoubleStars,
+        canLossAd: canLossAd,
+        lossMinStars: lossMinStars,
+        lbBreakdown: lbBreakdown,
+        myWeekRank: myWeekRank,
+        initialWeekScore: myWeekScore,
+        initialStagePointsAdded: stagePtsUnlocked,
+        initialUnlockedStages: unlockedStages,
+        nextStageNum: nextStageNum,
+        nextStageTarget: nextStageTarget,
+        nextStageReward: nextStageReward,
+        onWatchAdAndBoost: (canDoubleStars || canLossAd) ? handleRewardedBoost : null,
+      ),
+    );
 
     _roundDialogOpen = false;
     if (!mounted) return;
 
-    if (lbEarned > 0) {
+    if (stagePtsUnlocked > 0) {
       AppNotifications.showSuccess(
         context,
-        isAr ? '🏆 +$lbEarned نقطة في صدارة الأسبوع' : '🏆 +$lbEarned Weekly Leaderboard Points',
+        isAr ? '🎉 عبرت مرحلة جديدة وربحت +$stagePtsUnlocked نقطة!' : '🎉 New Stage Cleared! +$stagePtsUnlocked pts!',
       );
     }
 
@@ -469,7 +433,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.bolt_rounded, size: 15, color: Color(0xFFF59E0B)),
+                  const Icon(Icons.star_rounded, size: 16, color: Color(0xFFF59E0B)),
                   const SizedBox(width: 3),
                   Text(
                     '≤${widget.lbPoints}',
@@ -496,19 +460,55 @@ class _WebGameScreenState extends State<WebGameScreen> {
 }
 
 class _AdClaimOutcome {
-  final int? pointsWon;
+  final int? starsAdded;
+  final int stagePointsAdded;
+  final int? newWeekScore;
+  final List<Map<String, dynamic>> newlyUnlocked;
+  final int? nextStageNum;
+  final int? nextStageTarget;
+  final int? nextStageReward;
   final String? error;
   final bool cancelled;
 
-  _AdClaimOutcome({this.pointsWon, this.error, this.cancelled = false});
+  _AdClaimOutcome({
+    this.starsAdded,
+    this.stagePointsAdded = 0,
+    this.newWeekScore,
+    this.newlyUnlocked = const [],
+    this.nextStageNum,
+    this.nextStageTarget,
+    this.nextStageReward,
+    this.error,
+    this.cancelled = false,
+  });
 }
 
 class _AdClaimResult {
   final Completer<_AdClaimOutcome> _completer = Completer<_AdClaimOutcome>();
   bool get done => _completer.isCompleted;
 
-  void resolveSuccess(int pts) {
-    if (!done) _completer.complete(_AdClaimOutcome(pointsWon: pts));
+  void resolveSuccess({
+    required int starsAdded,
+    required int stagePointsAdded,
+    required int newWeekScore,
+    required List<Map<String, dynamic>> newlyUnlocked,
+    int? nextStageNum,
+    int? nextStageTarget,
+    int? nextStageReward,
+  }) {
+    if (!done) {
+      _completer.complete(
+        _AdClaimOutcome(
+          starsAdded: starsAdded,
+          stagePointsAdded: stagePointsAdded,
+          newWeekScore: newWeekScore,
+          newlyUnlocked: newlyUnlocked,
+          nextStageNum: nextStageNum,
+          nextStageTarget: nextStageTarget,
+          nextStageReward: nextStageReward,
+        ),
+      );
+    }
   }
 
   void resolveError(String msg) {
@@ -522,95 +522,121 @@ class _AdClaimResult {
   Future<_AdClaimOutcome> wait() => _completer.future;
 }
 
-class _MysteryRewardDialog extends StatefulWidget {
+class _RoundResultDialog extends StatefulWidget {
   final bool isDark;
   final bool isAr;
+  final bool won;
   final Color accentColor;
   final int score;
   final int elapsed;
-  final int lbEarned;
+  final int starsEarned;
+  final bool starTankEmpty;
+  final bool canDoubleStars;
+  final bool canLossAd;
+  final int lossMinStars;
   final Map<String, dynamic>? lbBreakdown;
   final int? myWeekRank;
-  final int? myWeekScore;
-  final Future<_AdClaimOutcome> Function() onWatchAdAndClaim;
+  final int initialWeekScore;
+  final int initialStagePointsAdded;
+  final List<Map<String, dynamic>> initialUnlockedStages;
+  final int? nextStageNum;
+  final int? nextStageTarget;
+  final int? nextStageReward;
+  final Future<_AdClaimOutcome> Function()? onWatchAdAndBoost;
 
-  const _MysteryRewardDialog({
+  const _RoundResultDialog({
     required this.isDark,
     required this.isAr,
+    required this.won,
     required this.accentColor,
     required this.score,
     required this.elapsed,
-    required this.lbEarned,
+    required this.starsEarned,
+    required this.starTankEmpty,
+    required this.canDoubleStars,
+    required this.canLossAd,
+    required this.lossMinStars,
     this.lbBreakdown,
     this.myWeekRank,
-    this.myWeekScore,
-    required this.onWatchAdAndClaim,
+    required this.initialWeekScore,
+    required this.initialStagePointsAdded,
+    required this.initialUnlockedStages,
+    this.nextStageNum,
+    this.nextStageTarget,
+    this.nextStageReward,
+    this.onWatchAdAndBoost,
   });
 
   @override
-  State<_MysteryRewardDialog> createState() => _MysteryRewardDialogState();
+  State<_RoundResultDialog> createState() => _RoundResultDialogState();
 }
 
-class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerProviderStateMixin {
-  late final AnimationController _idleCtrl;
-  late final AnimationController _wobbleCtrl;
-  late final AnimationController _openCtrl;
-
-  bool _isClaiming = false;
-  bool _opened = false;
-  int _pointsWon = 0;
+class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProviderStateMixin {
+  late final AnimationController _pulseCtrl;
+  bool _isBoosting = false;
+  bool _boostDone = false;
+  late int _roundStars;
+  late int _weekScore;
+  late int _stagePointsAdded;
+  late List<Map<String, dynamic>> _unlockedStages;
+  int? _nextStageNum;
+  int? _nextStageTarget;
+  int? _nextStageReward;
   String? _notice;
 
   @override
   void initState() {
     super.initState();
-    _idleCtrl = AnimationController(
+    _roundStars = widget.starsEarned;
+    _weekScore = widget.initialWeekScore;
+    _stagePointsAdded = widget.initialStagePointsAdded;
+    _unlockedStages = List<Map<String, dynamic>>.from(widget.initialUnlockedStages);
+    _nextStageNum = widget.nextStageNum;
+    _nextStageTarget = widget.nextStageTarget;
+    _nextStageReward = widget.nextStageReward;
+    _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1450),
+      duration: const Duration(milliseconds: 1100),
     )..repeat(reverse: true);
-    _wobbleCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 220),
-    );
-    _openCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 950),
-    );
   }
 
   @override
   void dispose() {
-    _idleCtrl.dispose();
-    _wobbleCtrl.dispose();
-    _openCtrl.dispose();
+    _pulseCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _triggerOpenFlow() async {
-    if (_isClaiming || _opened) return;
+  Future<void> _triggerBoost() async {
+    if (_isBoosting || _boostDone || widget.onWatchAdAndBoost == null) return;
     HapticFeedback.lightImpact();
     setState(() {
-      _isClaiming = true;
+      _isBoosting = true;
       _notice = null;
     });
-    _wobbleCtrl.repeat(reverse: true);
 
-    final outcome = await widget.onWatchAdAndClaim();
+    final outcome = await widget.onWatchAdAndBoost!();
     if (!mounted) return;
-    _wobbleCtrl.stop();
-    _wobbleCtrl.value = 0;
 
-    if (outcome.pointsWon != null) {
+    if (outcome.starsAdded != null) {
       HapticFeedback.mediumImpact();
       setState(() {
-        _isClaiming = false;
-        _opened = true;
-        _pointsWon = outcome.pointsWon!;
+        _isBoosting = false;
+        _boostDone = true;
+        _roundStars += outcome.starsAdded!;
+        _weekScore = outcome.newWeekScore ?? (_weekScore + outcome.starsAdded!);
+        if (outcome.stagePointsAdded > 0) {
+          _stagePointsAdded += outcome.stagePointsAdded;
+          _unlockedStages = [..._unlockedStages, ...outcome.newlyUnlocked];
+        }
+        if (outcome.nextStageNum != null || outcome.newlyUnlocked.isNotEmpty) {
+          _nextStageNum = outcome.nextStageNum;
+          _nextStageTarget = outcome.nextStageTarget;
+          _nextStageReward = outcome.nextStageReward;
+        }
       });
-      await _openCtrl.forward();
     } else {
       setState(() {
-        _isClaiming = false;
+        _isBoosting = false;
         _notice = outcome.error;
       });
     }
@@ -621,26 +647,26 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
     final surface = widget.isDark ? AppColors.darkSurface : Colors.white;
     final textCol = widget.isDark ? Colors.white : const Color(0xFF0F172A);
     final mutedCol = widget.isDark ? Colors.white70 : Colors.black54;
+    final showStars = !widget.starTankEmpty && (_roundStars > 0 || widget.canLossAd);
+    final showAdButton = !_boostDone && widget.onWatchAdAndBoost != null && (widget.canDoubleStars || widget.canLossAd);
+    final accent = widget.won ? const Color(0xFF10B981) : widget.accentColor;
 
     return Dialog(
       backgroundColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 22),
       child: Container(
-        padding: const EdgeInsets.fromLTRB(22, 20, 22, 20),
+        padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
         decoration: BoxDecoration(
           color: surface,
           borderRadius: BorderRadius.circular(26),
           border: Border.all(
-            color: _opened
-                ? const Color(0xFFF59E0B)
-                : const Color(0xFFF59E0B).withValues(alpha: 0.55),
-            width: 1.5,
+            color: _boostDone ? const Color(0xFFF59E0B) : accent.withValues(alpha: 0.48),
+            width: 1.4,
           ),
           boxShadow: [
             BoxShadow(
-              color: const Color(0xFFF59E0B).withValues(alpha: _opened ? 0.28 : 0.14),
-              blurRadius: 28,
-              spreadRadius: 2,
+              color: (_boostDone ? const Color(0xFFF59E0B) : accent).withValues(alpha: 0.18),
+              blurRadius: 24,
             ),
           ],
         ),
@@ -648,117 +674,104 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
           mainAxisSize: MainAxisSize.min,
           children: [
             AnimatedBuilder(
-              animation: Listenable.merge([_idleCtrl, _wobbleCtrl, _openCtrl]),
+              animation: _pulseCtrl,
               builder: (_, __) {
-                final bobY = _opened ? 0.0 : (-4.5 + _idleCtrl.value * 9.0);
-                final rotZ = _isClaiming
-                    ? (math.sin(_wobbleCtrl.value * math.pi * 2) * 0.09)
-                    : (_opened ? 0.0 : (math.sin(_idleCtrl.value * math.pi) * 0.015));
-                final scale = _isClaiming
-                    ? (1.0 + _wobbleCtrl.value * 0.06)
-                    : (_opened ? 1.0 : (1.0 + _idleCtrl.value * 0.025));
-
-                return Transform.translate(
-                  offset: Offset(0, bobY),
-                  child: Transform.rotate(
-                    angle: rotZ,
-                    child: Transform.scale(
-                      scale: scale,
-                      child: SizedBox(
-                        width: 150,
-                        height: 126,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            CustomPaint(
-                              size: const Size(150, 126),
-                              painter: _TreasureChestPainter(
-                                openProgress: _openCtrl.value,
-                                shimmer: _idleCtrl.value,
-                                isDark: widget.isDark,
-                              ),
-                            ),
-                            if (_opened && _openCtrl.value > 0.28)
-                              Transform.scale(
-                                scale: Curves.elasticOut.transform(
-                                  ((_openCtrl.value - 0.28) / 0.72).clamp(0.0, 1.0),
-                                ),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    gradient: const LinearGradient(
-                                      colors: [Color(0xFFF59E0B), Color(0xFFFDE047)],
-                                    ),
-                                    borderRadius: BorderRadius.circular(18),
-                                    boxShadow: [
-                                      BoxShadow(
-                                        color: const Color(0xFFF59E0B).withValues(alpha: 0.55),
-                                        blurRadius: 16,
-                                      ),
-                                    ],
-                                  ),
-                                  child: Text(
-                                    '+$_pointsWon ${widget.isAr ? 'نقطة' : 'pts'}',
-                                    style: const TextStyle(
-                                      color: Color(0xFF0F172A),
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
+                final scale = 1.0 + _pulseCtrl.value * 0.05;
+                return Transform.scale(
+                  scale: scale,
+                  child: Container(
+                    padding: const EdgeInsets.all(15),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: (widget.won ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
+                          .withValues(alpha: 0.15),
+                    ),
+                    child: Icon(
+                      widget.won
+                          ? (_boostDone ? Icons.auto_awesome_rounded : Icons.emoji_events_rounded)
+                          : (_boostDone ? Icons.star_rounded : Icons.sports_esports_rounded),
+                      size: 40,
+                      color: widget.won ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
                     ),
                   ),
                 );
               },
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             Text(
-              _opened
-                  ? (widget.isAr ? '🎉 تم فتح الصندوق!' : '🎉 Mystery Box Opened!')
-                  : (widget.isAr ? 'صندوق المفاجآت جاهز!' : 'Mystery Box Unlocked!'),
+              widget.won
+                  ? (_boostDone
+                      ? (widget.isAr ? '🎉 تم مضاعفة النجوم بنجاح!' : '🎉 Stars Doubled!')
+                      : (widget.isAr ? 'انتصار رائع!' : 'Victory!'))
+                  : (_boostDone
+                      ? (widget.isAr ? '⭐ تم تعويضك بالنجوم!' : '⭐ Stars Awarded!')
+                      : (widget.isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again')),
               textAlign: TextAlign.center,
-              style: TextStyle(color: textCol, fontSize: 19, fontWeight: FontWeight.w900),
+              style: TextStyle(color: textCol, fontSize: 18.5, fontWeight: FontWeight.w900),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
-              _opened
-                  ? (widget.isAr
-                      ? 'تمت إضافة +$_pointsWon نقطة إلى محفظتك بنجاح'
-                      : '+$_pointsWon points added directly to your wallet!')
-                  : (widget.isAr
-                      ? 'النتيجة: ${widget.score} • المدة: ${widget.elapsed}ث'
-                      : 'Score: ${widget.score} • Time: ${widget.elapsed}s'),
-              textAlign: TextAlign.center,
-              style: TextStyle(color: mutedCol, fontSize: 12.8, fontWeight: FontWeight.w700),
+              widget.isAr
+                  ? 'النتيجة: ${widget.score} • المدة: ${widget.elapsed}ث'
+                  : 'Score: ${widget.score} • ${widget.elapsed}s',
+              style: TextStyle(color: mutedCol, fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
-            if (widget.lbEarned > 0) ...[
-              const SizedBox(height: 10),
+            if (showStars && _roundStars > 0) ...[
+              const SizedBox(height: 12),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFF10B981).withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(11),
+                  color: const Color(0xFFF59E0B).withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF59E0B).withValues(alpha: 0.35)),
                 ),
                 child: Column(
                   children: [
                     Text(
                       widget.isAr
-                          ? '${widget.lbBreakdown?['quality_label_ar'] ?? '🏆'} • +${widget.lbEarned} نقطة صدارة${widget.myWeekRank != null ? ' • #${widget.myWeekRank}' : ''}'
-                          : '${widget.lbBreakdown?['quality_label_en'] ?? '🏆'} • +${widget.lbEarned} Rank Pts',
-                      style: const TextStyle(color: Color(0xFF10B981), fontSize: 11.8, fontWeight: FontWeight.w900),
+                          ? '+$_roundStars نجمة للمراحل ⭐'
+                          : '+$_roundStars Stage Stars ⭐',
+                      style: const TextStyle(color: Color(0xFFF59E0B), fontSize: 16, fontWeight: FontWeight.w900),
                     ),
-                    if (widget.lbBreakdown != null)
+                    if (widget.won && widget.lbBreakdown != null) ...[
+                      const SizedBox(height: 3),
                       Text(
                         widget.isAr
-                            ? 'أساسي ${widget.lbBreakdown!['base']} + سرعة ${widget.lbBreakdown!['speed_bonus']} + مهارة ${widget.lbBreakdown!['skill_bonus']}'
-                            : 'Base ${widget.lbBreakdown!['base']} + Speed ${widget.lbBreakdown!['speed_bonus']} + Skill ${widget.lbBreakdown!['skill_bonus']}',
-                        style: TextStyle(color: mutedCol, fontSize: 10.5, fontWeight: FontWeight.w600),
+                            ? 'أساسي ${widget.lbBreakdown!['base']} + سرعة ${widget.lbBreakdown!['speed_bonus']} + مهارة ${widget.lbBreakdown!['skill_bonus']}${_boostDone ? ' (×2)' : ''}'
+                            : 'Base ${widget.lbBreakdown!['base']} + Speed ${widget.lbBreakdown!['speed_bonus']} + Skill ${widget.lbBreakdown!['skill_bonus']}${_boostDone ? ' (2x)' : ''}',
+                        style: TextStyle(color: mutedCol, fontSize: 10.8, fontWeight: FontWeight.w600),
                       ),
+                    ],
+                    if (_nextStageNum != null && _nextStageTarget != null && _nextStageReward != null) ...[
+                      const SizedBox(height: 5),
+                      Text(
+                        widget.isAr
+                            ? 'المرحلة $_nextStageNum: متبقي ${(_nextStageTarget! - _weekScore).clamp(0, _nextStageTarget!)} ⭐ لربح +$_nextStageReward نقطة'
+                            : 'Stage $_nextStageNum: ${(_nextStageTarget! - _weekScore).clamp(0, _nextStageTarget!)} ⭐ left for +$_nextStageReward pts',
+                        style: TextStyle(color: textCol.withValues(alpha: 0.8), fontSize: 11, fontWeight: FontWeight.w700),
+                      ),
+                    ],
                   ],
+                ),
+              ),
+            ],
+            if (_stagePointsAdded > 0) ...[
+              const SizedBox(height: 10),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: const Color(0xFF10B981).withValues(alpha: 0.45)),
+                ),
+                child: Text(
+                  widget.isAr
+                      ? '🎊 تخطيت ${_unlockedStages.length} مرحلة! +$_stagePointsAdded نقطة لمحفظتك'
+                      : '🎊 Stage Cleared! +$_stagePointsAdded wallet pts added!',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Color(0xFF10B981), fontSize: 12.5, fontWeight: FontWeight.w900),
                 ),
               ),
             ],
@@ -777,14 +790,14 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
                 ),
               ),
             ],
-            const SizedBox(height: 18),
-            if (!_opened) ...[
+            const SizedBox(height: 16),
+            if (showAdButton) ...[
               SizedBox(
                 width: double.infinity,
-                height: 48,
+                height: 46,
                 child: ElevatedButton.icon(
-                  onPressed: _isClaiming ? null : _triggerOpenFlow,
-                  icon: _isClaiming
+                  onPressed: _isBoosting ? null : _triggerBoost,
+                  icon: _isBoosting
                       ? const SizedBox(
                           width: 18,
                           height: 18,
@@ -792,188 +805,62 @@ class _MysteryRewardDialogState extends State<_MysteryRewardDialog> with TickerP
                         )
                       : const Icon(Icons.play_circle_fill_rounded, color: Colors.white),
                   label: Text(
-                    _isClaiming
-                        ? (widget.isAr ? 'جاري تجهيز الصندوق...' : 'Preparing Box...')
-                        : (widget.isAr ? 'شاهد إعلان لفتح الصندوق' : 'Watch Ad to Open Box'),
-                    style: const TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w900),
+                    _isBoosting
+                        ? (widget.isAr ? 'جاري تحميل الإعلان...' : 'Loading Ad...')
+                        : (widget.won
+                            ? (widget.isAr
+                                ? 'شاهد إعلان وضاعف النجوم (+${widget.starsEarned} ⭐)'
+                                : 'Watch Ad to Double (+${widget.starsEarned} ⭐)')
+                            : (widget.isAr
+                                ? 'شاهد إعلان واحصل على +${widget.lossMinStars} ⭐'
+                                : 'Watch Ad for +${widget.lossMinStars} ⭐')),
+                    style: const TextStyle(color: Colors.white, fontSize: 13.2, fontWeight: FontWeight.w900),
                   ),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFF59E0B),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    elevation: 4,
+                    elevation: 3,
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              SizedBox(
-                width: double.infinity,
-                child: TextButton(
-                  onPressed: _isClaiming ? null : () => Navigator.of(context).pop('close'),
-                  style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 11),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  child: Text(
-                    widget.isAr ? 'إغلاق' : 'Close',
-                    style: TextStyle(color: mutedCol, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ] else ...[
-              Row(
-                children: [
-                  Expanded(
-                    child: ElevatedButton(
-                      onPressed: () => Navigator.of(context).pop('replay'),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: widget.accentColor,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                      ),
-                      child: Text(
-                        widget.isAr ? 'جولة جديدة' : 'Play Again',
-                        style: const TextStyle(fontWeight: FontWeight.w900),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton(
-                      onPressed: () => Navigator.of(context).pop('close'),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
-                      ),
-                      child: Text(
-                        widget.isAr ? 'إغلاق' : 'Close',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              const SizedBox(height: 10),
             ],
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: _isBoosting ? null : () => Navigator.of(context).pop('replay'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: widget.accentColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                    ),
+                    child: Text(
+                      widget.isAr ? 'جولة جديدة' : 'Play Again',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: OutlinedButton(
+                    onPressed: _isBoosting ? null : () => Navigator.of(context).pop('close'),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                    ),
+                    child: Text(
+                      widget.isAr ? 'إغلاق' : 'Close',
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ],
         ),
       ),
     );
   }
-}
-
-class _TreasureChestPainter extends CustomPainter {
-  final double openProgress;
-  final double shimmer;
-  final bool isDark;
-
-  _TreasureChestPainter({
-    required this.openProgress,
-    required this.shimmer,
-    required this.isDark,
-  });
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final cx = size.width / 2;
-    final cy = size.height * 0.62;
-
-    final auraRadius = 46 + openProgress * 26 + shimmer * 5;
-    final auraPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFFDE047).withValues(alpha: 0.30 + openProgress * 0.35),
-          const Color(0xFFF59E0B).withValues(alpha: 0.0),
-        ],
-      ).createShader(Rect.fromCircle(center: Offset(cx, cy - 8), radius: auraRadius));
-    canvas.drawCircle(Offset(cx, cy - 8), auraRadius, auraPaint);
-
-    if (openProgress > 0.05) {
-      final rayPaint = Paint()
-        ..color = const Color(0xFFFDE047).withValues(alpha: 0.32 * openProgress)
-        ..strokeWidth = 3.2
-        ..strokeCap = StrokeCap.round;
-      for (int i = 0; i < 9; i++) {
-        final angle = -math.pi + (i / 8) * math.pi;
-        const r1 = 18.0;
-        final r2 = 34.0 + openProgress * 32.0;
-        canvas.drawLine(
-          Offset(cx + math.cos(angle) * r1, cy - 10 + math.sin(angle) * r1),
-          Offset(cx + math.cos(angle) * r2, cy - 10 + math.sin(angle) * r2),
-          rayPaint,
-        );
-      }
-
-      final sparkColors = [
-        const Color(0xFFFDE047),
-        const Color(0xFF10B981),
-        const Color(0xFF38BDF8),
-        const Color(0xFFF43F5E),
-      ];
-      for (int i = 0; i < 14; i++) {
-        final a = -math.pi * 0.95 + (i / 13) * math.pi * 0.90;
-        final d = 22 + openProgress * (36 + (i % 3) * 14);
-        final sp = Paint()
-          ..color = sparkColors[i % sparkColors.length].withValues(alpha: (1 - openProgress * 0.3).clamp(0.0, 1.0));
-        canvas.drawCircle(
-          Offset(cx + math.cos(a) * d, cy - 12 + math.sin(a) * d),
-          (i % 2 == 0 ? 3.2 : 2.3),
-          sp,
-        );
-      }
-    }
-
-    final baseRect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: Offset(cx, cy + 12), width: 78, height: 40),
-      const Radius.circular(10),
-    );
-    final basePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFF1E3A8A), Color(0xFF0A1D4E)],
-      ).createShader(baseRect.outerRect);
-    canvas.drawRRect(baseRect, basePaint);
-
-    if (openProgress > 0.08) {
-      final glowRect = RRect.fromRectAndRadius(
-        Rect.fromCenter(center: Offset(cx, cy - 6), width: 68, height: 14),
-        const Radius.circular(6),
-      );
-      canvas.drawRRect(
-        glowRect,
-        Paint()..color = const Color(0xFFFDE047).withValues(alpha: 0.75 * openProgress),
-      );
-    }
-
-    final goldBorder = Paint()
-      ..color = const Color(0xFFF59E0B)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 3.2;
-    canvas.drawRRect(baseRect, goldBorder);
-    canvas.drawLine(Offset(cx - 22, cy - 6), Offset(cx - 22, cy + 32), goldBorder);
-    canvas.drawLine(Offset(cx + 22, cy - 6), Offset(cx + 22, cy + 32), goldBorder);
-
-    canvas.save();
-    canvas.translate(cx - 39, cy - 8);
-    canvas.rotate(-openProgress * 0.78);
-    final lidRect = RRect.fromRectAndRadius(
-      const Rect.fromLTWH(0, -22, 78, 24),
-      const Radius.circular(10),
-    );
-    final lidPaint = Paint()
-      ..shader = const LinearGradient(
-        colors: [Color(0xFF2563EB), Color(0xFF1E3A8A)],
-      ).createShader(lidRect.outerRect);
-    canvas.drawRRect(lidRect, lidPaint);
-    canvas.drawRRect(lidRect, goldBorder);
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(const Rect.fromLTWH(32, -5, 14, 14), const Radius.circular(4)),
-      Paint()..color = const Color(0xFFFDE047),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _TreasureChestPainter oldDelegate) =>
-      oldDelegate.openProgress != openProgress || oldDelegate.shimmer != shimmer;
 }

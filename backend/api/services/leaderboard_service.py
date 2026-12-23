@@ -15,7 +15,16 @@ ARABIA_TZ = dt_timezone(timedelta(hours=3))
 
 
 class LeaderboardService:
-    DEFAULT_PRIZES = (2000, 1000, 500)
+    DEFAULT_PRIZES = (2000, 2000, 2000, 1500, 1500, 1000, 1000, 1000, 1000, 1000)
+    MAX_LEADERBOARD_ENTRIES = 10
+
+    @staticmethod
+    def are_prizes_enabled():
+        try:
+            s = Setting.objects.filter(key='LB_PRIZES_ENABLED').first()
+            return bool(s and str(s.value).strip().lower() in ('true', '1', 'yes', 'on'))
+        except Exception:
+            return False
 
     @staticmethod
     def resolve_user_avatar(user):
@@ -35,12 +44,13 @@ class LeaderboardService:
 
     @classmethod
     def get_prizes(cls):
-        keys = ('LB_PRIZE_1', 'LB_PRIZE_2', 'LB_PRIZE_3')
+        if not cls.are_prizes_enabled():
+            return tuple(0 for _ in range(cls.MAX_LEADERBOARD_ENTRIES))
         prizes = []
-        for idx, k in enumerate(keys):
+        for idx in range(cls.MAX_LEADERBOARD_ENTRIES):
             val = cls.DEFAULT_PRIZES[idx]
             try:
-                s = Setting.objects.filter(key=k).first()
+                s = Setting.objects.filter(key=f'LB_PRIZE_{idx + 1}').first()
                 if s and str(s.value).strip().isdigit():
                     val = max(0, int(str(s.value).strip()))
             except Exception:
@@ -72,7 +82,7 @@ class LeaderboardService:
     @classmethod
     def ensure_current_cycle(cls, now_utc=None):
         week_key, _, end_utc = cls.get_current_week_info(now_utc)
-        p1, p2, p3 = cls.get_prizes()
+        p1, p2, p3 = cls.get_prizes()[:3]
         cycle, created = WeeklyLeaderboardCycle.objects.get_or_create(
             week_key=week_key,
             defaults={
@@ -109,16 +119,17 @@ class LeaderboardService:
                 if cycle.settled or cycle.ends_at > now_utc:
                     continue
 
+                prizes_active = cls.are_prizes_enabled()
                 top_entries = list(
                     WeeklyLeaderboardEntry.objects.filter(week_key=cycle.week_key, score__gt=0)
                     .select_related('user')
-                    .order_by('-score', '-wins_count', 'updated_at')[:3]
+                    .order_by('-score', '-wins_count', 'updated_at')[:cls.MAX_LEADERBOARD_ENTRIES]
                 )
-                prizes = [cycle.prize_1st, cycle.prize_2nd, cycle.prize_3rd]
+                prizes = cls.get_prizes() if prizes_active else tuple(0 for _ in range(cls.MAX_LEADERBOARD_ENTRIES))
                 winners_summary = []
 
                 for rank_idx, entry in enumerate(top_entries):
-                    prize = prizes[rank_idx] if rank_idx < len(prizes) else 0
+                    prize = prizes[rank_idx] if (prizes_active and rank_idx < len(prizes)) else 0
                     rank_num = rank_idx + 1
                     if prize > 0:
                         locked_user = User.objects.select_for_update().get(id=entry.user_id)
@@ -166,23 +177,24 @@ class LeaderboardService:
         return settled_weeks
 
     @classmethod
-    def award_points(cls, user, lb_points, now_utc=None):
+    def award_points(cls, user, lb_points, now_utc=None, increment_wins=True):
         if now_utc is None:
             now_utc = timezone.now()
         cls.settle_due_weeks(now_utc)
         cycle = cls.ensure_current_cycle(now_utc)
 
         pts = max(1, int(lb_points))
+        inc_w = 1 if increment_wins else 0
         with db_transaction.atomic():
             entry, created = WeeklyLeaderboardEntry.objects.select_for_update().get_or_create(
                 week_key=cycle.week_key,
                 user=user,
-                defaults={'score': pts, 'wins_count': 1},
+                defaults={'score': pts, 'wins_count': inc_w},
             )
             if not created:
                 WeeklyLeaderboardEntry.objects.filter(id=entry.id).update(
                     score=F('score') + pts,
-                    wins_count=F('wins_count') + 1,
+                    wins_count=F('wins_count') + inc_w,
                 )
                 entry.refresh_from_db()
 
@@ -209,15 +221,16 @@ class LeaderboardService:
         return higher + tie_better + 1
 
     @classmethod
-    def get_leaderboard_payload(cls, user, limit=50):
+    def get_leaderboard_payload(cls, user, limit=10):
         now_utc = timezone.now()
         cls.settle_due_weeks(now_utc)
         cycle = cls.ensure_current_cycle(now_utc)
+        capped_limit = min(max(1, int(limit or cls.MAX_LEADERBOARD_ENTRIES)), cls.MAX_LEADERBOARD_ENTRIES)
 
-        top_qs = (
+        top_qs = list(
             WeeklyLeaderboardEntry.objects.filter(week_key=cycle.week_key, score__gt=0)
             .select_related('user')
-            .order_by('-score', '-wins_count', 'updated_at')[:limit]
+            .order_by('-score', '-wins_count', 'updated_at')[:capped_limit]
         )
         entries = []
         for idx, e in enumerate(top_qs, start=1):
@@ -241,7 +254,15 @@ class LeaderboardService:
                 my_wins = my_entry.wins_count
                 my_rank = cls.get_user_rank(cycle.week_key, my_entry)
 
-        last_cycle = WeeklyLeaderboardCycle.objects.filter(settled=True).order_by('-week_key').first()
+        # Score needed to displace the #10 spot when at least 10 active competitors exist
+        tenth_entry = (
+            WeeklyLeaderboardEntry.objects.filter(week_key=cycle.week_key, score__gt=0)
+            .order_by('-score', '-wins_count', 'updated_at')[cls.MAX_LEADERBOARD_ENTRIES - 1 : cls.MAX_LEADERBOARD_ENTRIES]
+        )
+        tenth_score = tenth_entry[0].score if tenth_entry else 0
+        stars_to_top10 = max(0, (tenth_score + 1) - my_score) if (len(top_qs) >= cls.MAX_LEADERBOARD_ENTRIES and (my_rank is None or my_rank > cls.MAX_LEADERBOARD_ENTRIES)) else 0
+
+        prizes_enabled = cls.are_prizes_enabled()
         secs_left = max(0, int((cycle.ends_at - now_utc).total_seconds()))
 
         return {
@@ -249,13 +270,14 @@ class LeaderboardService:
             'week_key': cycle.week_key,
             'ends_at': cycle.ends_at.isoformat(),
             'seconds_remaining': secs_left,
-            'prizes': [cycle.prize_1st, cycle.prize_2nd, cycle.prize_3rd],
+            'prizes_enabled': prizes_enabled,
+            'prizes': list(cls.get_prizes()) if prizes_enabled else [],
+            'max_entries': cls.MAX_LEADERBOARD_ENTRIES,
             'entries': entries,
             'my_rank': my_rank,
             'my_score': my_score,
             'my_wins': my_wins,
-            'last_week': {
-                'week_key': last_cycle.week_key,
-                'winners': last_cycle.winners_summary or [],
-            } if last_cycle else None,
+            'tenth_score': tenth_score,
+            'stars_to_top10': stars_to_top10,
+            'last_week': None,
         }

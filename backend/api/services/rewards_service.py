@@ -1,14 +1,16 @@
 from datetime import date, timedelta
+import json
 import logging
 import secrets
+import time
 import uuid
 
 from django.conf import settings
 from django.core.cache import cache
-from django.db import transaction as db_transaction
+from django.db import IntegrityError, transaction as db_transaction
 from django.utils import timezone
 
-from ..models import AdView, GameRewardSession, PointLedger, Setting, User
+from ..models import AdView, GameRewardSession, PointLedger, Setting, User, WeeklyStageClaim
 from .leaderboard_service import LeaderboardService
 
 logger = logging.getLogger(__name__)
@@ -16,12 +18,25 @@ logger = logging.getLogger(__name__)
 
 class RewardsService:
     DEFAULT_POINTS_PER_USD = 2000
+    MAX_DAILY_STAR_ROUNDS = 20
     MAX_DAILY_REWARDED_CLAIMS = 20
-    MAX_DAILY_LEADERBOARD_WINS = 50
-    REWARDED_CLAIM_COOLDOWN_SECONDS = 12
+    MAX_DAILY_LEADERBOARD_WINS = 20
+    REWARDED_CLAIM_COOLDOWN_SECONDS = 45
+    REWARDED_BURST_LIMIT = 5
+    REWARDED_BURST_REST_SECONDS = 300
     SESSION_TTL_MINUTES = 30
     MAX_ACTIVE_SESSIONS_PER_USER = 3
     MAX_DAILY_IP_CLAIMS = 60
+
+    DEFAULT_WEEKLY_STAGES = [
+        {'stage': 1, 'target_stars': 300,  'reward_points': 10, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start'},
+        {'stage': 2, 'target_stars': 750,  'reward_points': 15, 'title_ar': 'تقدّم واثق',     'title_en': 'Steady Climb'},
+        {'stage': 3, 'target_stars': 1350, 'reward_points': 20, 'title_ar': 'نجم الصعود',     'title_en': 'Rising Star'},
+        {'stage': 4, 'target_stars': 2100, 'reward_points': 25, 'title_ar': 'متحدي النخبة',   'title_en': 'Elite Challenger'},
+        {'stage': 5, 'target_stars': 3000, 'reward_points': 35, 'title_ar': 'بطل الميدان',    'title_en': 'Arena Champion'},
+        {'stage': 6, 'target_stars': 3900, 'reward_points': 45, 'title_ar': 'سيد المهارة',    'title_en': 'Skill Master'},
+        {'stage': 7, 'target_stars': 4800, 'reward_points': 50, 'title_ar': 'القمة الذهبية',  'title_en': 'Golden Summit'},
+    ]
 
     BLOCKED_AD_COUNTRIES = (
         'yemen', 'ye', 'اليمن',
@@ -353,12 +368,178 @@ class RewardsService:
         ).exists()
 
     @classmethod
-    def _today_lb_wins_count(cls, user_id, today):
+    def _today_star_rounds_count(cls, user_id, today):
         return GameRewardSession.objects.filter(
             user_id=user_id,
             leaderboard_awarded=True,
             completed_at__date=today,
-        ).count()
+        ).exclude(game_key='daily_20_bonus').count()
+
+    @classmethod
+    def _today_lb_wins_count(cls, user_id, today):
+        return cls._today_star_rounds_count(user_id, today)
+
+    @staticmethod
+    def get_loss_min_stars(game_cfg):
+        base_lb = int(game_cfg.get('lb_points', 15))
+        return max(6, round(base_lb * 0.5))
+
+    @classmethod
+    def get_weekly_stages(cls):
+        from ..cache_utils import get_config_version
+        ck = f"weekly_stages_v{get_config_version()}"
+        cached = cache.get(ck)
+        if cached is not None:
+            return cached
+        stages = [dict(s) for s in cls.DEFAULT_WEEKLY_STAGES]
+        try:
+            row = Setting.objects.filter(key='WEEKLY_STAGES_JSON').first()
+            if row and row.value:
+                parsed = json.loads(row.value)
+                if isinstance(parsed, list) and parsed:
+                    valid = []
+                    for idx, item in enumerate(parsed, start=1):
+                        if not isinstance(item, dict):
+                            continue
+                        t = max(1, int(item.get('target_stars', 0)))
+                        r = max(1, int(item.get('reward_points', 0)))
+                        valid.append({
+                            'stage': int(item.get('stage', idx)),
+                            'target_stars': t,
+                            'reward_points': r,
+                            'title_ar': str(item.get('title_ar') or f'المرحلة {idx}'),
+                            'title_en': str(item.get('title_en') or f'Stage {idx}'),
+                        })
+                    if valid:
+                        valid.sort(key=lambda x: x['target_stars'])
+                        stages = valid
+        except Exception:
+            pass
+        cache.set(ck, stages, timeout=30)
+        return stages
+
+    @classmethod
+    def _get_ad_cooldown_seconds(cls, user_id):
+        now_ts = time.time()
+        rem = 0
+        for prefix in ('reward_claim_cd_', 'reward_burst_rest_'):
+            until_ts = cache.get(f'{prefix}{user_id}')
+            if isinstance(until_ts, (int, float)) and until_ts > now_ts:
+                rem = max(rem, int(until_ts - now_ts + 0.999))
+        return rem
+
+    @classmethod
+    def _record_ad_cooldown(cls, user_id, today):
+        now_ts = time.time()
+        cache.set(
+            f'reward_claim_cd_{user_id}',
+            now_ts + cls.REWARDED_CLAIM_COOLDOWN_SECONDS,
+            timeout=cls.REWARDED_CLAIM_COOLDOWN_SECONDS,
+        )
+        burst_key = f'reward_burst_cnt_{user_id}_{today}'
+        burst_count = int(cache.get(burst_key, 0) or 0) + 1
+        if burst_count >= cls.REWARDED_BURST_LIMIT:
+            cache.set(burst_key, 0, timeout=86400)
+            cache.set(
+                f'reward_burst_rest_{user_id}',
+                now_ts + cls.REWARDED_BURST_REST_SECONDS,
+                timeout=cls.REWARDED_BURST_REST_SECONDS,
+            )
+        else:
+            cache.set(burst_key, burst_count, timeout=86400)
+
+    @classmethod
+    def unlock_crossed_stages_locked(cls, locked_user, week_key, week_stars):
+        """Idempotently grants wallet rewards for all weekly stages crossed so far."""
+        stages = cls.get_weekly_stages()
+        claimed_set = set(
+            WeeklyStageClaim.objects.filter(week_key=week_key, user=locked_user)
+            .values_list('stage_number', flat=True)
+        )
+        newly_unlocked = []
+        total_added = 0
+        for st in stages:
+            st_num = int(st['stage'])
+            target = int(st['target_stars'])
+            reward = int(st['reward_points'])
+            if week_stars >= target and st_num not in claimed_set:
+                try:
+                    with db_transaction.atomic():
+                        claim_obj, created = WeeklyStageClaim.objects.get_or_create(
+                            week_key=week_key,
+                            user=locked_user,
+                            stage_number=st_num,
+                            defaults={'target_stars': target, 'reward_points': reward},
+                        )
+                except IntegrityError:
+                    created = False
+                if created:
+                    claimed_set.add(st_num)
+                    total_added += reward
+                    newly_unlocked.append({
+                        'stage': st_num,
+                        'target_stars': target,
+                        'reward_points': reward,
+                        'title_ar': st['title_ar'],
+                        'title_en': st['title_en'],
+                    })
+                    PointLedger.objects.create(
+                        user=locked_user,
+                        amount=reward,
+                        source='Game',
+                        description=f"مكافأة المرحلة {st_num} الأسبوعية ({week_key})",
+                    )
+        if total_added > 0:
+            locked_user.points += total_added
+            locked_user.save(update_fields=['points'])
+        return newly_unlocked, total_added
+
+    @classmethod
+    def build_stages_status(cls, user, week_key, week_stars):
+        stages = cls.get_weekly_stages()
+        claimed_set = set()
+        if user is not None:
+            claimed_set = set(
+                WeeklyStageClaim.objects.filter(week_key=week_key, user=user)
+                .values_list('stage_number', flat=True)
+            )
+        items = []
+        next_stage = None
+        total_pts = 0
+        claimed_pts = 0
+        for st in stages:
+            st_num = int(st['stage'])
+            target = int(st['target_stars'])
+            reward = int(st['reward_points'])
+            is_unlocked = (st_num in claimed_set) or (week_stars >= target)
+            total_pts += reward
+            if is_unlocked:
+                claimed_pts += reward
+            elif next_stage is None:
+                next_stage = {
+                    'stage': st_num,
+                    'target_stars': target,
+                    'reward_points': reward,
+                    'title_ar': st['title_ar'],
+                    'title_en': st['title_en'],
+                }
+            items.append({
+                'stage': st_num,
+                'target_stars': target,
+                'reward_points': reward,
+                'title_ar': st['title_ar'],
+                'title_en': st['title_en'],
+                'unlocked': is_unlocked,
+                'claimed': st_num in claimed_set,
+            })
+        stars_to_next = max(0, next_stage['target_stars'] - week_stars) if next_stage else 0
+        return {
+            'stages': items,
+            'next_stage': next_stage,
+            'stars_to_next': stars_to_next,
+            'total_stage_points': total_pts,
+            'claimed_stage_points': claimed_pts,
+        }
 
     @staticmethod
     def calculate_dynamic_lb_points(game_cfg, elapsed_seconds, safe_score):
@@ -425,22 +606,26 @@ class RewardsService:
         return out
 
     @classmethod
-    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today, elapsed_seconds=None, safe_score=None):
-        """Awards quality-based leaderboard points once per completed session (inside atomic lock)."""
-        if session.leaderboard_awarded:
+    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today, elapsed_seconds=None, safe_score=None, force_stars=None, increment_wins=True):
+        """Awards weekly stage/leaderboard stars once per session (inside atomic lock)."""
+        if session.leaderboard_awarded and force_stars is None:
             return {'points_added': 0, 'breakdown': None}
-        if cls._today_lb_wins_count(locked_user.id, today) >= cls.MAX_DAILY_LEADERBOARD_WINS:
+        if not session.leaderboard_awarded and cls._today_star_rounds_count(locked_user.id, today) >= cls.MAX_DAILY_STAR_ROUNDS:
             return {'points_added': 0, 'cap_reached': True, 'breakdown': None}
 
-        eff_elapsed = elapsed_seconds if elapsed_seconds is not None else game_cfg.get('min_seconds', 15)
-        eff_score = safe_score if safe_score is not None else max(session.score, game_cfg.get('min_score', 10))
-        calc = cls.calculate_dynamic_lb_points(game_cfg, eff_elapsed, eff_score)
-        lb_pts = calc['total']
+        if force_stars is not None:
+            lb_pts = max(1, int(force_stars))
+            calc = None
+        else:
+            eff_elapsed = elapsed_seconds if elapsed_seconds is not None else game_cfg.get('min_seconds', 15)
+            eff_score = safe_score if safe_score is not None else max(session.score, game_cfg.get('min_score', 10))
+            calc = cls.calculate_dynamic_lb_points(game_cfg, eff_elapsed, eff_score)
+            lb_pts = calc['total']
 
-        lb_res = LeaderboardService.award_points(locked_user, lb_pts)
+        lb_res = LeaderboardService.award_points(locked_user, lb_pts, increment_wins=increment_wins)
         lb_res['breakdown'] = calc
         session.leaderboard_awarded = True
-        session.leaderboard_points = lb_pts
+        session.leaderboard_points = (session.leaderboard_points or 0) + lb_pts
         return lb_res
 
     @classmethod
@@ -484,28 +669,43 @@ class RewardsService:
     def get_rewards_hub_status(cls, user):
         today = timezone.localdate()
         daily_claims = cls._today_claimed_count(user.id, today)
+        daily_star_rounds = cls._today_star_rounds_count(user.id, today)
         max_claims = cls.MAX_DAILY_REWARDED_CLAIMS
-        remaining = max(0, max_claims - daily_claims)
+        max_star_rounds = cls.MAX_DAILY_STAR_ROUNDS
+        remaining_claims = max(0, max_claims - daily_claims)
+        remaining_star_rounds = max(0, max_star_rounds - daily_star_rounds)
+        ad_cooldown = cls._get_ad_cooldown_seconds(user.id)
         ads_supported = cls._is_ad_box_allowed_for_user(user)
-        lb_info = LeaderboardService.get_leaderboard_payload(user, limit=3)
+        lb_info = LeaderboardService.get_leaderboard_payload(user, limit=10)
+        stages_info = cls.build_stages_status(user, lb_info['week_key'], lb_info['my_score'])
 
         return {
             'status': 'success',
             'total_points': user.points,
             'points_per_usd': cls.get_points_per_usd(),
+            'daily_star_rounds': daily_star_rounds,
+            'max_daily_star_rounds': max_star_rounds,
+            'remaining_star_rounds': remaining_star_rounds,
             'daily_claims': daily_claims,
             'max_daily_claims': max_claims,
-            'remaining_claims': remaining,
-            'bonus_20_unlocked': False,
-            'bonus_20_claimed': False,
+            'remaining_claims': remaining_claims,
+            'ad_cooldown_seconds': ad_cooldown,
             'ads_supported_country': ads_supported,
             'unity_config': cls.get_unity_config(),
             'week_key': lb_info['week_key'],
             'week_seconds_remaining': lb_info['seconds_remaining'],
             'week_prizes': lb_info['prizes'],
+            'prizes_enabled': lb_info['prizes_enabled'],
             'my_week_score': lb_info['my_score'],
             'my_week_wins': lb_info['my_wins'],
             'my_week_rank': lb_info['my_rank'],
+            'tenth_score': lb_info.get('tenth_score', 0),
+            'stars_to_top10': lb_info.get('stars_to_top10', 0),
+            'stages': stages_info['stages'],
+            'next_stage': stages_info['next_stage'],
+            'stars_to_next': stages_info['stars_to_next'],
+            'total_stage_points': stages_info['total_stage_points'],
+            'claimed_stage_points': stages_info['claimed_stage_points'],
             'games': cls._enriched_catalog(),
         }
 
@@ -547,7 +747,9 @@ class RewardsService:
 
         today = timezone.localdate()
         daily_claims = cls._today_claimed_count(user.id, today)
-        remaining = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims)
+        daily_star_rounds = cls._today_star_rounds_count(user.id, today)
+        remaining_claims = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims)
+        remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
 
         return {
             'status': 'success',
@@ -556,21 +758,21 @@ class RewardsService:
             'min_seconds': game_cfg['min_seconds'],
             'min_score': game_cfg['min_score'],
             'lb_points': game_cfg.get('lb_points', 15),
-            'remaining_claims': remaining,
+            'loss_min_stars': cls.get_loss_min_stars(game_cfg),
+            'daily_star_rounds': daily_star_rounds,
+            'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+            'remaining_star_rounds': remaining_star_rounds,
+            'daily_claims': daily_claims,
             'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
-            'bonus_20_unlocked': False,
-            'bonus_20_claimed': False,
+            'remaining_claims': remaining_claims,
+            'ad_cooldown_seconds': cls._get_ad_cooldown_seconds(user.id),
         }
 
     @classmethod
     def record_game_win(cls, user, session_token, score=0, won=True, client_ip=None):
         """
-        Records a completed win immediately at round end and credits Weekly Leaderboard Points
-        regardless of whether the player watches the optional Mystery Box ad.
+        Records a completed round (win or loss) inside weekly stage progression & daily tanks.
         """
-        if not won:
-            return {'status': 'error', 'message': 'أكمل هدف الجولة أولاً لتسجيل الفوز.'}
-
         try:
             parsed_uuid = uuid.UUID(str(session_token))
         except (TypeError, ValueError):
@@ -583,6 +785,9 @@ class RewardsService:
 
         now = timezone.now()
         today = timezone.localdate()
+        ad_cooldown = cls._get_ad_cooldown_seconds(user.id)
+        newly_unlocked = []
+        stage_points_added = 0
 
         with db_transaction.atomic():
             locked_user = User.objects.select_for_update().get(id=user.id)
@@ -601,23 +806,100 @@ class RewardsService:
             if not game_cfg:
                 return {'status': 'error', 'message': 'لعبة غير معروفة.'}
 
-            if session.leaderboard_awarded:
-                lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
-                return {
-                    'status': 'success',
-                    'lb_points_earned': 0,
-                    'already_recorded': True,
-                    'my_week_score': lb_info['my_score'],
-                    'my_week_rank': lb_info['my_rank'],
-                    'can_claim_box': session.status != 'claimed' and cls._is_ad_box_allowed_for_user(locked_user) and cls._today_claimed_count(locked_user.id, today) < cls.MAX_DAILY_REWARDED_CLAIMS,
-                }
-
             if (now - session.started_at) > timedelta(minutes=cls.SESSION_TTL_MINUTES):
                 session.status = 'expired'
                 session.save(update_fields=['status'])
                 return {'status': 'error', 'message': 'انتهت مهلة جلسة اللعب، يرجى بدء جولة جديدة.'}
 
             elapsed_seconds = (now - session.started_at).total_seconds()
+            daily_claims = cls._today_claimed_count(locked_user.id, today)
+            daily_star_rounds = cls._today_star_rounds_count(locked_user.id, today)
+            remaining_claims = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims)
+            remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
+            ads_allowed = cls._is_ad_box_allowed_for_user(locked_user)
+            loss_min_stars = cls.get_loss_min_stars(game_cfg)
+
+            if not won:
+                # Anti-suicide protection: require real play duration >= min_seconds before showing loss ad
+                played_enough = elapsed_seconds >= game_cfg['min_seconds']
+                session.score = max(session.score, safe_score)
+                session.completed_at = session.completed_at or now
+                if client_ip and not session.ip_address:
+                    session.ip_address = client_ip
+                session.save(update_fields=['score', 'completed_at', 'ip_address'])
+
+                lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+                stages_info = cls.build_stages_status(locked_user, lb_info['week_key'], lb_info['my_score'])
+                star_tank_empty = remaining_star_rounds <= 0
+                can_loss_ad = (
+                    not star_tank_empty
+                    and played_enough
+                    and ads_allowed
+                    and remaining_claims > 0
+                    and ad_cooldown == 0
+                    and session.status == 'started'
+                    and not session.leaderboard_awarded
+                )
+                return {
+                    'status': 'success',
+                    'won': False,
+                    'lb_points_earned': 0,
+                    'star_tank_empty': star_tank_empty,
+                    'cap_reached': star_tank_empty,
+                    'can_double_stars': False,
+                    'can_loss_ad': can_loss_ad,
+                    'can_claim_box': can_loss_ad,
+                    'loss_min_stars': loss_min_stars,
+                    'my_week_score': lb_info['my_score'],
+                    'my_week_rank': lb_info['my_rank'],
+                    'daily_star_rounds': daily_star_rounds,
+                    'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+                    'remaining_star_rounds': remaining_star_rounds,
+                    'daily_claims': daily_claims,
+                    'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
+                    'remaining_claims': remaining_claims,
+                    'ad_cooldown_seconds': ad_cooldown,
+                    'newly_unlocked_stages': [],
+                    'stage_points_added': 0,
+                    'total_points': locked_user.points,
+                    **stages_info,
+                }
+
+            if session.leaderboard_awarded:
+                lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+                stages_info = cls.build_stages_status(locked_user, lb_info['week_key'], lb_info['my_score'])
+                can_double = (
+                    session.status == 'won'
+                    and ads_allowed
+                    and remaining_claims > 0
+                    and ad_cooldown == 0
+                    and (session.leaderboard_points or 0) > 0
+                )
+                return {
+                    'status': 'success',
+                    'won': True,
+                    'lb_points_earned': 0,
+                    'already_recorded': True,
+                    'star_tank_empty': remaining_star_rounds <= 0,
+                    'can_double_stars': can_double,
+                    'can_loss_ad': False,
+                    'can_claim_box': can_double,
+                    'double_bonus_stars': session.leaderboard_points or 0,
+                    'my_week_score': lb_info['my_score'],
+                    'my_week_rank': lb_info['my_rank'],
+                    'daily_star_rounds': daily_star_rounds,
+                    'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+                    'remaining_star_rounds': remaining_star_rounds,
+                    'daily_claims': daily_claims,
+                    'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
+                    'remaining_claims': remaining_claims,
+                    'ad_cooldown_seconds': ad_cooldown,
+                    'newly_unlocked_stages': [],
+                    'stage_points_added': 0,
+                    'total_points': locked_user.points,
+                    **stages_info,
+                }
+
             if elapsed_seconds < game_cfg['min_seconds']:
                 return {
                     'status': 'error',
@@ -651,43 +933,73 @@ class RewardsService:
                 'leaderboard_awarded', 'leaderboard_points', 'ip_address',
             ])
 
-        lb_added = lb_res.get('points_added', 0)
+            cap_reached = bool(lb_res.get('cap_reached', False))
+            if not cap_reached and lb_res.get('points_added', 0) > 0:
+                newly_unlocked, stage_points_added = cls.unlock_crossed_stages_locked(
+                    locked_user,
+                    lb_res['week_key'],
+                    lb_res['my_week_score'],
+                )
+
         if 'my_week_score' not in lb_res:
             payload = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+            week_key = payload['week_key']
             my_score = payload['my_score']
             my_rank = payload['my_rank']
         else:
+            week_key = lb_res['week_key']
             my_score = lb_res['my_week_score']
             my_rank = lb_res['my_week_rank']
 
+        daily_star_rounds = cls._today_star_rounds_count(locked_user.id, today)
+        remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
         daily_claims = cls._today_claimed_count(locked_user.id, today)
-        can_claim = (
-            session.status != 'claimed'
-            and cls._is_ad_box_allowed_for_user(locked_user)
-            and daily_claims < cls.MAX_DAILY_REWARDED_CLAIMS
+        remaining_claims = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims)
+        lb_added = lb_res.get('points_added', 0)
+        star_tank_empty = bool(cap_reached or lb_added <= 0)
+        can_double = (
+            not star_tank_empty
+            and session.status == 'won'
+            and ads_allowed
+            and remaining_claims > 0
+            and ad_cooldown == 0
         )
+        stages_info = cls.build_stages_status(locked_user, week_key, my_score)
 
         return {
             'status': 'success',
+            'won': True,
             'lb_points_earned': lb_added,
             'lb_breakdown': lb_res.get('breakdown'),
-            'cap_reached': lb_res.get('cap_reached', False),
+            'star_tank_empty': star_tank_empty,
+            'cap_reached': star_tank_empty,
             'my_week_score': my_score,
             'my_week_rank': my_rank,
-            'can_claim_box': can_claim,
+            'can_double_stars': can_double,
+            'can_loss_ad': False,
+            'can_claim_box': can_double,
+            'double_bonus_stars': lb_added,
+            'daily_star_rounds': daily_star_rounds,
+            'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+            'remaining_star_rounds': remaining_star_rounds,
             'daily_claims': daily_claims,
             'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
-            'remaining_claims': max(0, cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims),
+            'remaining_claims': remaining_claims,
+            'ad_cooldown_seconds': ad_cooldown,
+            'newly_unlocked_stages': newly_unlocked,
+            'stage_points_added': stage_points_added,
+            'total_points': locked_user.points,
+            **stages_info,
         }
 
     @classmethod
     def claim_game_session_reward(cls, user, session_token, score=0, won=True, client_ip=None):
-        if not won:
-            return {
-                'status': 'error',
-                'message': 'أكمل الجولة أو حقق الفوز أولاً لفتح صندوق النقاط.',
-            }
-
+        """
+        Consumes an optional Rewarded Ad boost:
+        - If won=True: doubles the stars earned from this round (total 2x).
+        - If won=False: awards minimum consolation stars for the round (if min_seconds played & star tank > 0).
+        Wallet points are granted exclusively by crossing Weekly Stages.
+        """
         try:
             parsed_uuid = uuid.UUID(str(session_token))
         except (TypeError, ValueError):
@@ -696,14 +1008,15 @@ class RewardsService:
         if not cls._is_ad_box_allowed_for_user(user):
             return {
                 'status': 'error',
-                'message': 'مكافآت الإعلانات غير متاحة لهذا الحساب حالياً — يمكنك اللعب والمنافسة بالصدارة مجاناً.',
+                'message': 'مكافآت الإعلانات غير متاحة لهذا الحساب حالياً.',
             }
 
-        cooldown_key = f'reward_claim_cd_{user.id}'
-        if cache.get(cooldown_key):
+        cd_left = cls._get_ad_cooldown_seconds(user.id)
+        if cd_left > 0:
             return {
                 'status': 'error',
-                'message': 'يرجى الانتظار بضع ثوانٍ قبل المطالبة بمكافأة جديدة.',
+                'message': f'نظام التهدئة نشط حالياً — يمكنك مشاهدة إعلان جديد بعد {cd_left} ثانية.',
+                'ad_cooldown_seconds': cd_left,
             }
 
         today = timezone.localdate()
@@ -722,6 +1035,8 @@ class RewardsService:
             safe_score = 0
 
         now = timezone.now()
+        newly_unlocked = []
+        stage_points_added = 0
 
         with db_transaction.atomic():
             locked_user = User.objects.select_for_update().get(id=user.id)
@@ -733,8 +1048,8 @@ class RewardsService:
             except GameRewardSession.DoesNotExist:
                 return {'status': 'error', 'message': 'جلسة اللعب غير موجودة.'}
 
-            if session.status not in ('started', 'won'):
-                return {'status': 'error', 'message': 'تم استخدام جلسة اللعب هذه مسبقاً أو انتهت صلاحيتها.'}
+            if session.status in ('claimed', 'expired', 'rejected'):
+                return {'status': 'error', 'message': 'تم استخدام هذه الجولة مسبقاً أو انتهت صلاحيتها.'}
 
             if (now - session.started_at) > timedelta(minutes=cls.SESSION_TTL_MINUTES):
                 session.status = 'expired'
@@ -751,62 +1066,80 @@ class RewardsService:
             if elapsed_seconds < game_cfg['min_seconds']:
                 return {
                     'status': 'error',
-                    'message': f"المدة قصيرة جداً! العب لمدة {game_cfg['min_seconds']} ثانية على الأقل لفتح الصندوق.",
-                }
-
-            if safe_score < game_cfg['min_score']:
-                return {
-                    'status': 'error',
-                    'message': 'أكمل التحدي وحقق الحد الأدنى من التقدم في الجولة لفتح الصندوق.',
+                    'message': f"المدة قصيرة جداً! العب لمدة {game_cfg['min_seconds']} ثانية على الأقل.",
                 }
 
             daily_claims = cls._today_claimed_count(locked_user.id, today)
             if daily_claims >= cls.MAX_DAILY_REWARDED_CLAIMS:
                 return {
                     'status': 'error',
-                    'message': f'وصلت للحد الأقصى لمكافآت اليوم ({cls.MAX_DAILY_REWARDED_CLAIMS} صندوقاً). تابع اللعب للترفيه وعد غداً للمزيد!',
+                    'message': f'وصلت للحد الأقصى لفرص المضاعفة اليوم ({cls.MAX_DAILY_REWARDED_CLAIMS}). يمكنك مواصلة اللعب للمتعة!',
                 }
 
-            new_daily_claims = daily_claims + 1
-            is_combo_box = False
-            points_won = cls._calculate_mystery_box_points(locked_user.country, is_combo_box=False)
+            if won:
+                if safe_score < game_cfg['min_score'] and not session.won:
+                    return {
+                        'status': 'error',
+                        'message': 'أكمل التحدي وحقق الحد الأدنى من التقدم أولاً.',
+                    }
+                if not session.leaderboard_awarded or (session.leaderboard_points or 0) <= 0:
+                    return {
+                        'status': 'error',
+                        'message': 'اكتمل خزان فرص النجوم اليوم، يمكنك الاستمرار باللعب بدون نجوم.',
+                    }
+                stars_added = int(session.leaderboard_points)
+                lb_res = cls._award_session_lb_points_locked(
+                    locked_user,
+                    session,
+                    game_cfg,
+                    today,
+                    force_stars=stars_added,
+                    increment_wins=False,
+                )
+            else:
+                if session.won or session.leaderboard_awarded:
+                    return {'status': 'error', 'message': 'تم احتساب نجوم هذه الجولة مسبقاً.'}
+                loss_stars = cls.get_loss_min_stars(game_cfg)
+                lb_res = cls._award_session_lb_points_locked(
+                    locked_user,
+                    session,
+                    game_cfg,
+                    today,
+                    force_stars=loss_stars,
+                    increment_wins=False,
+                )
+                if lb_res.get('cap_reached') or lb_res.get('points_added', 0) <= 0:
+                    return {
+                        'status': 'error',
+                        'message': f'اكتمل خزان فرص النجوم اليوم ({cls.MAX_DAILY_STAR_ROUNDS}/{cls.MAX_DAILY_STAR_ROUNDS}).',
+                    }
+                stars_added = int(lb_res['points_added'])
 
-            locked_user.points += points_won
+            new_daily_claims = daily_claims + 1
             locked_user.daily_tickets_earned = new_daily_claims
             locked_user.last_ticket_reset = today
-            locked_user.save(update_fields=['points', 'daily_tickets_earned', 'last_ticket_reset'])
-
-            lb_res = cls._award_session_lb_points_locked(
-                locked_user,
-                session,
-                game_cfg,
-                today,
-                elapsed_seconds=elapsed_seconds,
-                safe_score=safe_score,
-            )
+            locked_user.save(update_fields=['daily_tickets_earned', 'last_ticket_reset'])
 
             session.status = 'claimed'
             session.completed_at = session.completed_at or now
             session.score = max(session.score, safe_score)
-            session.won = True
-            session.reward_points = points_won
+            session.reward_points = 0
             session.is_combo_box = False
             if client_ip:
                 session.ip_address = client_ip
             session.save(update_fields=[
-                'status', 'completed_at', 'score', 'won', 'reward_points',
+                'status', 'completed_at', 'score', 'reward_points',
                 'is_combo_box', 'leaderboard_awarded', 'leaderboard_points', 'ip_address',
             ])
-
-            PointLedger.objects.create(
-                user=locked_user,
-                amount=points_won,
-                source='Game',
-                description=f"مكافأة صندوق لعبة: {game_cfg['title_ar']}",
-            )
             AdView.objects.create(user=locked_user, viewed_at=today, ad_type='Rewarded')
 
-        cache.set(cooldown_key, 1, timeout=cls.REWARDED_CLAIM_COOLDOWN_SECONDS)
+            newly_unlocked, stage_points_added = cls.unlock_crossed_stages_locked(
+                locked_user,
+                lb_res['week_key'],
+                lb_res['my_week_score'],
+            )
+
+        cls._record_ad_cooldown(locked_user.id, today)
         if client_ip:
             ip_key = f'ip_reward_claims_{today}_{client_ip}'
             try:
@@ -815,94 +1148,54 @@ class RewardsService:
             except Exception:
                 cache.set(ip_key, cache.get(ip_key, 0) + 1, timeout=86400)
 
-        remaining = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - new_daily_claims)
-        lb_added = lb_res.get('points_added', 0)
-        if 'my_week_score' not in lb_res:
-            lb_payload = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
-            my_week_score = lb_payload['my_score']
-            my_week_rank = lb_payload['my_rank']
-        else:
-            my_week_score = lb_res['my_week_score']
-            my_week_rank = lb_res['my_week_rank']
+        daily_star_rounds = cls._today_star_rounds_count(locked_user.id, today)
+        remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
+        remaining_claims = max(0, cls.MAX_DAILY_REWARDED_CLAIMS - new_daily_claims)
+        new_cooldown = cls._get_ad_cooldown_seconds(locked_user.id)
+        my_week_score = lb_res['my_week_score']
+        my_week_rank = lb_res['my_week_rank']
+        stages_info = cls.build_stages_status(locked_user, lb_res['week_key'], my_week_score)
 
         logger.info(
-            f"User {locked_user.username} claimed {points_won} pts (+{lb_added} lb) from {session.game_key} "
-            f"(daily={new_daily_claims}/{cls.MAX_DAILY_REWARDED_CLAIMS})"
+            f"User {locked_user.username} boosted +{stars_added} stars (won={won}, stage_pts=+{stage_points_added}) "
+            f"from {session.game_key} (boosts={new_daily_claims}/{cls.MAX_DAILY_REWARDED_CLAIMS})"
         )
+
+        msg = (
+            f'مبروك! تضاعفت نجومك (+{stars_added} نجمة إضافية)'
+            if won
+            else f'تم تعويضك بـ +{stars_added} نجمة!'
+        )
+        if stage_points_added > 0:
+            msg += f' 🎉 وعبرت مرحلة جديدة (+{stage_points_added} نقطة لمحفظتك)!'
 
         return {
             'status': 'success',
-            'message': f'مبروك! فتحت الصندوق وحصلت على +{points_won} نقطة',
-            'points_won': points_won,
+            'message': msg,
+            'stars_won': stars_added,
+            'total_round_stars': session.leaderboard_points,
+            'points_won': stage_points_added,
+            'stage_points_added': stage_points_added,
+            'newly_unlocked_stages': newly_unlocked,
             'total_points': locked_user.points,
-            'lb_points_earned': lb_added,
+            'lb_points_earned': stars_added,
             'my_week_score': my_week_score,
             'my_week_rank': my_week_rank,
-            'is_combo_box': False,
+            'daily_star_rounds': daily_star_rounds,
+            'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+            'remaining_star_rounds': remaining_star_rounds,
             'daily_claims': new_daily_claims,
             'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
-            'remaining_claims': remaining,
-            'bonus_20_unlocked': False,
-            'bonus_20_claimed': False,
+            'remaining_claims': remaining_claims,
+            'ad_cooldown_seconds': new_cooldown,
+            **stages_info,
         }
 
     @classmethod
     def claim_daily_20_bonus(cls, user):
-        """
-        Ad-free milestone gift box unlocked after opening 20 boxes in one day.
-        Uses GameRewardSession(game_key='daily_20_bonus') to guarantee once-per-day atomic claim without extra migrations.
-        """
-        today = timezone.localdate()
-        high_ecpm = cls._is_high_ecpm_country(user.country)
-        roll = secrets.randbelow(100) + 1
-        if high_ecpm:
-            points_won = 5 if roll <= 50 else (6 if roll <= 85 else 8)
-        else:
-            points_won = 3 if roll <= 60 else (4 if roll <= 90 else 5)
-
-        with db_transaction.atomic():
-            locked_user = User.objects.select_for_update().get(id=user.id)
-            daily_claims = cls._today_claimed_count(locked_user.id, today)
-            if daily_claims < cls.MAX_DAILY_REWARDED_CLAIMS:
-                rem = cls.MAX_DAILY_REWARDED_CLAIMS - daily_claims
-                return {
-                    'status': 'error',
-                    'message': f'يتبقى لك فتح {rem} صندوق لفتح صندوق الهدية المجاني بدون إعلان.',
-                }
-            if cls._today_bonus_20_claimed(locked_user.id, today):
-                return {
-                    'status': 'error',
-                    'message': 'تم استلام صندوق الهدية اليومي اليوم بالفعل! عد غداً لمجموعة جديدة.',
-                }
-
-            now = timezone.now()
-            locked_user.points += points_won
-            locked_user.save(update_fields=['points'])
-            GameRewardSession.objects.create(
-                user=locked_user,
-                game_key='daily_20_bonus',
-                status='claimed',
-                score=cls.MAX_DAILY_REWARDED_CLAIMS,
-                won=True,
-                is_combo_box=True,
-                reward_points=points_won,
-                completed_at=now,
-            )
-            PointLedger.objects.create(
-                user=locked_user,
-                amount=points_won,
-                source='Game',
-                description='صندوق الهدية المجاني لإكمال 20 صندوقاً يومياً',
-            )
-
-        logger.info(f"User {locked_user.username} claimed Ad-Free Daily 20-Box Bonus: +{points_won} pts")
         return {
-            'status': 'success',
-            'message': f'مبروك! حصلت على +{points_won} نقطة من صندوق الهدية المجاني بدون إعلان!',
-            'points_won': points_won,
-            'total_points': locked_user.points,
-            'bonus_20_unlocked': False,
-            'bonus_20_claimed': True,
+            'status': 'error',
+            'message': 'أصبحت مكافآت النقاط تُمنح الآن تلقائياً عند تجاوز كل مرحلة في المسار الأسبوعي.',
         }
 
     @classmethod
