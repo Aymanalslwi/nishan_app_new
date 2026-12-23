@@ -53,14 +53,29 @@ class MegaCenterService:
             mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else bool(config.get("MOCK_MODE", True))
         return username, api_key, mock_mode
 
+    @staticmethod
+    def get_outbound_ip(timeout=3.5):
+        """Fetch this server's current public IPv4 outbound IP address."""
+        for url in ('https://api4.ipify.org', 'https://ipv4.icanhazip.com', 'https://ifconfig.me/ip'):
+            try:
+                r = requests.get(url, headers={'User-Agent': 'curl/8.0'}, timeout=timeout)
+                if r.status_code == 200:
+                    ip = r.text.strip()
+                    if re.match(r'^(\d{1,3}\.){3}\d{1,3}$', ip):
+                        return ip
+            except Exception:
+                continue
+        return ''
+
     @classmethod
     def check_connection_health(cls, timeout=6):
-        """Return live Mega Center API status, balance, HTTP status, and error detail."""
+        """Return live Mega Center API status, balance, HTTP status, outbound IP, and error detail."""
+        outbound_ip = cls.get_outbound_ip(timeout=3.5)
         username, api_key, mock_mode = cls._get_credentials()
         if mock_mode:
-            return {'ok': False, 'mock_mode': True, 'status_code': None, 'balance': 0.0, 'message': 'وضع التجربة نشط (MOCK_MODE=True)'}
+            return {'ok': False, 'mock_mode': True, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': 'وضع التجربة نشط (MOCK_MODE=True)'}
         if not username or not api_key:
-            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'message': 'بيانات MEGA_CENTER_USERNAME أو MEGA_CENTER_API_KEY مفقودة'}
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': 'بيانات MEGA_CENTER_USERNAME أو MEGA_CENTER_API_KEY مفقودة'}
         try:
             response = requests.post(
                 'https://megatec-center.com/api/rest.php',
@@ -79,6 +94,7 @@ class MegaCenterService:
                     'mock_mode': False,
                     'status_code': 200,
                     'balance': float(resp_json.get('balance', 0.0)),
+                    'outbound_ip': outbound_ip,
                     'message': 'متصل بميجا سنتر بنجاح',
                 }
             msg = str(resp_json.get('message') or response.text[:160] or f'HTTP {response.status_code}').strip()
@@ -87,10 +103,11 @@ class MegaCenterService:
                 'mock_mode': False,
                 'status_code': response.status_code,
                 'balance': 0.0,
+                'outbound_ip': outbound_ip,
                 'message': msg,
             }
         except Exception as e:
-            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'message': str(e)}
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': str(e)}
 
     @staticmethod
     def _classify_api_error(raw_msg, status_code=200):

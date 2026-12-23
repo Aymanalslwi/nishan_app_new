@@ -129,8 +129,17 @@
                     <input type="password" name="MEGA_CENTER_API_KEY" value="" placeholder="{% if mega_has_key %}محفوظ حالياً — اكتب المفتاح الجديد هنا للتحديث فقط{% else %}ألصق مفتاح الـ API الجديد هنا{% endif %}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr" autocomplete="off">
                 </div>
             </div>
+            <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-dark/80 border border-white/10 px-4 py-2.5">
+                <span class="text-xs text-slate-300">عنوان الخروج الحالي للسيرفر (Outbound IP):</span>
+                <div class="flex items-center gap-2">
+                    <code id="serverOutboundIp" class="text-sm font-mono font-bold text-amber-300 select-all" dir="ltr">{{ mega_health.outbound_ip|default:'غير متاح مؤقتاً' }}</code>
+                    {% if mega_health.outbound_ip %}
+                    <button type="button" onclick="navigator.clipboard?.writeText('{{ mega_health.outbound_ip }}');this.textContent='تم النسخ ✓';setTimeout(()=>this.textContent='نسخ IP',1500);" class="px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 border border-indigo-500/30 transition-colors">نسخ IP</button>
+                    {% endif %}
+                </div>
+            </div>
             <p class="text-xs text-slate-400 mt-3">
-                ملاحظة: إذا ظهر خطأ <code class="text-rose-300">Invalid User / key (403)</code>، حدّث مفتاح API من لوحة <span dir="ltr" class="text-slate-200">megatec-center.com</span> وتأكد من عدم تفعيل حظر الـ IP في حسابك هناك.
+                ملاحظة: إذا ظهر خطأ <code class="text-rose-300">Invalid User / key (403)</code> رغم صحة المفتاح، أرسل عنوان الخروج أعلاه لدعم <span dir="ltr" class="text-slate-200">megatec-center.com</span> لإضافته في عناوين الشبكة المسموح بها.
             </p>
         </div>
 

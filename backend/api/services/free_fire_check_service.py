@@ -1,6 +1,7 @@
 import re
 import html
 import urllib.request
+import urllib.error
 import json
 import logging
 from datetime import datetime, timezone
@@ -102,29 +103,38 @@ class FreeFireCheckService:
         # Map requested region to its live Garena master cluster
         preferred_cluster = cls.REGION_TO_CLUSTER.get(reg_clean)
         results_by_cluster = {}
+        gateway_errors = 0
+        queried_clusters = 0
 
         # Fast-path: if user specified a region with a known cluster, query that cluster directly first
         if preferred_cluster:
+            queried_clusters += 1
             direct_res = cls._fetch_gateway_fast(clean_id, preferred_cluster)
             if direct_res and direct_res.get("status") == "success":
                 results_by_cluster[preferred_cluster] = direct_res
+            elif direct_res and direct_res.get("_gateway_error"):
+                gateway_errors += 1
 
         # Auto mode (or fallback if direct cluster had no match): query remaining active clusters concurrently
         if not results_by_cluster:
             clusters = [gw for gw in cls.GATEWAYS if gw != preferred_cluster] if preferred_cluster else list(cls.GATEWAYS)
+            queried_clusters += len(clusters)
             executor = concurrent.futures.ThreadPoolExecutor(max_workers=len(clusters))
             try:
                 future_to_gw = {executor.submit(cls._fetch_gateway_fast, clean_id, gw): gw for gw in clusters}
                 try:
-                    for future in concurrent.futures.as_completed(future_to_gw, timeout=14.0):
+                    for future in concurrent.futures.as_completed(future_to_gw, timeout=8.0):
                         gw = future_to_gw[future]
                         try:
                             res = future.result()
                             if res and res.get("status") == "success":
                                 results_by_cluster[gw] = res
+                            elif res and res.get("_gateway_error"):
+                                gateway_errors += 1
                         except Exception:
-                            pass
+                            gateway_errors += 1
                 except Exception as e:
+                    gateway_errors += 1
                     logger.warning(f"Concurrent lookup partial timeout for {clean_id}: {e}")
             finally:
                 # Never block waiting on hung sockets
@@ -143,7 +153,7 @@ class FreeFireCheckService:
 
         if not final_result:
             # Fallback to cleaned FreeFireMania parser (strictly no fake ranks/HTML)
-            final_result = cls._fallback_freefiremania(clean_id)
+            final_result = cls._fallback_freefiremania(clean_id, upstream_outage=(gateway_errors > 0))
 
         if final_result and final_result.get("status") == "success":
             # Generate AI intel ONCE at the end (never inside worker threads!)
@@ -199,7 +209,7 @@ class FreeFireCheckService:
         try:
             url = f"https://wzapi.vercel.app/get?uid={clean_id}&region={gw}"
             req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=12.0) as resp:
+            with urllib.request.urlopen(req, timeout=7.0) as resp:
                 if resp.status == 200:
                     raw = json.loads(resp.read().decode('utf-8', errors='ignore'))
                     basic = raw.get('basic_info') or {}
@@ -208,9 +218,13 @@ class FreeFireCheckService:
                         res = cls._parse_full_data(clean_id, gw, raw, raw, basic)
                         res["data_source"] = "live_garena"
                         return res
+            return None
+        except urllib.error.HTTPError as he:
+            if he.code >= 500:
+                return {"_gateway_error": True}
+            return None
         except Exception:
-            pass
-        return None
+            return {"_gateway_error": True}
 
     @classmethod
     def _fetch_gateway_full(cls, clean_id: str, gw: str) -> dict:
@@ -955,7 +969,8 @@ class FreeFireCheckService:
         }
 
     @classmethod
-    def _fallback_freefiremania(cls, clean_id: str) -> dict:
+    def _fallback_freefiremania(cls, clean_id: str, upstream_outage: bool = False) -> dict:
+        fallback_blocked = False
         try:
             ff_url = f"https://www.freefiremania.com.br/profile/{clean_id}.html"
             req = urllib.request.Request(
@@ -1104,9 +1119,19 @@ class FreeFireCheckService:
                     "ai_intel": None
                 }
                 return res
+        except urllib.error.HTTPError as he:
+            if he.code in (403, 429, 500, 502, 503):
+                fallback_blocked = True
+            logger.warning(f"FreeFireMania fallback HTTP {he.code}")
         except Exception as e:
+            fallback_blocked = True
             logger.warning(f"FreeFireMania fallback error: {e}")
 
+        if upstream_outage and fallback_blocked:
+            return {
+                "status": "error",
+                "message": "خادم فحص فري فاير الخارجي متوقف مؤقتاً عن المصدر (صيانة من خوادم الفحص). يمكنك إتمام الشحن مباشرة بإدخال الآيدي أو تجربة الفحص لاحقاً."
+            }
         return {
             "status": "error",
             "message": f"لم يتم العثور على أي حساب مسجل بالمعرّف ({clean_id}) في خوادم فري فاير. يرجى التأكد من صحة رقم الآيدي (UID)."

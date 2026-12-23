@@ -428,7 +428,7 @@ class MultiGameCheckService:
     def _tiktok_fetch_bot_card(cls, username: str) -> dict:
         out = {}
         try:
-            r = requests.get(f"https://www.tiktok.com/@{username}", headers={"User-Agent": "TelegramBot (like TwitterBot)"}, timeout=(3.5, 6.0))
+            r = requests.get(f"https://www.tiktok.com/@{username}", headers={"User-Agent": "WhatsApp/2.23.20.0 A"}, timeout=(3.0, 4.5))
             if r.status_code != 200 or len(r.text) < 500:
                 return out
             txt = r.text
@@ -468,6 +468,26 @@ class MultiGameCheckService:
         return out
 
     @classmethod
+    def _tiktok_fetch_oembed(cls, username: str) -> dict:
+        try:
+            r = requests.get(
+                f"https://www.tiktok.com/oembed?url=https://www.tiktok.com/@{quote(username)}",
+                headers={"User-Agent": cls._UA_IOS, "Accept": "application/json"},
+                timeout=(2.5, 4.0),
+            )
+            if r.status_code != 200:
+                return {}
+            d = r.json()
+            author_name = (d.get("author_name") or "").strip()
+            author_url = (d.get("author_url") or "").strip()
+            if author_name and not cls._is_generic_tiktok_title(author_name):
+                canon = author_url.split("/@")[-1].split("?")[0].strip("/") if "/@" in author_url else username
+                return {"found": True, "nickname": author_name, "username": canon or username}
+        except Exception:
+            pass
+        return {}
+
+    @classmethod
     def _lookup_tiktok(cls, query: str) -> dict:
         username = query.strip().lstrip("@").split("?")[0].strip("/")
         if "tiktok.com/@" in username:
@@ -477,32 +497,31 @@ class MultiGameCheckService:
 
         profile_url = f"https://www.tiktok.com/@{username}"
 
-        # Launch 3 focused concurrent workers with strict non-blocking 9.5s deadline
+        # Run all 4 extractors concurrently in one single pool (no sequential oEmbed penalty)
         p_ios, p_emb, p_cnt, p_bot = {}, {}, {}, {}
-        ex = concurrent.futures.ThreadPoolExecutor(max_workers=3)
+        ex = concurrent.futures.ThreadPoolExecutor(max_workers=4)
         try:
-            f_ios = ex.submit(cls._tiktok_fetch_profile_ios, username)
+            f_bot = ex.submit(cls._tiktok_fetch_bot_card, username)
             f_emb = ex.submit(cls._tiktok_fetch_embed_and_country, username)
             f_cnt = ex.submit(cls._tiktok_fetch_countik, username)
-            concurrent.futures.wait([f_ios, f_emb, f_cnt], timeout=12.5)
-            for fut, target_name in ((f_ios, "ios"), (f_emb, "emb"), (f_cnt, "cnt")):
+            f_oem = ex.submit(cls._tiktok_fetch_oembed, username)
+            concurrent.futures.wait([f_bot, f_emb, f_cnt, f_oem], timeout=9.0)
+            for fut, target_name in ((f_bot, "bot"), (f_emb, "emb"), (f_cnt, "cnt"), (f_oem, "oem")):
                 if fut.done():
                     try:
                         val = fut.result() or {}
-                        if target_name == "ios":
-                            p_ios = val
+                        if target_name == "bot":
+                            p_bot = val
                         elif target_name == "emb":
                             p_emb = val
-                        else:
+                        elif target_name == "cnt":
                             p_cnt = val
+                        else:
+                            p_ios = val
                     except Exception:
                         pass
         finally:
             ex.shutdown(wait=False, cancel_futures=True)
-
-        # Lightweight bot card fallback only when HD avatar or profile data is missing
-        if not any(src.get("found") for src in (p_ios, p_emb, p_cnt)) or not p_ios.get("avatar"):
-            p_bot = cls._tiktok_fetch_bot_card(username)
 
         if not any(src.get("found") for src in (p_ios, p_emb, p_cnt, p_bot)):
             return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك باسم '@{username}'. تأكد من كتابة اسم المستخدم بشكل صحيح."}
