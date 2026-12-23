@@ -313,7 +313,7 @@ class MultiGameCheckService:
             r_emb = sess.get(
                 f"https://www.tiktok.com/embed/@{username}",
                 headers={"User-Agent": cls._UA_IOS, "Referer": "https://www.tiktok.com/"},
-                timeout=(3.5, 5.5),
+                timeout=(4.0, 6.5),
             )
             m = re.search(r'<script id="__FRONTITY_CONNECT_STATE__"[^>]*>([^<]+)</script>', r_emb.text) if r_emb.status_code == 200 else None
             if not m:
@@ -352,7 +352,7 @@ class MultiGameCheckService:
                         rv = requests.get(
                             f"https://www.tiktok.com/@{username}/video/{vid}",
                             headers=vid_hdr,
-                            timeout=(3.5, 5.5),
+                            timeout=(3.0, 4.0),
                         )
                         if rv.status_code == 200:
                             cm = re.search(r'"locationCreated"\s*:\s*"([A-Z]{2})"', rv.text)
@@ -365,7 +365,7 @@ class MultiGameCheckService:
                 vx = concurrent.futures.ThreadPoolExecutor(max_workers=len(vid_ids))
                 try:
                     vfuts = [vx.submit(_get_vid_loc, vid) for vid in vid_ids]
-                    concurrent.futures.wait(vfuts, timeout=6.0)
+                    concurrent.futures.wait(vfuts, timeout=4.2)
                     for vf in vfuts:
                         if vf.done():
                             try:
@@ -378,7 +378,7 @@ class MultiGameCheckService:
                 finally:
                     vx.shutdown(wait=False, cancel_futures=True)
         except Exception:
-            pass
+            out["_net_err"] = True
         return out
 
     @classmethod
@@ -387,7 +387,7 @@ class MultiGameCheckService:
             r = requests.get(
                 f"https://countik.com/api/exist/{quote(username)}",
                 headers={"User-Agent": cls._UA_IOS, "Origin": "https://countik.com", "Referer": "https://countik.com/"},
-                timeout=(3.5, 5.5),
+                timeout=(4.0, 6.5),
             )
             if r.status_code != 200:
                 return {}
@@ -409,7 +409,7 @@ class MultiGameCheckService:
                 "avatar_thumb": d.get("avatarThumb") or "",
             }
         except Exception:
-            return {}
+            return {"_net_err": True}
 
     _TIKTOK_GENERIC_TITLES = (
         "visit tiktok", "discover profiles", "make your day", "log in", "sign up",
@@ -428,7 +428,7 @@ class MultiGameCheckService:
     def _tiktok_fetch_bot_card(cls, username: str) -> dict:
         out = {}
         try:
-            r = requests.get(f"https://www.tiktok.com/@{username}", headers={"User-Agent": "WhatsApp/2.23.20.0 A"}, timeout=(3.0, 4.5))
+            r = requests.get(f"https://www.tiktok.com/@{username}", headers={"User-Agent": "WhatsApp/2.23.20.0 A"}, timeout=(4.5, 7.5))
             if r.status_code != 200 or len(r.text) < 500:
                 return out
             txt = r.text
@@ -461,10 +461,15 @@ class MultiGameCheckService:
                     tail = desc.split(" - ", 1)[1].strip()
                     if not tail.startswith("Watch awesome short videos"):
                         out["bio"] = tail
+            if not has_real_name and has_stats and has_real_avatar and out.get("id") and title_m:
+                raw_t = html.unescape(title_m.group(1)).replace(" on TikTok", "").strip()
+                if raw_t:
+                    has_real_name = True
+                    out["nickname"] = raw_t
             if has_real_name and (has_stats or has_real_avatar or bool(out.get("id"))):
                 out["found"] = True
         except Exception:
-            pass
+            out["_net_err"] = True
         return out
 
     @classmethod
@@ -473,7 +478,7 @@ class MultiGameCheckService:
             r = requests.get(
                 f"https://www.tiktok.com/oembed?url=https://www.tiktok.com/@{quote(username)}",
                 headers={"User-Agent": cls._UA_IOS, "Accept": "application/json"},
-                timeout=(2.5, 4.0),
+                timeout=(4.0, 6.5),
             )
             if r.status_code != 200:
                 return {}
@@ -497,19 +502,24 @@ class MultiGameCheckService:
 
         profile_url = f"https://www.tiktok.com/@{username}"
 
-        # Run all 4 extractors concurrently in one single pool (no sequential oEmbed penalty)
+        # Run all 4 extractors concurrently and return early once core profile + country arrive
         p_ios, p_emb, p_cnt, p_bot = {}, {}, {}, {}
+        net_errors = 0
         ex = concurrent.futures.ThreadPoolExecutor(max_workers=4)
         try:
-            f_bot = ex.submit(cls._tiktok_fetch_bot_card, username)
-            f_emb = ex.submit(cls._tiktok_fetch_embed_and_country, username)
-            f_cnt = ex.submit(cls._tiktok_fetch_countik, username)
-            f_oem = ex.submit(cls._tiktok_fetch_oembed, username)
-            concurrent.futures.wait([f_bot, f_emb, f_cnt, f_oem], timeout=9.0)
-            for fut, target_name in ((f_bot, "bot"), (f_emb, "emb"), (f_cnt, "cnt"), (f_oem, "oem")):
-                if fut.done():
+            fut_map = {
+                ex.submit(cls._tiktok_fetch_bot_card, username): "bot",
+                ex.submit(cls._tiktok_fetch_embed_and_country, username): "emb",
+                ex.submit(cls._tiktok_fetch_countik, username): "cnt",
+                ex.submit(cls._tiktok_fetch_oembed, username): "oem",
+            }
+            try:
+                for fut in concurrent.futures.as_completed(fut_map, timeout=11.5):
+                    target_name = fut_map[fut]
                     try:
                         val = fut.result() or {}
+                        if val.get("_net_err"):
+                            net_errors += 1
                         if target_name == "bot":
                             p_bot = val
                         elif target_name == "emb":
@@ -519,17 +529,29 @@ class MultiGameCheckService:
                         else:
                             p_ios = val
                     except Exception:
-                        pass
+                        net_errors += 1
+                    # Return early once embed (stats + country) and bot card/countik have completed
+                    if p_emb.get("found") and p_emb.get("country_code") and (p_bot.get("found") or p_cnt.get("found")):
+                        break
+            except Exception:
+                net_errors += 1
         finally:
             ex.shutdown(wait=False, cancel_futures=True)
 
+        if not any(src.get("found") for src in (p_ios, p_emb, p_cnt, p_bot)):
+            if net_errors > 0:
+                retry_bot = cls._tiktok_fetch_bot_card(username)
+                if retry_bot.get("found"):
+                    p_bot = retry_bot
+                elif retry_bot.get("_net_err"):
+                    return {"status": "error", "message": "تعذر التحقق من حساب تيك توك مؤقتاً بسبب بطء أو انقطاع الاتصال بخوادم تيك توك. يمكنك إعادة المحاولة أو الشحن مباشرة."}
         if not any(src.get("found") for src in (p_ios, p_emb, p_cnt, p_bot)):
             return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك باسم '@{username}'. تأكد من كتابة اسم المستخدم بشكل صحيح."}
 
         # Merge best non-empty values across sources (exact ints > compact bot counts, HD avatar > thumb)
         username_canon = p_ios.get("username") or p_cnt.get("username") or p_emb.get("username") or username
         nickname = p_ios.get("nickname") or p_emb.get("nickname") or p_cnt.get("nickname") or p_bot.get("nickname") or username_canon
-        if cls._is_generic_tiktok_title(nickname) and not any(src.get("id") for src in (p_ios, p_emb, p_cnt)):
+        if cls._is_generic_tiktok_title(nickname) and not any(src.get("id") for src in (p_ios, p_emb, p_cnt, p_bot)):
             return {"status": "error", "message": f"لم يتم العثور على حساب تيك توك باسم '@{username}'. تأكد من كتابة اسم المستخدم بشكل صحيح."}
         numeric_id = p_ios.get("id") or p_cnt.get("id") or p_emb.get("id") or p_bot.get("id") or ""
         avatar = p_ios.get("avatar") or p_bot.get("avatar") or p_emb.get("avatar_thumb") or p_cnt.get("avatar_thumb") or ""

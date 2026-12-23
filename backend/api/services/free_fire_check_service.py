@@ -123,7 +123,7 @@ class FreeFireCheckService:
             try:
                 future_to_gw = {executor.submit(cls._fetch_gateway_fast, clean_id, gw): gw for gw in clusters}
                 try:
-                    for future in concurrent.futures.as_completed(future_to_gw, timeout=8.0):
+                    for future in concurrent.futures.as_completed(future_to_gw, timeout=7.0):
                         gw = future_to_gw[future]
                         try:
                             res = future.result()
@@ -969,6 +969,18 @@ class FreeFireCheckService:
         }
 
     @classmethod
+    def _fallback_error_response(cls, clean_id: str, upstream_outage: bool, fallback_blocked: bool) -> dict:
+        if upstream_outage and fallback_blocked:
+            return {
+                "status": "error",
+                "message": "خادم فحص فري فاير الخارجي متوقف مؤقتاً عن المصدر (صيانة من خوادم الفحص). يمكنك إتمام الشحن مباشرة بإدخال الآيدي أو تجربة الفحص لاحقاً."
+            }
+        return {
+            "status": "error",
+            "message": f"لم يتم العثور على أي حساب مسجل بالمعرّف ({clean_id}) في خوادم فري فاير. تأكد من صحة رقم الآيدي (UID) وأعد المحاولة."
+        }
+
+    @classmethod
     def _fallback_freefiremania(cls, clean_id: str, upstream_outage: bool = False) -> dict:
         fallback_blocked = False
         try:
@@ -980,7 +992,7 @@ class FreeFireCheckService:
                     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
                 }
             )
-            with urllib.request.urlopen(req, timeout=5) as response:
+            with urllib.request.urlopen(req, timeout=4.5) as response:
                 page_html = response.read().decode('utf-8', errors='ignore')
 
             has_stats = bool(re.search(r'perfil-chip-lvl|Account created|Level\s*\d+', page_html, re.IGNORECASE))
@@ -1008,10 +1020,7 @@ class FreeFireCheckService:
                 has_explicit_profile = bool(name_match) or (created_at != "-" and clean_id in page_html)
 
                 if is_generic_page or not has_explicit_profile:
-                    return {
-                        "status": "error",
-                        "message": f"لم يتم العثور على أي حساب مسجل بالمعرّف ({clean_id}) في خوادم فري فاير. تأكد من صحة رقم الآيدي (UID) وأعد المحاولة."
-                    }
+                    return cls._fallback_error_response(clean_id, upstream_outage, fallback_blocked=True)
 
                 level_match = re.search(r'Level\s*(\d+)', page_html, re.IGNORECASE)
                 level = level_match.group(1) if level_match else "-"
@@ -1127,12 +1136,4 @@ class FreeFireCheckService:
             fallback_blocked = True
             logger.warning(f"FreeFireMania fallback error: {e}")
 
-        if upstream_outage and fallback_blocked:
-            return {
-                "status": "error",
-                "message": "خادم فحص فري فاير الخارجي متوقف مؤقتاً عن المصدر (صيانة من خوادم الفحص). يمكنك إتمام الشحن مباشرة بإدخال الآيدي أو تجربة الفحص لاحقاً."
-            }
-        return {
-            "status": "error",
-            "message": f"لم يتم العثور على أي حساب مسجل بالمعرّف ({clean_id}) في خوادم فري فاير. يرجى التأكد من صحة رقم الآيدي (UID)."
-        }
+        return cls._fallback_error_response(clean_id, upstream_outage, fallback_blocked)

@@ -59,7 +59,7 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
   @override
   void initState() {
     super.initState();
-    _status = widget.status;
+    _status = _normalizeStatus(widget.status);
     _deliveryCode = widget.deliveryCode;
     _providerResponse = widget.providerResponse;
     
@@ -89,6 +89,10 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
           if (mounted) {
             final normalizedNew = _normalizeStatus(newStatus);
             final wasPending = _status.toLowerCase() == 'pending';
+            // Never let a stale Firestore 'pending' write revert a terminal Failed/Completed state.
+            if (!wasPending && normalizedNew == 'Pending') {
+              return;
+            }
             setState(() {
               _status = normalizedNew;
               if (newCode != null && newCode.isNotEmpty) {
@@ -162,15 +166,23 @@ class _TopupReceiptDialogState extends State<TopupReceiptDialog>
       if (!mounted || tx == null) return;
 
       final normalized = _normalizeStatus(tx.status);
-      if (normalized != 'Pending') {
+      final respNote = tx.providerResponse;
+      if (normalized != 'Pending' || (respNote != null && respNote.isNotEmpty && respNote != _providerResponse)) {
         setState(() {
-          _status = normalized;
+          if (normalized != 'Pending') {
+            _status = normalized;
+          }
           if (tx!.deliveryCode != null && tx.deliveryCode!.isNotEmpty) {
             _deliveryCode = tx.deliveryCode;
           }
+          if (respNote != null && respNote.isNotEmpty) {
+            _providerResponse = respNote;
+          }
         });
-        _pollTimer?.cancel();
-        auth.refreshProfile();
+        if (normalized != 'Pending') {
+          _pollTimer?.cancel();
+          auth.refreshProfile();
+        }
       }
     } catch (e) {
       debugPrint('Backend poll failed: $e');
