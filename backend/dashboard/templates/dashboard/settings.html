@@ -128,9 +128,20 @@
                     <label class="block text-sm font-medium text-slate-400 mb-1">مفتاح API جديد (MEGA_CENTER_API_KEY)</label>
                     <input type="password" name="MEGA_CENTER_API_KEY" value="" placeholder="{% if mega_has_key %}محفوظ حالياً — اكتب المفتاح الجديد هنا للتحديث فقط{% else %}ألصق مفتاح الـ API الجديد هنا{% endif %}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr" autocomplete="off">
                 </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">رابط الوسيط الآمن (MEGA_CENTER_RELAY_URL — اختياري)</label>
+                    <input type="url" name="MEGA_CENTER_RELAY_URL" value="{{ mega_relay_url|default:'' }}" placeholder="https://example.workers.dev (اتركه فارغاً للاتصال المباشر)" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-400 mb-1">الرمز السري للوسيط (MEGA_CENTER_RELAY_SECRET)</label>
+                    <input type="password" name="MEGA_CENTER_RELAY_SECRET" value="" placeholder="{% if mega_has_relay_secret %}محفوظ حالياً — اكتب رمزاً جديداً للتحديث فقط{% else %}ألصق نفس الرمز السري الموجود في Worker{% endif %}" class="w-full bg-dark border border-white/10 rounded-lg px-4 py-2.5 text-white outline-none focus:border-indigo-400 transition-colors" dir="ltr" autocomplete="off">
+                </div>
             </div>
             <div class="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-dark/80 border border-white/10 px-4 py-2.5">
-                <span class="text-xs text-slate-300">عنوان الخروج الحالي للسيرفر (Outbound IP):</span>
+                <span class="text-xs text-slate-300">
+                    عنوان الخروج الحالي للسيرفر (Outbound IP) —
+                    <span class="text-indigo-300 font-semibold">{% if mega_health.transport_mode == 'relay' %}عبر الوسيط الآمن{% elif mega_health.transport_mode == 'proxy' %}عبر البروكسي{% else %}اتصال مباشر{% endif %}</span>:
+                </span>
                 <div class="flex items-center gap-2">
                     <code id="serverOutboundIp" class="text-sm font-mono font-bold text-amber-300 select-all" dir="ltr">{{ mega_health.outbound_ip|default:'غير متاح مؤقتاً' }}</code>
                     {% if mega_health.outbound_ip %}

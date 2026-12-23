@@ -11,26 +11,29 @@ logger = logging.getLogger(__name__)
 
 class MegaCenterService:
     @staticmethod
-    def _get_credentials():
+    def _get_cached_settings(keys, cache_prefix, use_cache=True):
         from django.core.cache import cache
         from ..cache_utils import get_config_version
 
-        db_user = ''
-        db_key = ''
         try:
-            cache_key = f"mega_creds_v{get_config_version()}"
-            cached = cache.get(cache_key)
+            cache_key = f"{cache_prefix}_v{get_config_version()}"
+            cached = cache.get(cache_key) if use_cache else None
             if cached is None:
                 from ..models import Setting
-                rows = {
+                cached = {
                     s.key: (s.value or '').strip()
-                    for s in Setting.objects.filter(key__in=['MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY'])
+                    for s in Setting.objects.filter(key__in=keys)
                 }
-                cached = (rows.get('MEGA_CENTER_USERNAME', ''), rows.get('MEGA_CENTER_API_KEY', ''))
-                cache.set(cache_key, cached, timeout=60)
-            db_user, db_key = cached
+                cache.set(cache_key, cached, timeout=15)
+            return cached
         except Exception:
-            pass
+            return {}
+
+    @classmethod
+    def _get_credentials(cls, use_cache=True):
+        rows = cls._get_cached_settings(['MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY'], 'mega_creds', use_cache=use_cache)
+        db_user = rows.get('MEGA_CENTER_USERNAME', '')
+        db_key = rows.get('MEGA_CENTER_API_KEY', '')
 
         env_user = (os.environ.get("MEGA_CENTER_USERNAME") or "").strip()
         env_key = (os.environ.get("MEGA_CENTER_API_KEY") or "").strip()
@@ -53,6 +56,50 @@ class MegaCenterService:
             mock_mode = mock_mode_str.lower() == 'true' if mock_mode_str else bool(config.get("MOCK_MODE", True))
         return username, api_key, mock_mode
 
+    @classmethod
+    def _get_transport_config(cls, use_cache=True):
+        """Return optional (relay_url, relay_secret, proxy_url) from DB Setting or env."""
+        keys = ['MEGA_CENTER_RELAY_URL', 'MEGA_CENTER_RELAY_SECRET', 'MEGA_CENTER_PROXY_URL']
+        rows = cls._get_cached_settings(keys, 'mega_transport', use_cache=use_cache)
+
+        def _pick(key):
+            if key in rows:
+                return rows[key]
+            return (os.environ.get(key) or '').strip()
+
+        relay_url = _pick('MEGA_CENTER_RELAY_URL')
+        if relay_url and not relay_url.startswith(('https://', 'http://')):
+            relay_url = ''
+        relay_secret = _pick('MEGA_CENTER_RELAY_SECRET')
+        proxy_url = _pick('MEGA_CENTER_PROXY_URL')
+        if proxy_url and not proxy_url.startswith(('https://', 'http://')):
+            proxy_url = ''
+        return relay_url, relay_secret, proxy_url
+
+    @classmethod
+    def _post_rest(cls, payload, username, api_key, timeout=15, use_cache=True):
+        """Send a REST request to Mega Center directly, via secure Relay, or via HTTP Proxy."""
+        headers = cls._build_headers(username, api_key)
+        relay_url, relay_secret, proxy_url = cls._get_transport_config(use_cache=use_cache)
+        if relay_url:
+            if relay_secret:
+                headers['X-Relay-Secret'] = relay_secret
+            return requests.post(relay_url, data=payload, headers=headers, timeout=timeout)
+        if proxy_url:
+            return requests.post(
+                'https://megatec-center.com/api/rest.php',
+                data=payload,
+                headers=headers,
+                proxies={'http': proxy_url, 'https': proxy_url},
+                timeout=timeout,
+            )
+        return requests.post(
+            'https://megatec-center.com/api/rest.php',
+            data=payload,
+            headers=headers,
+            timeout=timeout,
+        )
+
     @staticmethod
     def get_outbound_ip(timeout=3.5):
         """Fetch this server's current public IPv4 outbound IP address."""
@@ -69,20 +116,17 @@ class MegaCenterService:
 
     @classmethod
     def check_connection_health(cls, timeout=6):
-        """Return live Mega Center API status, balance, HTTP status, outbound IP, and error detail."""
+        """Return live Mega Center API status, balance, HTTP status, outbound IP, and transport mode."""
         outbound_ip = cls.get_outbound_ip(timeout=3.5)
-        username, api_key, mock_mode = cls._get_credentials()
+        relay_url, _, proxy_url = cls._get_transport_config(use_cache=False)
+        transport_mode = 'relay' if relay_url else ('proxy' if proxy_url else 'direct')
+        username, api_key, mock_mode = cls._get_credentials(use_cache=False)
         if mock_mode:
-            return {'ok': False, 'mock_mode': True, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': 'وضع التجربة نشط (MOCK_MODE=True)'}
+            return {'ok': False, 'mock_mode': True, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'transport_mode': transport_mode, 'message': 'وضع التجربة نشط (MOCK_MODE=True)'}
         if not username or not api_key:
-            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': 'بيانات MEGA_CENTER_USERNAME أو MEGA_CENTER_API_KEY مفقودة'}
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'transport_mode': transport_mode, 'message': 'بيانات MEGA_CENTER_USERNAME أو MEGA_CENTER_API_KEY مفقودة'}
         try:
-            response = requests.post(
-                'https://megatec-center.com/api/rest.php',
-                data={'request': 'balance'},
-                headers=cls._build_headers(username, api_key),
-                timeout=timeout,
-            )
+            response = cls._post_rest({'request': 'balance'}, username, api_key, timeout=timeout, use_cache=False)
             resp_json = {}
             try:
                 resp_json = response.json()
@@ -95,6 +139,7 @@ class MegaCenterService:
                     'status_code': 200,
                     'balance': float(resp_json.get('balance', 0.0)),
                     'outbound_ip': outbound_ip,
+                    'transport_mode': transport_mode,
                     'message': 'متصل بميجا سنتر بنجاح',
                 }
             msg = str(resp_json.get('message') or response.text[:160] or f'HTTP {response.status_code}').strip()
@@ -104,10 +149,11 @@ class MegaCenterService:
                 'status_code': response.status_code,
                 'balance': 0.0,
                 'outbound_ip': outbound_ip,
+                'transport_mode': transport_mode,
                 'message': msg,
             }
         except Exception as e:
-            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'message': str(e)}
+            return {'ok': False, 'mock_mode': False, 'status_code': None, 'balance': 0.0, 'outbound_ip': outbound_ip, 'transport_mode': transport_mode, 'message': str(e)}
 
     @staticmethod
     def _classify_api_error(raw_msg, status_code=200):
@@ -141,12 +187,7 @@ class MegaCenterService:
             return 0.0
 
         try:
-            response = requests.post(
-                'https://megatec-center.com/api/rest.php',
-                data={'request': 'balance'},
-                headers=cls._build_headers(username, api_key),
-                timeout=10
-            )
+            response = cls._post_rest({'request': 'balance'}, username, api_key, timeout=10)
 
             if response.status_code == 200:
                 resp_json = response.json()
@@ -229,12 +270,7 @@ class MegaCenterService:
                 if player_identifier:
                     payload['player_id'] = player_identifier
 
-            response = requests.post(
-                'https://megatec-center.com/api/rest.php',
-                data=payload,
-                headers=cls._build_headers(username, api_key),
-                timeout=25
-            )
+            response = cls._post_rest(payload, username, api_key, timeout=25)
 
             resp_json = {}
             try:
@@ -463,12 +499,7 @@ class MegaCenterService:
                 'id': clean_order_id,
             }
 
-            response = requests.post(
-                'https://megatec-center.com/api/rest.php',
-                data=payload,
-                headers=cls._build_headers(username, api_key),
-                timeout=15
-            )
+            response = cls._post_rest(payload, username, api_key, timeout=15)
 
             resp_json = {}
             try:

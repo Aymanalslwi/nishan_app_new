@@ -839,18 +839,11 @@ def debug_mega_center(request, order_id):
     try:
         from api.services.mega_center_service import MegaCenterService
         username, api_key, mock_mode = MegaCenterService._get_credentials()
-        import requests
-        headers = MegaCenterService._build_headers(username, api_key)
         payload = {
             'request': 'orderstatus',
             'id': order_id
         }
-        response = requests.post(
-            'https://megatec-center.com/api/rest.php',
-            data=payload,
-            headers=headers,
-            timeout=15
-        )
+        response = MegaCenterService._post_rest(payload, username, api_key, timeout=15)
         return JsonResponse({
             'status_code': response.status_code,
             'raw_text': response.text,

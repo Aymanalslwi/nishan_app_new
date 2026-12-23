@@ -674,6 +674,8 @@ def settings_save(request):
         ad_box_target_user = request.POST.get('AD_BOX_TARGET_USER', '').strip()
         mega_username = request.POST.get('MEGA_CENTER_USERNAME', '').strip()
         mega_api_key = request.POST.get('MEGA_CENTER_API_KEY', '').strip()
+        mega_relay_url = request.POST.get('MEGA_CENTER_RELAY_URL', '').strip()
+        mega_relay_secret = request.POST.get('MEGA_CENTER_RELAY_SECRET', '').strip()
         
         try:
             Setting.objects.update_or_create(key='APP_NAME', defaults={'value': app_name})
@@ -692,6 +694,9 @@ def settings_save(request):
                 Setting.objects.update_or_create(key='MEGA_CENTER_USERNAME', defaults={'value': mega_username})
             if mega_api_key:
                 Setting.objects.update_or_create(key='MEGA_CENTER_API_KEY', defaults={'value': mega_api_key})
+            Setting.objects.update_or_create(key='MEGA_CENTER_RELAY_URL', defaults={'value': mega_relay_url})
+            if mega_relay_secret:
+                Setting.objects.update_or_create(key='MEGA_CENTER_RELAY_SECRET', defaults={'value': mega_relay_secret})
             
             # Save any other dynamic setting fields
             handled_keys = {
@@ -699,6 +704,7 @@ def settings_save(request):
                 'TWILIO_SMS_KEY', 'SUPPORT_WHATSAPP', 'APP_VERSION', 'FORCE_UPDATE',
                 'UNITY_ANDROID_GAME_ID', 'UNITY_REWARDED_ID', 'UNITY_INTERSTITIAL_ID',
                 'UNITY_TEST_MODE', 'AD_BOX_TARGET_USER', 'MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY',
+                'MEGA_CENTER_RELAY_URL', 'MEGA_CENTER_RELAY_SECRET',
             }
             for key, val in request.POST.items():
                 if key not in handled_keys:
@@ -1217,10 +1223,16 @@ def settings_view(request):
     for s in standard_settings:
         settings_dict[s.key] = s.value
         
-    other_settings = Setting.objects.exclude(key__in=standard_keys + ['MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY'])
+    other_settings = Setting.objects.exclude(
+        key__in=standard_keys + [
+            'MEGA_CENTER_USERNAME', 'MEGA_CENTER_API_KEY',
+            'MEGA_CENTER_RELAY_URL', 'MEGA_CENTER_RELAY_SECRET',
+        ]
+    )
 
     from api.services.mega_center_service import MegaCenterService
-    active_mega_user, active_mega_key, _ = MegaCenterService._get_credentials()
+    active_mega_user, active_mega_key, _ = MegaCenterService._get_credentials(use_cache=False)
+    active_relay_url, active_relay_secret, _ = MegaCenterService._get_transport_config(use_cache=False)
     mega_health = MegaCenterService.check_connection_health()
     
     context = {
@@ -1228,6 +1240,8 @@ def settings_view(request):
         'other_settings': other_settings,
         'mega_username_effective': active_mega_user,
         'mega_has_key': bool(active_mega_key),
+        'mega_relay_url': active_relay_url,
+        'mega_has_relay_secret': bool(active_relay_secret),
         'mega_health': mega_health,
         'active_tab': 'settings'
     }
