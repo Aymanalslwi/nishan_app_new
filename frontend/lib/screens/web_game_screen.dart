@@ -167,9 +167,11 @@ class _WebGameScreenState extends State<WebGameScreen> {
       final data = jsonDecode(raw) as Map<String, dynamic>;
       if (data['type'] == 'round_end') {
         final won = data['won'] == true;
+        final draw = data['draw'] == true;
+        final reason = data['reason']?.toString();
         final score = (data['score'] is num) ? (data['score'] as num).toInt() : 0;
         final elapsed = (data['elapsed'] is num) ? (data['elapsed'] as num).toInt() : 0;
-        _onRoundEnded(won: won, score: score, elapsed: elapsed);
+        _onRoundEnded(won: won, draw: draw, reason: reason, score: score, elapsed: elapsed);
       }
     } catch (_) {}
   }
@@ -186,6 +188,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
 
   Future<void> _onRoundEnded({
     required bool won,
+    bool draw = false,
+    String? reason,
     required int score,
     required int elapsed,
   }) async {
@@ -214,6 +218,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
         sessionToken: _sessionToken!,
         score: score,
         won: won,
+        draw: draw,
       );
       if (winRes['status'] == 'success') {
         lbEarned = (winRes['lb_points_earned'] is num) ? (winRes['lb_points_earned'] as num).toInt() : 0;
@@ -248,6 +253,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
           _adCooldownSeconds = (winRes['ad_cooldown_seconds'] as num).toInt();
         }
         canDoubleStars = won &&
+            !draw &&
             !starTankEmpty &&
             lbEarned > 0 &&
             _adsSupported &&
@@ -255,6 +261,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
             _adCooldownSeconds == 0 &&
             (winRes['can_double_stars'] == true);
         canLossAd = !won &&
+            !draw &&
             !starTankEmpty &&
             _adsSupported &&
             _remainingClaims > 0 &&
@@ -366,6 +373,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
         isDark: isDark,
         isAr: isAr,
         won: won,
+        draw: draw,
+        reason: reason,
         accentColor: widget.accentColor,
         score: score,
         elapsed: elapsed,
@@ -398,12 +407,9 @@ class _WebGameScreenState extends State<WebGameScreen> {
 
     if (nextAction == 'replay') {
       await _restartRound(triggerTransitionAd: true);
-    } else if (nextAction == 'exit') {
+    } else {
       await AdHelper.maybeShowGameTransitionInterstitial(context, authToken: auth.token);
       if (mounted) Navigator.of(context).pop();
-    } else {
-      _sessionToken = null;
-      await _prepareRound();
     }
   }
 
@@ -526,6 +532,8 @@ class _RoundResultDialog extends StatefulWidget {
   final bool isDark;
   final bool isAr;
   final bool won;
+  final bool draw;
+  final String? reason;
   final Color accentColor;
   final int score;
   final int elapsed;
@@ -548,6 +556,8 @@ class _RoundResultDialog extends StatefulWidget {
     required this.isDark,
     required this.isAr,
     required this.won,
+    this.draw = false,
+    this.reason,
     required this.accentColor,
     required this.score,
     required this.elapsed,
@@ -649,7 +659,12 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
     final mutedCol = widget.isDark ? Colors.white70 : Colors.black54;
     final showStars = !widget.starTankEmpty && (_roundStars > 0 || widget.canLossAd);
     final showAdButton = !_boostDone && widget.onWatchAdAndBoost != null && (widget.canDoubleStars || widget.canLossAd);
-    final accent = widget.won ? const Color(0xFF10B981) : widget.accentColor;
+    final accent = widget.won
+        ? const Color(0xFF10B981)
+        : (widget.draw ? const Color(0xFF38BDF8) : widget.accentColor);
+    final badgeColor = widget.won
+        ? const Color(0xFF10B981)
+        : (widget.draw ? const Color(0xFF38BDF8) : const Color(0xFFF59E0B));
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -683,15 +698,16 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
                     padding: const EdgeInsets.all(15),
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: (widget.won ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
-                          .withValues(alpha: 0.15),
+                      color: badgeColor.withValues(alpha: 0.15),
                     ),
                     child: Icon(
                       widget.won
                           ? (_boostDone ? Icons.auto_awesome_rounded : Icons.emoji_events_rounded)
-                          : (_boostDone ? Icons.star_rounded : Icons.sports_esports_rounded),
+                          : (widget.draw
+                              ? Icons.handshake_rounded
+                              : (_boostDone ? Icons.star_rounded : Icons.sports_esports_rounded)),
                       size: 40,
-                      color: widget.won ? const Color(0xFF10B981) : const Color(0xFFF59E0B),
+                      color: badgeColor,
                     ),
                   ),
                 );
@@ -703,12 +719,22 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
                   ? (_boostDone
                       ? (widget.isAr ? '🎉 تم مضاعفة النجوم بنجاح!' : '🎉 Stars Doubled!')
                       : (widget.isAr ? 'انتصار رائع!' : 'Victory!'))
-                  : (_boostDone
-                      ? (widget.isAr ? '⭐ تم تعويضك بالنجوم!' : '⭐ Stars Awarded!')
-                      : (widget.isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again')),
+                  : (widget.draw
+                      ? (widget.isAr ? 'تعادل!' : 'Draw!')
+                      : (_boostDone
+                          ? (widget.isAr ? '⭐ تم تعويضك بالنجوم!' : '⭐ Stars Awarded!')
+                          : (widget.isAr ? 'انتهت الجولة — حاول مجدداً' : 'Round Over — Try Again'))),
               textAlign: TextAlign.center,
               style: TextStyle(color: textCol, fontSize: 18.5, fontWeight: FontWeight.w900),
             ),
+            if (widget.reason != null && widget.reason!.trim().isNotEmpty) ...[
+              const SizedBox(height: 4),
+              Text(
+                widget.reason!.trim(),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: badgeColor, fontSize: 12.5, fontWeight: FontWeight.w800),
+              ),
+            ],
             const SizedBox(height: 5),
             Text(
               widget.isAr

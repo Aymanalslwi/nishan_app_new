@@ -543,6 +543,7 @@ class ApiService {
     required String sessionToken,
     required int score,
     required bool won,
+    bool draw = false,
   }) async {
     try {
       final response = await http
@@ -553,6 +554,7 @@ class ApiService {
               'session_token': sessionToken,
               'score': score,
               'won': won,
+              'draw': draw,
             }),
           )
           .timeout(const Duration(seconds: 12));

@@ -51,7 +51,7 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
     {
       'key': 'chess_blitz', 'category': 'classic',
       'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
-      'goal_ar': 'تفوّق بالقطع (60-90ث)', 'goal_en': 'Rapid chess (60-90s)',
+      'goal_ar': 'شطرنج 5 دقائق (5+5)', 'goal_en': '5+5 Min Blitz Chess',
       'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'lb_min': 16, 'lb_max': 31, 'accent': '#10B981',
     },
     {

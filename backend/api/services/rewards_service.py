@@ -66,8 +66,8 @@ class RewardsService:
         'chess_blitz': {
             'key': 'chess_blitz', 'category': 'classic',
             'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
-            'desc_ar': 'تفوّق بقيمة القطع المأسورة أو كش مات قبل انتهاء الوقت', 'desc_en': 'Out-capture the AI or checkmate before timeout',
-            'goal_ar': 'شطرنج خاطف (60-90ث)', 'goal_en': 'Rapid chess (60-90s)',
+            'desc_ar': 'مباراة 5 دقائق لكل طرف — كش مات أو انتهاء وقت الخصم', 'desc_en': '5-min clock each — win by checkmate or timeout',
+            'goal_ar': 'شطرنج 5 دقائق (5+5)', 'goal_en': '5+5 Min Blitz Chess',
             'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'accent': '#10B981',
         },
         'billiards_pro': {
@@ -769,9 +769,9 @@ class RewardsService:
         }
 
     @classmethod
-    def record_game_win(cls, user, session_token, score=0, won=True, client_ip=None):
+    def record_game_win(cls, user, session_token, score=0, won=True, draw=False, client_ip=None):
         """
-        Records a completed round (win or loss) inside weekly stage progression & daily tanks.
+        Records a completed round (win, draw, or loss) inside weekly stage progression & daily tanks.
         """
         try:
             parsed_uuid = uuid.UUID(str(session_token))
@@ -818,6 +818,79 @@ class RewardsService:
             remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
             ads_allowed = cls._is_ad_box_allowed_for_user(locked_user)
             loss_min_stars = cls.get_loss_min_stars(game_cfg)
+
+            if draw and not won:
+                played_enough = elapsed_seconds >= game_cfg['min_seconds']
+                lb_added = 0
+                cap_reached = remaining_star_rounds <= 0
+                lb_res = {}
+                if played_enough and not session.leaderboard_awarded:
+                    lb_res = cls._award_session_lb_points_locked(
+                        locked_user,
+                        session,
+                        game_cfg,
+                        today,
+                        force_stars=1,
+                        increment_wins=False,
+                    )
+                    cap_reached = bool(lb_res.get('cap_reached', False))
+                    lb_added = int(lb_res.get('points_added', 0) or 0)
+                    if not cap_reached and lb_added > 0:
+                        newly_unlocked, stage_points_added = cls.unlock_crossed_stages_locked(
+                            locked_user,
+                            lb_res['week_key'],
+                            lb_res['my_week_score'],
+                        )
+                session.score = max(session.score, safe_score)
+                session.won = False
+                if session.status == 'started':
+                    session.status = 'won'
+                session.completed_at = session.completed_at or now
+                if client_ip and not session.ip_address:
+                    session.ip_address = client_ip
+                session.save(update_fields=[
+                    'status', 'completed_at', 'score', 'won',
+                    'leaderboard_awarded', 'leaderboard_points', 'ip_address',
+                ])
+
+                if 'my_week_score' in lb_res:
+                    week_key = lb_res['week_key']
+                    my_score = lb_res['my_week_score']
+                    my_rank = lb_res['my_week_rank']
+                else:
+                    lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
+                    week_key = lb_info['week_key']
+                    my_score = lb_info['my_score']
+                    my_rank = lb_info['my_rank']
+
+                daily_star_rounds = cls._today_star_rounds_count(locked_user.id, today)
+                remaining_star_rounds = max(0, cls.MAX_DAILY_STAR_ROUNDS - daily_star_rounds)
+                star_tank_empty = bool(cap_reached or (played_enough and lb_added <= 0))
+                stages_info = cls.build_stages_status(locked_user, week_key, my_score)
+                return {
+                    'status': 'success',
+                    'won': False,
+                    'draw': True,
+                    'lb_points_earned': lb_added,
+                    'star_tank_empty': star_tank_empty,
+                    'cap_reached': star_tank_empty,
+                    'can_double_stars': False,
+                    'can_loss_ad': False,
+                    'can_claim_box': False,
+                    'my_week_score': my_score,
+                    'my_week_rank': my_rank,
+                    'daily_star_rounds': daily_star_rounds,
+                    'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
+                    'remaining_star_rounds': remaining_star_rounds,
+                    'daily_claims': daily_claims,
+                    'max_daily_claims': cls.MAX_DAILY_REWARDED_CLAIMS,
+                    'remaining_claims': remaining_claims,
+                    'ad_cooldown_seconds': ad_cooldown,
+                    'newly_unlocked_stages': newly_unlocked,
+                    'stage_points_added': stage_points_added,
+                    'total_points': locked_user.points,
+                    **stages_info,
+                }
 
             if not won:
                 # Anti-suicide protection: require real play duration >= min_seconds before showing loss ad
@@ -1077,6 +1150,11 @@ class RewardsService:
                 }
 
             if won:
+                if not session.won:
+                    return {
+                        'status': 'error',
+                        'message': 'مضاعفة النجوم متاحة لجولات الفوز فقط.',
+                    }
                 if safe_score < game_cfg['min_score'] and not session.won:
                     return {
                         'status': 'error',

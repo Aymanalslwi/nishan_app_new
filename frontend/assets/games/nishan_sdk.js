@@ -123,7 +123,7 @@
     if (ov) ov.classList.remove('show');
   }
 
-  function postEnd(won, customScore) {
+  function postEnd(won, customScore, extra) {
     if (ended) return;
     ended = true;
     finishingWait = false;
@@ -131,18 +131,21 @@
     if (victoryTimer) clearTimeout(victoryTimer);
     if (waitTimer) clearInterval(waitTimer);
     const finalScore = customScore !== undefined ? customScore : score;
-    if (!won) beep(200, 0.14);
+    const isDraw = !!(extra && extra.draw);
+    if (!won && !isDraw) beep(200, 0.14);
     if (window.NishanGameChannel && window.NishanGameChannel.postMessage) {
       window.NishanGameChannel.postMessage(JSON.stringify({
         type: 'round_end',
         won: !!won,
+        draw: isDraw,
+        reason: (extra && extra.reason) ? String(extra.reason) : null,
         score: finalScore,
         elapsed: elapsed,
       }));
     }
   }
 
-  function triggerVictory(customScore, customSubAr, customSubEn) {
+  function triggerVictory(customScore, customSubAr, customSubEn, extra) {
     if (ended || finishingWait) return;
     missionComplete = true;
     finishingWait = true;
@@ -155,7 +158,7 @@
     if (victoryTimer) clearTimeout(victoryTimer);
     victoryTimer = setTimeout(() => {
       ended = false;
-      postEnd(true, customScore);
+      postEnd(true, customScore, extra);
     }, 550);
   }
 
@@ -235,12 +238,12 @@
     checkAutoWin();
   }
 
-  function finishWithWait(won, customScore) {
-    if (!won) { postEnd(false, customScore); return; }
+  function finishWithWait(won, customScore, extra) {
+    if (!won) { postEnd(false, customScore, extra); return; }
     const finalScore = Math.max(minScore, customScore !== undefined ? customScore : score);
     if (score < finalScore) score = finalScore;
     if (elapsed >= minSeconds) {
-      triggerVictory(finalScore);
+      triggerVictory(finalScore, extra && extra.subAr, extra && extra.subEn, extra);
       return;
     }
     if (finishingWait || ended) return;
@@ -260,7 +263,7 @@
       if (elapsed >= minSeconds) {
         clearInterval(waitTimer);
         finishingWait = false;
-        triggerVictory(finalScore);
+        triggerVictory(finalScore, extra && extra.subAr, extra && extra.subEn, extra);
       } else {
         elapsed++;
         const tmEl = document.getElementById('timer');
@@ -269,6 +272,20 @@
     };
     tickWait();
     waitTimer = setInterval(tickWait, 1000);
+  }
+
+  function drawRound(customScore, reasonAr, reasonEn) {
+    if (ended || finishingWait) return;
+    finishingWait = true;
+    beep(440, 0.08, 'triangle');
+    setTimeout(() => beep(494, 0.12, 'triangle'), 110);
+    const reasonText = isAr ? (reasonAr || 'انتهت المباراة بالتعادل') : (reasonEn || 'Match ended in a draw');
+    showOverlay('🤝', isAr ? 'تعادل!' : 'Draw!', reasonText);
+    if (victoryTimer) clearTimeout(victoryTimer);
+    victoryTimer = setTimeout(() => {
+      ended = false;
+      postEnd(false, customScore, { draw: true, reason: reasonText });
+    }, 650);
   }
 
   function setupButtons() {
@@ -296,6 +313,8 @@
     getScore: () => score,
     getElapsed: () => elapsed,
     isEnded: () => ended || finishingWait,
+    isMuted: () => muted,
+    toggleMute: () => { muted = !muted; return muted; },
     goalReady,
     beep,
     playWinFanfare,
@@ -316,9 +335,10 @@
     addScore(d) { score = Math.max(0, score + Math.floor(d)); updateHud(); },
     refreshGoal() { updateHud(); },
     winStage(customScore, customSubAr, customSubEn) {
-      finishWithWait(true, customScore);
+      finishWithWait(true, customScore, { subAr: customSubAr, subEn: customSubEn });
     },
-    endRound(won, customScore) { postEnd(won, customScore); },
+    endRound(won, customScore, extra) { postEnd(won, customScore, extra); },
+    drawRound,
     finishWithWait,
     watchCanvas(canvas, onResize) {
       if (!onResize) return;

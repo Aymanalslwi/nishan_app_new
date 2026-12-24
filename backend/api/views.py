@@ -606,13 +606,15 @@ def record_game_win(request):
 
     session_token = request.data.get('session_token', '')
     score = request.data.get('score', 0)
-    won = request.data.get('won', True)
+    won = bool(request.data.get('won', True))
+    draw = bool(request.data.get('draw', False))
     ip = RewardsService.extract_client_ip(request)
     result = RewardsService.record_game_win(
         user,
         session_token=session_token,
         score=score,
         won=won,
+        draw=draw,
         client_ip=ip,
     )
     if result.get('status') == 'error':
