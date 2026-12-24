@@ -20,7 +20,7 @@ class RewardsScreen extends StatefulWidget {
   State<RewardsScreen> createState() => _RewardsScreenState();
 }
 
-class _RewardsScreenState extends State<RewardsScreen> {
+class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProviderStateMixin {
   bool _isLoading = false;
   int _dailyStarRounds = 0;
   int _maxDailyStarRounds = 20;
@@ -35,6 +35,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
   List<Map<String, dynamic>> _stages = _defaultStages;
   List<Map<String, dynamic>> _games = _defaultGames;
   Timer? _tickTimer;
+  late final AnimationController _mapPulseCtrl;
 
   static const List<Map<String, dynamic>> _defaultStages = [
     {'stage': 1, 'target_stars': 300, 'reward_points': 10, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start', 'unlocked': false},
@@ -196,6 +197,10 @@ class _RewardsScreenState extends State<RewardsScreen> {
   @override
   void initState() {
     super.initState();
+    _mapPulseCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1700),
+    )..repeat(reverse: true);
     _tickTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_adCooldownSeconds > 0 || _weekSecondsRemaining > 0) {
@@ -210,6 +215,7 @@ class _RewardsScreenState extends State<RewardsScreen> {
 
   @override
   void dispose() {
+    _mapPulseCtrl.dispose();
     _tickTimer?.cancel();
     super.dispose();
   }
@@ -596,6 +602,8 @@ class _RewardsScreenState extends State<RewardsScreen> {
                     starRemaining,
                     boostRemaining,
                   ),
+                  const SizedBox(height: 12),
+                  _buildWeeklyStagesMapCard(isDark, isAr),
                   const SizedBox(height: 14),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -674,22 +682,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
   ) {
     final starProgress = (_maxDailyStarRounds > 0 ? (starRemaining / _maxDailyStarRounds) : 0.0).clamp(0.0, 1.0);
     final boostProgress = (_maxDailyClaims > 0 ? (boostRemaining / _maxDailyClaims) : 0.0).clamp(0.0, 1.0);
-
-    Map<String, dynamic>? nextStage;
-    int prevTarget = 0;
-    for (final st in _stages) {
-      if (st['unlocked'] == true) {
-        prevTarget = (st['target_stars'] as num?)?.toInt() ?? prevTarget;
-      } else {
-        nextStage = st;
-        break;
-      }
-    }
-    final nextTarget = (nextStage?['target_stars'] as num?)?.toInt() ?? 0;
-    final nextReward = (nextStage?['reward_points'] as num?)?.toInt() ?? 0;
-    final stageProgress = nextStage == null
-        ? 1.0
-        : ((_myWeekScore - prevTarget) / (nextTarget - prevTarget).clamp(1, 999999)).clamp(0.0, 1.0);
 
     return Container(
       padding: const EdgeInsets.all(15),
@@ -773,137 +765,6 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          // Weekly Stages Road
-          Container(
-            padding: const EdgeInsets.all(11),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.white.withValues(alpha: 0.14)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.flag_rounded, color: Color(0xFFFDE047), size: 17),
-                        const SizedBox(width: 5),
-                        Text(
-                          isAr ? 'مسار المراحل الأسبوعي' : 'Weekly Stages Road',
-                          style: const TextStyle(color: Colors.white, fontSize: 12.5, fontWeight: FontWeight.w900),
-                        ),
-                      ],
-                    ),
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.gold.withValues(alpha: 0.18),
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Text(
-                        '$_myWeekScore ⭐  •  ${_formatShortTimer(_weekSecondsRemaining, isAr)}',
-                        style: const TextStyle(color: Color(0xFFFDE047), fontSize: 10.5, fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: stageProgress,
-                    minHeight: 6,
-                    backgroundColor: Colors.white.withValues(alpha: 0.12),
-                    valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF34D399)),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  nextStage == null
-                      ? (isAr
-                          ? '🏆 أكملت جميع مراحل الأسبوع! ($_claimedStagePoints/$_totalStagePoints نقطة)'
-                          : '🏆 All weekly stages cleared! ($_claimedStagePoints/$_totalStagePoints pts)')
-                      : (isAr
-                          ? 'المرحلة ${nextStage['stage']}: متبقي ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ لربح +$nextReward نقطة'
-                          : 'Stage ${nextStage['stage']}: ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ left for +$nextReward pts'),
-                  style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 9),
-                SizedBox(
-                  height: 54,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: _stages.length,
-                    separatorBuilder: (_, __) => const SizedBox(width: 7),
-                    itemBuilder: (_, idx) {
-                      final st = _stages[idx];
-                      final stNum = (st['stage'] ?? (idx + 1)) as int;
-                      final target = (st['target_stars'] ?? 0) as int;
-                      final reward = (st['reward_points'] ?? 0) as int;
-                      final unlocked = st['unlocked'] == true;
-                      final isNext = nextStage != null && nextStage['stage'] == stNum;
-
-                      return Container(
-                        width: 78,
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: unlocked
-                              ? const Color(0xFF10B981).withValues(alpha: 0.22)
-                              : (isNext ? AppColors.gold.withValues(alpha: 0.20) : Colors.white.withValues(alpha: 0.06)),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: unlocked
-                                ? const Color(0xFF34D399)
-                                : (isNext ? AppColors.gold : Colors.white24),
-                            width: isNext ? 1.4 : 1.0,
-                          ),
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                if (unlocked)
-                                  const Icon(Icons.check_circle_rounded, color: Color(0xFF34D399), size: 12)
-                                else
-                                  Text(
-                                    '#$stNum',
-                                    style: TextStyle(
-                                      color: isNext ? const Color(0xFFFDE047) : Colors.white60,
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w900,
-                                    ),
-                                  ),
-                                const SizedBox(width: 3),
-                                Text(
-                                  '+$reward',
-                                  style: TextStyle(
-                                    color: unlocked ? const Color(0xFF6EE7B7) : Colors.white,
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '$target ⭐',
-                              style: const TextStyle(color: Colors.white70, fontSize: 9.5, fontWeight: FontWeight.w700),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 10),
           // Dual Daily Tanks: Stars Tank + Ad Boost Tank
           Row(
             children: [
@@ -941,6 +802,398 @@ class _RewardsScreenState extends State<RewardsScreen> {
             ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildWeeklyStagesMapCard(bool isDark, bool isAr) {
+    Map<String, dynamic>? nextStage;
+    int nextIndex = _stages.length;
+    int prevTarget = 0;
+    for (int i = 0; i < _stages.length; i++) {
+      final st = _stages[i];
+      if (st['unlocked'] == true) {
+        prevTarget = (st['target_stars'] as num?)?.toInt() ?? prevTarget;
+      } else {
+        nextStage = st;
+        nextIndex = i;
+        break;
+      }
+    }
+    final nextTarget = (nextStage?['target_stars'] as num?)?.toInt() ?? 0;
+    final nextReward = (nextStage?['reward_points'] as num?)?.toInt() ?? 0;
+    final nextTitle = (isAr ? (nextStage?['title_ar']) : (nextStage?['title_en']))?.toString() ?? '';
+    final segmentFraction = nextStage == null
+        ? 1.0
+        : ((_myWeekScore - prevTarget) / (nextTarget - prevTarget).clamp(1, 999999)).clamp(0.0, 1.0);
+
+    final bgColors = isDark
+        ? const [Color(0xFF07234B), Color(0xFF0D3366)]
+        : const [Color(0xFFF3F8FF), Color(0xFFEBF7F3)];
+    final borderColor = isDark
+        ? const Color(0xFF34D399).withValues(alpha: 0.30)
+        : const Color(0xFF93C5FD).withValues(alpha: 0.55);
+    final titleColor = isDark ? Colors.white : AppColors.royalBlue;
+    final subColor = isDark ? Colors.white70 : const Color(0xFF475569);
+
+    const double stepW = 98.0;
+    const double padX = 56.0;
+    final count = _stages.length;
+    final double mapW = (padX * 2) + ((count - 1).clamp(0, 20) * stepW);
+    final List<Offset> nodes = [
+      for (int i = 0; i < count; i++) Offset(padX + i * stepW, i.isEven ? 86.0 : 50.0),
+    ];
+
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: bgColors,
+        ),
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: borderColor, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: (isDark ? Colors.black : const Color(0xFF021B4A)).withValues(alpha: isDark ? 0.25 : 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(7),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF10B981).withValues(alpha: 0.16),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(Icons.map_rounded, color: Color(0xFF10B981), size: 18),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isAr ? 'خريطة مراحل الأسبوع' : 'Weekly Journey Map',
+                      style: TextStyle(color: titleColor, fontSize: 14.5, fontWeight: FontWeight.w900),
+                    ),
+                    Text(
+                      nextStage == null
+                          ? (isAr
+                              ? '🏆 أكملت كل المراحل! ($_claimedStagePoints/$_totalStagePoints نقطة)'
+                              : '🏆 All stages cleared! ($_claimedStagePoints/$_totalStagePoints pts)')
+                          : (isAr
+                              ? '$nextTitle • متبقي ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ لـ +$nextReward نقطة'
+                              : '$nextTitle • ${(nextTarget - _myWeekScore).clamp(0, nextTarget)} ⭐ to +$nextReward pts'),
+                      style: TextStyle(color: subColor, fontSize: 11, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withValues(alpha: 0.10) : Colors.white,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.gold.withValues(alpha: 0.4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      '$_myWeekScore ⭐',
+                      style: TextStyle(
+                        color: isDark ? const Color(0xFFFDE047) : const Color(0xFFD97706),
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      _formatShortTimer(_weekSecondsRemaining, isAr),
+                      style: TextStyle(color: subColor, fontSize: 9.5, fontWeight: FontWeight.w700),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // Smooth winding hill-and-valley map canvas
+          ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              height: 174,
+              decoration: BoxDecoration(
+                color: isDark
+                    ? Colors.black.withValues(alpha: 0.18)
+                    : Colors.white.withValues(alpha: 0.72),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: isDark ? Colors.white.withValues(alpha: 0.08) : const Color(0xFFDBEAFE),
+                ),
+              ),
+              child: Directionality(
+                textDirection: TextDirection.ltr,
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  physics: const BouncingScrollPhysics(),
+                  child: SizedBox(
+                    width: mapW,
+                    height: 174,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned.fill(
+                          child: CustomPaint(
+                            painter: _StagesMapPathPainter(
+                              points: nodes,
+                              activeIndex: nextIndex,
+                              segmentFraction: segmentFraction,
+                              isDark: isDark,
+                            ),
+                          ),
+                        ),
+                        for (int i = 0; i < count; i++)
+                          _buildMapNode(
+                            stage: _stages[i],
+                            index: i,
+                            total: count,
+                            center: nodes[i],
+                            isNext: nextStage != null && i == nextIndex,
+                            progressRing: (nextStage != null && i == nextIndex) ? segmentFraction : 0.0,
+                            isDark: isDark,
+                            isAr: isAr,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMapNode({
+    required Map<String, dynamic> stage,
+    required int index,
+    required int total,
+    required Offset center,
+    required bool isNext,
+    required double progressRing,
+    required bool isDark,
+    required bool isAr,
+  }) {
+    final stNum = (stage['stage'] ?? (index + 1)) as int;
+    final target = (stage['target_stars'] ?? 0) as int;
+    final reward = (stage['reward_points'] ?? 0) as int;
+    final unlocked = stage['unlocked'] == true;
+    final isFinal = index == total - 1;
+    final labelBg = unlocked
+        ? const Color(0xFF10B981).withValues(alpha: isDark ? 0.22 : 0.14)
+        : (isNext
+            ? AppColors.gold.withValues(alpha: isDark ? 0.24 : 0.18)
+            : (isDark ? Colors.white.withValues(alpha: 0.07) : const Color(0xFFF1F5F9)));
+
+    return Positioned(
+      left: center.dx - 44,
+      top: center.dy - 26,
+      width: 88,
+      child: GestureDetector(
+        onTap: () => _showStageDetailSheet(stage, isNext, isDark, isAr),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            AnimatedBuilder(
+              animation: _mapPulseCtrl,
+              builder: (_, child) {
+                final pulse = isNext ? (1.0 + _mapPulseCtrl.value * 0.07) : 1.0;
+                return Transform.scale(scale: pulse, child: child);
+              },
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  if (isNext)
+                    SizedBox(
+                      width: 52,
+                      height: 52,
+                      child: CircularProgressIndicator(
+                        value: progressRing.clamp(0.06, 1.0),
+                        strokeWidth: 3.2,
+                        backgroundColor: AppColors.gold.withValues(alpha: 0.22),
+                        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFF59E0B)),
+                      ),
+                    ),
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: unlocked
+                          ? const LinearGradient(colors: [Color(0xFF10B981), Color(0xFF059669)])
+                          : (isNext
+                              ? const LinearGradient(colors: [Color(0xFFF59E0B), Color(0xFFD97706)])
+                              : LinearGradient(
+                                  colors: isDark
+                                      ? const [Color(0xFF1E3A5F), Color(0xFF152946)]
+                                      : const [Color(0xFFE2E8F0), Color(0xFFCBD5E1)],
+                                )),
+                      border: Border.all(
+                        color: unlocked
+                            ? const Color(0xFF6EE7B7)
+                            : (isNext ? const Color(0xFFFDE047) : (isDark ? Colors.white24 : Colors.white)),
+                        width: 2.0,
+                      ),
+                      boxShadow: [
+                        if (unlocked || isNext)
+                          BoxShadow(
+                            color: (unlocked ? const Color(0xFF10B981) : const Color(0xFFF59E0B))
+                                .withValues(alpha: 0.35),
+                            blurRadius: 12,
+                          ),
+                      ],
+                    ),
+                    child: Center(
+                      child: unlocked
+                          ? const Icon(Icons.check_rounded, color: Colors.white, size: 22)
+                          : (isFinal
+                              ? Icon(
+                                  Icons.workspace_premium_rounded,
+                                  color: isNext ? Colors.white : (isDark ? const Color(0xFFFDE047) : const Color(0xFFD97706)),
+                                  size: 21,
+                                )
+                              : Text(
+                                  '$stNum',
+                                  style: TextStyle(
+                                    color: isNext ? Colors.white : (isDark ? Colors.white70 : const Color(0xFF334155)),
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                )),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 5),
+            Directionality(
+              textDirection: isAr ? TextDirection.rtl : TextDirection.ltr,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(
+                  color: labelBg,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: unlocked
+                        ? const Color(0xFF34D399).withValues(alpha: 0.45)
+                        : (isNext ? AppColors.gold.withValues(alpha: 0.5) : Colors.transparent),
+                  ),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      isAr ? '+$reward نقطة' : '+$reward pts',
+                      style: TextStyle(
+                        color: unlocked
+                            ? (isDark ? const Color(0xFF6EE7B7) : const Color(0xFF047857))
+                            : (isNext
+                                ? (isDark ? const Color(0xFFFDE047) : const Color(0xFFB45309))
+                                : (isDark ? Colors.white : const Color(0xFF1E293B))),
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      '$target ⭐',
+                      style: TextStyle(
+                        color: isDark ? Colors.white70 : const Color(0xFF64748B),
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _showStageDetailSheet(Map<String, dynamic> stage, bool isNext, bool isDark, bool isAr) {
+    final stNum = (stage['stage'] ?? 1) as int;
+    final target = (stage['target_stars'] ?? 0) as int;
+    final reward = (stage['reward_points'] ?? 0) as int;
+    final unlocked = stage['unlocked'] == true;
+    final stTitle = (isAr ? stage['title_ar'] : stage['title_en'])?.toString() ?? '';
+    final rem = (target - _myWeekScore).clamp(0, target);
+    final surface = isDark ? AppColors.darkSurface : Colors.white;
+    final textCol = isDark ? Colors.white : AppColors.royalBlue;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(color: Colors.grey.withValues(alpha: 0.35), borderRadius: BorderRadius.circular(4)),
+            ),
+            const SizedBox(height: 14),
+            CircleAvatar(
+              radius: 26,
+              backgroundColor: (unlocked ? const Color(0xFF10B981) : AppColors.gold).withValues(alpha: 0.18),
+              child: Icon(
+                unlocked ? Icons.check_circle_rounded : (isNext ? Icons.flag_rounded : Icons.lock_outline_rounded),
+                color: unlocked ? const Color(0xFF10B981) : AppColors.gold,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              isAr ? 'المرحلة $stNum: $stTitle' : 'Stage $stNum: $stTitle',
+              style: TextStyle(color: textCol, fontSize: 16.5, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              unlocked
+                  ? (isAr ? 'تم فتح هذه المرحلة وإضافة +$reward نقطة لمحفظتك ✓' : 'Unlocked! +$reward wallet pts added ✓')
+                  : (isAr
+                      ? 'الهدف: $target نجمة • المكافأة: +$reward نقطة (متبقي $rem ⭐)'
+                      : 'Goal: $target stars • Reward: +$reward pts ($rem ⭐ left)'),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: isDark ? Colors.white70 : Colors.black54, fontSize: 13, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: unlocked ? const Color(0xFF10B981) : AppColors.gold,
+                  foregroundColor: unlocked ? Colors.white : const Color(0xFF0F172A),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
+                ),
+                child: Text(isAr ? 'حسناً' : 'OK', style: const TextStyle(fontWeight: FontWeight.w900)),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1177,4 +1430,86 @@ class _RewardsScreenState extends State<RewardsScreen> {
       ),
     );
   }
+}
+
+class _StagesMapPathPainter extends CustomPainter {
+  final List<Offset> points;
+  final int activeIndex;
+  final double segmentFraction;
+  final bool isDark;
+
+  _StagesMapPathPainter({
+    required this.points,
+    required this.activeIndex,
+    required this.segmentFraction,
+    required this.isDark,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (points.length < 2) return;
+
+    // Subtle ambient twilight dots for calm atmosphere
+    final dotPaint = Paint()
+      ..color = (isDark ? Colors.white : const Color(0xFF38BDF8)).withValues(alpha: isDark ? 0.08 : 0.14);
+    for (int i = 0; i < points.length; i++) {
+      final p = points[i];
+      canvas.drawCircle(Offset(p.dx - 24, i.isEven ? 22 : size.height - 20), 2.2, dotPaint);
+      canvas.drawCircle(Offset(p.dx + 28, i.isEven ? 30 : 20), 1.6, dotPaint);
+    }
+
+    final trackPaint = Paint()
+      ..color = (isDark ? Colors.white : const Color(0xFF94A3B8)).withValues(alpha: isDark ? 0.16 : 0.30)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.0
+      ..strokeCap = StrokeCap.round;
+
+    final glowPaint = Paint()
+      ..color = const Color(0xFF10B981).withValues(alpha: isDark ? 0.25 : 0.20)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11.0
+      ..strokeCap = StrokeCap.round;
+
+    final litPaint = Paint()
+      ..shader = const LinearGradient(
+        colors: [Color(0xFF10B981), Color(0xFFF59E0B)],
+      ).createShader(Rect.fromLTWH(0, 0, size.width, size.height))
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 5.5
+      ..strokeCap = StrokeCap.round;
+
+    for (int i = 0; i < points.length - 1; i++) {
+      final p0 = points[i];
+      final p1 = points[i + 1];
+      final midX = (p0.dx + p1.dx) / 2;
+      final seg = Path()
+        ..moveTo(p0.dx, p0.dy)
+        ..cubicTo(midX, p0.dy, midX, p1.dy, p1.dx, p1.dy);
+      canvas.drawPath(seg, trackPaint);
+
+      double fillFrac = 0.0;
+      if (i + 1 < activeIndex) {
+        fillFrac = 1.0;
+      } else if (i + 1 == activeIndex) {
+        fillFrac = segmentFraction;
+      } else if (activeIndex >= points.length) {
+        fillFrac = 1.0;
+      }
+
+      if (fillFrac > 0.01) {
+        for (final metric in seg.computeMetrics()) {
+          final partial = metric.extractPath(0, metric.length * fillFrac.clamp(0.0, 1.0));
+          canvas.drawPath(partial, glowPaint);
+          canvas.drawPath(partial, litPaint);
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _StagesMapPathPainter old) =>
+      old.activeIndex != activeIndex ||
+      old.segmentFraction != segmentFraction ||
+      old.isDark != isDark ||
+      old.points.length != points.length;
 }
