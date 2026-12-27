@@ -153,7 +153,7 @@ if DATABASE_URL and os.getenv('USE_LOCAL_DB', 'False').lower() != 'true':
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
-            conn_max_age=0 if _is_migration_cmd else 600,
+            conn_max_age=0 if _is_migration_cmd else 30,
             conn_health_checks=True,
             ssl_require=True,
         )

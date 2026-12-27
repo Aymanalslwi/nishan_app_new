@@ -231,6 +231,11 @@ class TopupService:
                     close_old_connections()
 
             threading.Thread(target=run_async, daemon=True).start()
+            try:
+                from api.services.background_tasks import notify_pending_topup
+                notify_pending_topup()
+            except Exception:
+                pass
 
         logger.info(f"Topup created for user {user.username}: {amount_int} points for {game.name}. Status: {tx.status}")
 
