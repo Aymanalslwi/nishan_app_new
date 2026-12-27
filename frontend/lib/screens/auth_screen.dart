@@ -164,7 +164,7 @@ class _AuthScreenState extends State<AuthScreen> with TickerProviderStateMixin {
 
     if (success) {
       Navigator.pushReplacementNamed(context, '/home');
-    } else {
+    } else if (!authProvider.googleCancelled) {
       AppNotifications.showError(context, authProvider.error ?? context.tr('google_sign_in_failed'));
     }
   }

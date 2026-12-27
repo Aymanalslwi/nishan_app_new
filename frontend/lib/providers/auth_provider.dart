@@ -7,12 +7,16 @@ import '../services/cache_service.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 class AuthProvider with ChangeNotifier {
+  static const String _googleServerClientId =
+      '741433562163-ue51v8nskfn7e8p3ntragime0n2jlnsb.apps.googleusercontent.com';
+
   User? _user;
   String? _token;
   bool _isGuest = false;
   bool _isAdmin = false;
   bool _isLoading = false;
   bool _isGoogleLoading = false;
+  bool _googleCancelled = false;
   String? _error;
 
   User? get user => _user;
@@ -20,6 +24,7 @@ class AuthProvider with ChangeNotifier {
   bool get isGuest => _isGuest;
   bool get isLoading => _isLoading;
   bool get isGoogleLoading => _isGoogleLoading;
+  bool get googleCancelled => _googleCancelled;
   String? get error => _error;
   bool get isAuthenticated => _token != null && !_isGuest;
   bool get isAdmin => _isAdmin;
@@ -212,15 +217,20 @@ class AuthProvider with ChangeNotifier {
 
   Future<bool> googleSignIn() async {
     _isGoogleLoading = true;
+    _googleCancelled = false;
     _error = null;
     notifyListeners();
     
     try {
-      final GoogleSignIn googleSignInInstance = GoogleSignIn();
+      final GoogleSignIn googleSignInInstance = GoogleSignIn(
+        scopes: const ['email', 'profile'],
+        serverClientId: _googleServerClientId,
+      );
       final GoogleSignInAccount? googleUser = await googleSignInInstance.signIn();
       
       if (googleUser == null) {
         // User canceled the sign-in flow
+        _googleCancelled = true;
         _isGoogleLoading = false;
         notifyListeners();
         return false;
@@ -229,8 +239,8 @@ class AuthProvider with ChangeNotifier {
       final GoogleSignInAuthentication googleAuth = await googleUser.authentication;
       final String? idToken = googleAuth.idToken;
 
-      if (idToken == null) {
-        _error = 'Failed to get Google authentication';
+      if (idToken == null || idToken.isEmpty) {
+        _error = 'تعذر التحقق من حساب Google، يرجى المحاولة مجدداً.';
         _isGoogleLoading = false;
         notifyListeners();
         return false;
@@ -283,17 +293,22 @@ class AuthProvider with ChangeNotifier {
       await StorageService.saveIsAdmin(_isAdmin);
       await StorageService.saveGuestMode(false);
 
+      try {
+        await FCMService.sendCurrentToken();
+      } catch (_) {}
+
       _isGoogleLoading = false;
       notifyListeners();
       return true;
     } else {
-      _error = message.isNotEmpty ? message : 'Google sign-in failed';
+      _error = message.isNotEmpty ? message : 'تعذر تسجيل الدخول عبر Google، حاول مجدداً.';
       _isGoogleLoading = false;
       notifyListeners();
       return false;
     }
     } catch (e) {
-      _error = 'An error occurred while connecting to Google services';
+      debugPrint('GoogleSignIn exception: $e');
+      _error = 'تعذر الاتصال بخدمات Google، تأكد من تحديث خدمات Google Play والإنترنت.';
       _isGoogleLoading = false;
       notifyListeners();
       return false;
@@ -337,7 +352,9 @@ class AuthProvider with ChangeNotifier {
     _error = null;
 
     try {
-      final GoogleSignIn googleSignInInstance = GoogleSignIn();
+      final GoogleSignIn googleSignInInstance = GoogleSignIn(
+        serverClientId: _googleServerClientId,
+      );
       await googleSignInInstance.signOut();
     } catch (_) {}
 

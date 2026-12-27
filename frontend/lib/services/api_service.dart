@@ -69,18 +69,22 @@ class ApiService {
   // Auth endpoints
   static Future<Map<String, dynamic>> sendOtp(String email) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/send-otp'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email}),
-      );
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/send-otp'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'email': email.trim()}),
+          )
+          .timeout(const Duration(seconds: 25));
       dynamic parsed;
       try {
         parsed = response.body.isNotEmpty ? jsonDecode(response.body) : {};
       } catch (e) {
-        parsed = {'status': 'error', 'message': 'Server error: ${response.body}'};
+        parsed = {'status': 'error', 'message': 'تعذر الاتصال بالسيرفر، يرجى المحاولة لاحقاً.'};
       }
-      return parsed;
+      return parsed is Map<String, dynamic>
+          ? parsed
+          : {'status': 'error', 'message': 'تعذر الاتصال بالسيرفر، يرجى المحاولة لاحقاً.'};
     } catch (e) {
       return {'status': 'error', 'message': _getErrorMessage(e)};
     }
@@ -89,16 +93,18 @@ class ApiService {
   static Future<Map<String, dynamic>> register(String username, String password,
       {String? email, String? otpCode}) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/register'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'username': username,
-          'password': password,
-          if (email != null) 'email': email,
-          if (otpCode != null) 'otp_code': otpCode,
-        }),
-      );
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/register'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'username': username.trim(),
+              'password': password,
+              if (email != null) 'email': email.trim(),
+              if (otpCode != null) 'otp_code': otpCode.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
 
       dynamic parsed;
       try {
@@ -152,19 +158,16 @@ class ApiService {
   static Future<Map<String, dynamic>> login(
       String username, String password) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/login'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          // send as 'username' so server receives expected key (can contain username or email)
-          'username': username,
-          'password': password,
-        }),
-      );
-
-      // Debug: print full server response
-      print(
-          'ApiService.login response (${response.statusCode}): ${response.body}');
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/login'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'username': username.trim(),
+              'password': password,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
 
       dynamic parsed;
       try {
@@ -220,14 +223,20 @@ class ApiService {
 
   static Future<Map<String, dynamic>> googleAuth(String idToken) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/google'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'idToken': idToken,
-        }),
-      );
-      return jsonDecode(response.body);
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/google'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'idToken': idToken,
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+      try {
+        final parsed = jsonDecode(response.body);
+        if (parsed is Map<String, dynamic>) return parsed;
+      } catch (_) {}
+      return {'status': 'error', 'message': 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.'};
     } catch (e) {
       return {'status': 'error', 'message': _getErrorMessage(e)};
     }
@@ -235,10 +244,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> guestMode() async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/guest'),
-        headers: {'Content-Type': 'application/json'},
-      );
+      final response = await http
+          .post(
+            Uri.parse('$baseUrl/auth/guest'),
+            headers: {'Content-Type': 'application/json'},
+          )
+          .timeout(const Duration(seconds: 15));
 
       return jsonDecode(response.body);
     } catch (e) {
@@ -981,12 +992,13 @@ class ApiService {
         };
       }
 
-      final response = await http.delete(
-        Uri.parse('$baseUrl/user/delete'),
-        headers: await _authHeaders(token: token),
-      );
+      final response = await http
+          .delete(
+            Uri.parse('$baseUrl/user/delete'),
+            headers: await _authHeaders(token: token),
+          )
+          .timeout(const Duration(seconds: 20));
 
-      print('ApiService.deleteAccount response (${response.statusCode}): ${response.body}');
       dynamic body;
       try {
         body = response.body.isNotEmpty ? jsonDecode(response.body) : {};
@@ -996,7 +1008,6 @@ class ApiService {
 
       return {'statusCode': response.statusCode, 'body': body};
     } catch (e) {
-      print('ApiService.deleteAccount error: $e');
       return {
         'status': 'error',
         'message': _getErrorMessage(e),

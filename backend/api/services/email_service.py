@@ -19,6 +19,9 @@ class EmailService:
         In development: Prints the code to the console for testing.
         In production: Sends an actual email using Django's email backend.
         """
+        email = str(email or '').strip().lower()
+        if not email:
+            return {'status': 'error', 'message': 'يرجى إدخال بريد إلكتروني صحيح'}
         code = EmailService.generate_otp()
         
         # Save or update verification record in DB
@@ -77,11 +80,10 @@ class EmailService:
             if res.status_code not in [200, 201, 202]:
                 raise Exception(res_data.get('message', 'Failed to send email via Brevo API'))
         except Exception as e:
-            print(f"BREVO EMAIL SENDING FAILED: {e}")
             logger.error(f"Failed to send email via Brevo to {email}: {e}")
             return {
                 'status': 'error',
-                'message': f'Email sending failed: {str(e)}'
+                'message': 'تعذر إرسال رمز التحقق حالياً، يرجى المحاولة بعد قليل أو استخدام تسجيل الدخول بحساب Google.'
             }
         
         return {
@@ -93,9 +95,12 @@ class EmailService:
     def verify_otp(email, code):
         """Verify if the code entered matches the email"""
         try:
-            record = OTPVerification.objects.get(email=email)
+            clean_email = str(email or '').strip().lower()
+            record = OTPVerification.objects.filter(email__iexact=clean_email).first()
+            if not record:
+                return False
             if record.code == str(code).strip():
-                # Optional: Delete after verification to prevent replay attacks
+                # Delete after verification to prevent replay attacks
                 record.delete()
                 return True
         except OTPVerification.DoesNotExist:

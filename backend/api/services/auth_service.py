@@ -1,3 +1,4 @@
+import re
 import secrets
 import logging
 from datetime import datetime
@@ -26,24 +27,26 @@ class AuthService:
         from .email_service import EmailService
 
         # Verify OTP
-        if not email or not otp_code:
+        clean_username = str(username or '').strip()
+        clean_email = str(email or '').strip().lower()
+        if not clean_username or not clean_email or not otp_code:
             return {'status': 'error', 'message': 'Email and verification code are required'}
         
-        if not EmailService.verify_otp(email, otp_code):
+        if not EmailService.verify_otp(clean_email, otp_code):
             return {'status': 'error', 'message': 'Invalid or expired verification code'}
 
-        # Check if username exists
-        if User.objects.filter(username=username).exists():
+        # Check if username exists (case-insensitive)
+        if User.objects.filter(username__iexact=clean_username).exists():
             return {'status': 'error', 'message': 'Username already exists'}
 
-        # Check if email exists
-        if User.objects.filter(email=email).exists():
+        # Check if email exists (case-insensitive)
+        if User.objects.filter(email__iexact=clean_email).exists():
             return {'status': 'error', 'message': 'Email is already registered'}
 
         # Create user
         user = User(
-            username=username,
-            email=email,
+            username=clean_username,
+            email=clean_email,
             phone_number=phone_number,
             country=country,
             is_verified=True
@@ -59,36 +62,39 @@ class AuthService:
             'token': token,
             'user': {
                 'id': user.id,
+                'nishan_id': user.account_id if user.account_id else str(10000000 + user.id),
                 'username': user.username,
                 'email': user.email,
                 'phone_number': user.phone_number,
                 'country': user.country,
                 'points': user.points,
-                'is_admin': user.is_admin
+                'is_admin': user.is_admin,
+                'avatar': user.avatar.url if user.avatar else None,
             }
         }
 
     @staticmethod
     def login(username, password):
-        """Login user (supports username or email)"""
-        try:
-            if '@' in username:
-                user = User.objects.get(email=username)
-            else:
-                user = User.objects.get(username=username)
-        except User.DoesNotExist:
-            logger.info('AuthService.login failed - user not found: %s', username)
+        """Login user (supports username or email, case-insensitive)"""
+        ident = str(username or '').strip()
+        if not ident:
+            return {'status': 'error', 'message': 'Invalid credentials'}
+        if '@' in ident:
+            user = User.objects.filter(email__iexact=ident).first()
+        else:
+            user = User.objects.filter(username__iexact=ident).first()
+        if not user:
+            logger.info('AuthService.login failed - user not found: %s', ident)
             return {'status': 'error', 'message': 'Invalid credentials'}
 
         if not user.check_password(password):
-            logger.info('AuthService.login failed - bad password for user: %s', username)
+            logger.info('AuthService.login failed - bad password for user: %s', ident)
             return {'status': 'error', 'message': 'Invalid credentials'}
 
         if user.is_banned:
             reason = user.ban_reason or 'مخالفة شروط الاستخدام'
             duration_text = ''
             if user.banned_until:
-                # convert to local or simple string
                 duration_text = f' حتى {user.banned_until.strftime("%Y-%m-%d")}'
             else:
                 duration_text = ' بشكل دائم'
@@ -96,7 +102,7 @@ class AuthService:
 
         # Update last login
         user.last_login = datetime.now()
-        user.save()
+        user.save(update_fields=['last_login'])
 
         # Generate token
         token = AuthService.generate_token(user.id)
@@ -107,12 +113,14 @@ class AuthService:
             'token': token,
             'user': {
                 'id': user.id,
+                'nishan_id': user.account_id if user.account_id else str(10000000 + user.id),
                 'username': user.username,
                 'email': user.email,
                 'phone_number': user.phone_number,
                 'country': user.country,
                 'points': user.points,
-                'is_admin': user.is_admin
+                'is_admin': user.is_admin,
+                'avatar': user.avatar.url if user.avatar else None,
             }
         }
 
@@ -143,11 +151,9 @@ class AuthService:
         except Exception as e:
             logger.error(f"Google token verification failed: {e}")
             return {'status': 'error', 'message': 'Invalid Google token'}
-        if not email:
-            return {'status': 'error', 'message': 'Email is required from Google provider'}
-            
-        try:
-            user = User.objects.get(email=email)
+        email = str(email).strip().lower()
+        user = User.objects.filter(email__iexact=email).first()
+        if user is not None:
             if user.is_banned:
                 reason = user.ban_reason or 'مخالفة شروط الاستخدام'
                 duration_text = ''
@@ -167,14 +173,16 @@ class AuthService:
                     
             user.save()
             logger.info('AuthService.google_login success for existing user: %s', email)
-        except User.DoesNotExist:
-            # Register new user
-            # Ensure unique username
-            base_username = display_name.replace(' ', '').lower() if display_name else email.split('@')[0]
+        else:
+            # Register new user with safe sanitized unique username
+            raw_base = display_name if display_name else email.split('@')[0]
+            base_username = re.sub(r'[^a-zA-Z0-9_\u0600-\u06FF]+', '', str(raw_base)).lower()[:28]
+            if len(base_username) < 2:
+                base_username = re.sub(r'[^a-zA-Z0-9_]+', '', email.split('@')[0]).lower()[:24] or 'player'
             username = base_username
             counter = 1
-            while User.objects.filter(username=username).exists():
-                username = f"{base_username}{counter}"
+            while User.objects.filter(username__iexact=username).exists():
+                username = f"{base_username[:24]}{counter}"
                 counter += 1
                 
             user = User(

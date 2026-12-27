@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart' hide TextDirection;
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
-import '../services/api_service.dart';
 import '../services/iap_service.dart';
 import '../utils/app_theme.dart';
 import '../utils/notifications.dart';
@@ -76,26 +75,15 @@ class _PurchaseBalanceScreenState extends State<PurchaseBalanceScreen> {
       // 2. Launch Google Play In-App Purchase Flow
       await _iapService.buyPoints(product);
     } catch (e) {
-      // 3. Fallback to simulation/server transaction if not in Google Play environment or setup is pending
-      final updatedUser = await ApiService.updateUser(
-        token, 
-        pointsDelta: points, 
-        description: context.tr('buy_points_desc').replaceAll('{points}', points.toString()), 
-        source: 'Purchase'
-      );
-
-      setState(() => _processingPoints = null);
-
-      if (updatedUser != null) {
-        await authProvider.refreshProfile();
-        if (mounted) {
-          AppNotifications.showInfo(context, 'تم محاكاة عملية الشراء بنجاح (وضع التجربة)');
-          Navigator.of(context).pop(points);
-        }
-      } else {
-        if (mounted) {
-          AppNotifications.showError(context, context.tr('server_connection_failed'));
-        }
+      if (mounted) {
+        setState(() => _processingPoints = null);
+        final isAr = Localizations.localeOf(context).languageCode == 'ar';
+        AppNotifications.showInfo(
+          context,
+          isAr
+              ? 'باقات الشراء عبر Google Play غير متاحة حالياً، يرجى المحاولة لاحقاً.'
+              : 'Google Play purchase packages are currently unavailable. Please try again later.',
+        );
       }
     }
   }

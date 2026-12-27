@@ -116,9 +116,9 @@ def send_otp(request):
         result = EmailService.send_otp(email)
         return Response(result)
     except Exception as e:
-        tb = traceback.format_exc()
+        logger.exception("send_otp error: %s", e)
         return Response(
-            {'status': 'error', 'message': f'Server Debug Error: {str(e)}', 'traceback': tb},
+            {'status': 'error', 'message': 'تعذر إرسال رمز التحقق حالياً، يرجى المحاولة لاحقاً.'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
@@ -195,13 +195,14 @@ def register(request):
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
             
         # Asynchronously capture country if not set
-        _trigger_country_capture(request, username)
+        actual_username = (result.get('user') or {}).get('username') or username
+        _trigger_country_capture(request, actual_username)
         
         return Response(result)
     except Exception as e:
-        tb = traceback.format_exc()
+        logger.exception("register error: %s", e)
         return Response(
-            {'status': 'error', 'message': f'Server Debug Error: {str(e)}', 'traceback': tb},
+            {'status': 'error', 'message': 'تعذر إنشاء الحساب حالياً، يرجى المحاولة لاحقاً.'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
 
@@ -222,12 +223,13 @@ def login(request):
     if result['status'] == 'error':
         return Response(result, status=status.HTTP_401_UNAUTHORIZED)
         
+    actual_username = (result.get('user') or {}).get('username') or username
     # Asynchronously capture country if not set
-    _trigger_country_capture(request, username)
+    _trigger_country_capture(request, actual_username)
     
     # Include admin flag in response so frontend can distinguish admin users.
     try:
-        user_obj = User.objects.filter(username=username).first()
+        user_obj = User.objects.filter(username__iexact=actual_username).first()
         # Prefer Django's is_staff when available; fall back to custom is_admin field.
         is_admin_flag = False
         if user_obj is not None:
@@ -265,6 +267,10 @@ def google_auth(request):
     result = AuthService.google_login(id_token)
     if result['status'] == 'error':
         return Response(result, status=status.HTTP_401_UNAUTHORIZED)
+    actual_username = (result.get('user') or {}).get('username')
+    if actual_username:
+        _trigger_country_capture(request, actual_username)
+    result['is_admin'] = bool((result.get('user') or {}).get('is_admin', False))
     return Response(result)
 
 

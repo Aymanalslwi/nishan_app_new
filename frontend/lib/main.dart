@@ -25,20 +25,28 @@ import 'utils/ad_helper.dart';
 import 'package:flutter/services.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'utils/constants.dart';
+import 'services/runtime_config.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   
-  final packageInfo = await PackageInfo.fromPlatform();
-  AppConstants.appVersion = packageInfo.version;
+  await RuntimeConfig.init();
+  try {
+    final packageInfo = await PackageInfo.fromPlatform();
+    AppConstants.appVersion = packageInfo.version;
+  } catch (_) {}
   
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
   ]);
-  await Firebase.initializeApp();
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    debugPrint('Firebase init error: $e');
+  }
   unawaited(AdHelper.syncAndInitialize());
-  await LocalNotificationService.initialize();
-  await FCMService.initialize();
+  unawaited(LocalNotificationService.initialize().catchError((_) {}));
+  unawaited(FCMService.initialize().catchError((_) {}));
   runApp(const NishanApp());
 }
 
@@ -81,13 +89,18 @@ class _AppInitializerState extends State<AppInitializer> {
   bool _isChecking = false;
   Timer? _timer;
 
+  int _pollTick = 0;
+
   @override
   void initState() {
     super.initState();
     _checkInternetConnection();
-    // Check every 5 seconds to ensure active connection and update status
+    // Fast 5s recovery while offline/maintenance; light 45s poll when healthy
     _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      _checkInternetConnection();
+      _pollTick++;
+      if (!_hasInternet || _isMaintenance || _pollTick % 9 == 0) {
+        _checkInternetConnection();
+      }
     });
 
     WidgetsBinding.instance.addPostFrameCallback((_) {

@@ -19,7 +19,7 @@ class AdHelper {
   static String interstitialAdUnitId = 'BP_Interstitial_Android';
   static String rewardedAdUnitId = 'BP_Rewarded_Android';
   static String bannerAdUnitId = 'BP_Banner_Android';
-  static bool testMode = true;
+  static bool testMode = false;
 
   static DateTime _lastAdShownTime =
       DateTime.now().subtract(const Duration(minutes: 5));
