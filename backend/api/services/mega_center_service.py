@@ -233,7 +233,53 @@ class MegaCenterService:
         return ''
 
     @classmethod
-    def place_order(cls, package, player_identifier, reference_id):
+    def _resolve_contact_mobile(cls, user_phone=None):
+        """Resolve a valid contact mobile number for Mega Center services requiring an auxiliary mobile field."""
+        raw = re.sub(r'[^\d+]+', '', str(user_phone or '').strip())
+        if len(re.sub(r'\D+', '', raw)) >= 8:
+            return raw
+        rows = cls._get_cached_settings(['SUPPORT_WHATSAPP'], 'mega_contact')
+        fallback = re.sub(r'[^\d+]+', '', str(rows.get('SUPPORT_WHATSAPP') or '').strip())
+        if len(re.sub(r'\D+', '', fallback)) >= 8:
+            return fallback
+        return '967770622872'
+
+    @classmethod
+    def _build_order_payload(cls, package, player_identifier, reference_id, user_phone=None):
+        """Build Mega Center neworder payload matching live Requires fields for every game."""
+        payload = {
+            'request': 'neworder',
+            'service': package.provider_service_id,
+            'reference': reference_id,
+        }
+
+        game_id = str(getattr(package.game, 'id', '') or '').strip().lower()
+        input_type = getattr(package.game, 'input_type', 'id') or 'id'
+        clean_ident = str(player_identifier or '').strip()
+
+        if input_type == 'none':
+            # Digital Card / PIN — Mega Center expects no player_id
+            return payload
+
+        if game_id == 'tiktok_coins':
+            # App accepts 2+ char TikTok username or phone; Mega Center expects 'mobile'
+            if clean_ident:
+                payload['mobile'] = clean_ident
+                payload['player_id'] = clean_ident
+        elif input_type == 'phone':
+            payload['mobile'] = clean_ident
+        elif input_type == 'email':
+            # Supercell games (Clash of Clans, Boom Beach, Hay Day) require both email + mobile
+            payload['email'] = clean_ident
+            payload['mobile'] = cls._resolve_contact_mobile(user_phone)
+        else:
+            payload['player_id'] = clean_ident
+            if game_id == 'lords_mobile':
+                payload['mobile'] = cls._resolve_contact_mobile(user_phone)
+        return payload
+
+    @classmethod
+    def place_order(cls, package, player_identifier, reference_id, user_phone=None):
         username, api_key, mock_mode = cls._get_credentials()
         if mock_mode or not username or not api_key:
             return {
@@ -252,23 +298,7 @@ class MegaCenterService:
             }
 
         try:
-            payload = {
-                'request': 'neworder',
-                'service': package.provider_service_id,
-                'reference': reference_id,
-            }
-
-            # Map the input type based on game configuration
-            input_type = package.game.input_type
-            if input_type == 'id':
-                payload['player_id'] = player_identifier
-            elif input_type == 'phone':
-                payload['mobile'] = player_identifier
-            elif input_type == 'email':
-                payload['email'] = player_identifier
-            else:
-                if player_identifier:
-                    payload['player_id'] = player_identifier
+            payload = cls._build_order_payload(package, player_identifier, reference_id, user_phone=user_phone)
 
             response = cls._post_rest(payload, username, api_key, timeout=25)
 

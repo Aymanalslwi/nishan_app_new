@@ -70,7 +70,8 @@ def process_mega_center_order_async(transaction_id, package_id, player_identifie
         result = MegaCenterService.place_order(
             package=package,
             player_identifier=player_identifier,
-            reference_id=str(tx.id)
+            reference_id=str(tx.id),
+            user_phone=getattr(tx.user, 'phone_number', None),
         )
 
         if result['status'] == 'error':
