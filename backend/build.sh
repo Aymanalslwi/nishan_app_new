@@ -8,8 +8,11 @@ pip install -r requirements.txt
 # Collect static files for WhiteNoise
 python manage.py collectstatic --no-input
 
-# Apply database migrations on Neon PostgreSQL
+# Apply database migrations on PostgreSQL
 python manage.py migrate --no-input
+
+# Sync official game icons from media/games/official/
+python manage.py sync_official_game_icons || true
 
 # Optionally bootstrap initial admin user via environment variables (no hardcoded passwords!)
 if [ -n "$ADMIN_PASSWORD" ]; then
