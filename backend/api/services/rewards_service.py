@@ -27,15 +27,20 @@ class RewardsService:
     SESSION_TTL_MINUTES = 30
     MAX_ACTIVE_SESSIONS_PER_USER = 3
     MAX_DAILY_IP_CLAIMS = 60
+    UNIFIED_BASE_STARS = 12
+    UNIFIED_SPEED_CAP = 4
+    UNIFIED_SKILL_CAP = 4
+    UNIFIED_MAX_STARS = 20
+    UNIFIED_LOSS_AD_STARS = 8
 
     DEFAULT_WEEKLY_STAGES = [
-        {'stage': 1, 'target_stars': 300,  'reward_points': 10, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start'},
-        {'stage': 2, 'target_stars': 750,  'reward_points': 15, 'title_ar': 'تقدّم واثق',     'title_en': 'Steady Climb'},
-        {'stage': 3, 'target_stars': 1350, 'reward_points': 20, 'title_ar': 'نجم الصعود',     'title_en': 'Rising Star'},
-        {'stage': 4, 'target_stars': 2100, 'reward_points': 25, 'title_ar': 'متحدي النخبة',   'title_en': 'Elite Challenger'},
-        {'stage': 5, 'target_stars': 3000, 'reward_points': 35, 'title_ar': 'بطل الميدان',    'title_en': 'Arena Champion'},
-        {'stage': 6, 'target_stars': 3900, 'reward_points': 45, 'title_ar': 'سيد المهارة',    'title_en': 'Skill Master'},
-        {'stage': 7, 'target_stars': 4800, 'reward_points': 50, 'title_ar': 'القمة الذهبية',  'title_en': 'Golden Summit'},
+        {'stage': 1, 'target_stars': 300,  'reward_points': 5,  'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start'},
+        {'stage': 2, 'target_stars': 700,  'reward_points': 10, 'title_ar': 'تقدّم واثق',     'title_en': 'Steady Climb'},
+        {'stage': 3, 'target_stars': 1200, 'reward_points': 15, 'title_ar': 'نجم الصعود',     'title_en': 'Rising Star'},
+        {'stage': 4, 'target_stars': 1750, 'reward_points': 20, 'title_ar': 'متحدي النخبة',   'title_en': 'Elite Challenger'},
+        {'stage': 5, 'target_stars': 2400, 'reward_points': 25, 'title_ar': 'بطل الميدان',    'title_en': 'Arena Champion'},
+        {'stage': 6, 'target_stars': 3100, 'reward_points': 55, 'title_ar': 'سيد المهارة',    'title_en': 'Skill Master'},
+        {'stage': 7, 'target_stars': 3900, 'reward_points': 70, 'title_ar': 'القمة الذهبية',  'title_en': 'Golden Summit'},
     ]
 
     BLOCKED_AD_COUNTRIES = (
@@ -379,10 +384,9 @@ class RewardsService:
     def _today_lb_wins_count(cls, user_id, today):
         return cls._today_star_rounds_count(user_id, today)
 
-    @staticmethod
-    def get_loss_min_stars(game_cfg):
-        base_lb = int(game_cfg.get('lb_points', 15))
-        return max(6, round(base_lb * 0.5))
+    @classmethod
+    def get_loss_min_stars(cls, game_cfg=None):
+        return cls.UNIFIED_LOSS_AD_STARS
 
     @classmethod
     def get_weekly_stages(cls):
@@ -541,21 +545,20 @@ class RewardsService:
             'claimed_stage_points': claimed_pts,
         }
 
-    @staticmethod
-    def calculate_dynamic_lb_points(game_cfg, elapsed_seconds, safe_score):
+    @classmethod
+    def calculate_dynamic_lb_points(cls, game_cfg, elapsed_seconds, safe_score):
         """
-        Quality-based weekly leaderboard scoring:
-        Rewards base points + speed efficiency (elapsed close to min_seconds)
-        + performance margin (score exceeding min_score).
+        Unified quality-based weekly stage scoring across all 24 games:
+        12 base + up to +4 speed + up to +4 skill = 12..20 stars per win.
+        Guarantees 140 max weekly no-ad rounds <= 2,800 stars (< Stage 6 at 3,100).
         """
-        base_lb = int(game_cfg.get('lb_points', 15))
         min_sec = max(8, int(game_cfg.get('min_seconds', 12)))
         min_sc = max(1, int(game_cfg.get('min_score', 10)))
 
-        base_pts = max(8, round(base_lb * 0.65))
-        speed_cap = 7 if base_lb >= 20 else 6
-        skill_cap = 8 if base_lb >= 20 else 6
-        max_pts = base_pts + speed_cap + skill_cap
+        base_pts = cls.UNIFIED_BASE_STARS
+        speed_cap = cls.UNIFIED_SPEED_CAP
+        skill_cap = cls.UNIFIED_SKILL_CAP
+        max_pts = cls.UNIFIED_MAX_STARS
 
         # Speed bonus: full bonus near fast finish, tapers down cleanly over +45s
         over_sec = max(0.0, float(elapsed_seconds) - float(min_sec))
@@ -570,9 +573,9 @@ class RewardsService:
 
         total_pts = max(base_pts, min(max_pts, base_pts + speed_bonus + skill_bonus))
         bonus_sum = speed_bonus + skill_bonus
-        if bonus_sum >= 10:
+        if bonus_sum >= 7:
             q_ar, q_en = 'أداء أسطوري فائق ⚡', 'Legendary Run ⚡'
-        elif bonus_sum >= 6:
+        elif bonus_sum >= 4:
             q_ar, q_en = 'سرعة ومهارة عالية 🔥', 'Pro Speed & Skill 🔥'
         elif bonus_sum >= 2:
             q_ar, q_en = 'فوز متقن ✨', 'Clean Victory ✨'
@@ -594,37 +597,45 @@ class RewardsService:
     def _enriched_catalog(cls):
         out = []
         for g in cls.GAME_CATALOG.values():
-            base_lb = int(g.get('lb_points', 15))
-            base_pts = max(8, round(base_lb * 0.65))
-            max_pts = base_pts + (7 if base_lb >= 20 else 6) + (8 if base_lb >= 20 else 6)
             item = dict(g)
-            item['lb_min'] = base_pts
-            item['lb_max'] = max_pts
-            item['quality_hint_ar'] = 'حسب سرعة الفوز وجودة الأداء'
-            item['quality_hint_en'] = 'Based on speed & play quality'
+            item['lb_points'] = 16
+            item['lb_min'] = cls.UNIFIED_BASE_STARS
+            item['lb_max'] = cls.UNIFIED_MAX_STARS
+            item['quality_hint_ar'] = '12–20 نجمة حسب سرعة الفوز والمهارة'
+            item['quality_hint_en'] = '12–20 stars based on speed & skill'
             out.append(item)
         return out
 
     @classmethod
-    def _award_session_lb_points_locked(cls, locked_user, session, game_cfg, today, elapsed_seconds=None, safe_score=None, force_stars=None, increment_wins=True):
-        """Awards weekly stage/leaderboard stars once per session (inside atomic lock)."""
-        if session.leaderboard_awarded and force_stars is None:
-            return {'points_added': 0, 'breakdown': None}
-        if not session.leaderboard_awarded and cls._today_star_rounds_count(locked_user.id, today) >= cls.MAX_DAILY_STAR_ROUNDS:
-            return {'points_added': 0, 'cap_reached': True, 'breakdown': None}
+    def _award_session_lb_points_locked(
+        cls,
+        locked_user,
+        session,
+        game_cfg,
+        today,
+        elapsed_seconds=None,
+        safe_score=None,
+        force_stars=None,
+        increment_wins=True,
+        bypass_star_cap=False,
+        mark_free_round=True,
+    ):
+        """Awards weekly stage/leaderboard stars inside atomic lock."""
+        eff_elapsed = elapsed_seconds if elapsed_seconds is not None else game_cfg.get('min_seconds', 15)
+        eff_score = safe_score if safe_score is not None else max(session.score, game_cfg.get('min_score', 10))
+        calc = None if force_stars is not None else cls.calculate_dynamic_lb_points(game_cfg, eff_elapsed, eff_score)
 
-        if force_stars is not None:
-            lb_pts = max(1, int(force_stars))
-            calc = None
-        else:
-            eff_elapsed = elapsed_seconds if elapsed_seconds is not None else game_cfg.get('min_seconds', 15)
-            eff_score = safe_score if safe_score is not None else max(session.score, game_cfg.get('min_score', 10))
-            calc = cls.calculate_dynamic_lb_points(game_cfg, eff_elapsed, eff_score)
-            lb_pts = calc['total']
+        if session.leaderboard_awarded and force_stars is None:
+            return {'points_added': 0, 'breakdown': calc}
+        if not bypass_star_cap and not session.leaderboard_awarded and cls._today_star_rounds_count(locked_user.id, today) >= cls.MAX_DAILY_STAR_ROUNDS:
+            return {'points_added': 0, 'cap_reached': True, 'breakdown': calc}
+
+        lb_pts = max(1, int(force_stars)) if force_stars is not None else calc['total']
 
         lb_res = LeaderboardService.award_points(locked_user, lb_pts, increment_wins=increment_wins)
         lb_res['breakdown'] = calc
-        session.leaderboard_awarded = True
+        if mark_free_round:
+            session.leaderboard_awarded = True
         session.leaderboard_points = (session.leaderboard_points or 0) + lb_pts
         return lb_res
 
@@ -904,9 +915,9 @@ class RewardsService:
                 lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
                 stages_info = cls.build_stages_status(locked_user, lb_info['week_key'], lb_info['my_score'])
                 star_tank_empty = remaining_star_rounds <= 0
+                # Decoupled Ad Tank: even after free star rounds finish, unused daily ad slots can claim +8 loss stars
                 can_loss_ad = (
-                    not star_tank_empty
-                    and played_enough
+                    played_enough
                     and ads_allowed
                     and remaining_claims > 0
                     and ad_cooldown == 0
@@ -920,6 +931,8 @@ class RewardsService:
                     'star_tank_empty': star_tank_empty,
                     'cap_reached': star_tank_empty,
                     'can_double_stars': False,
+                    'can_ad_only_stars': False,
+                    'ad_only_stars': 0,
                     'can_loss_ad': can_loss_ad,
                     'can_claim_box': can_loss_ad,
                     'loss_min_stars': loss_min_stars,
@@ -938,15 +951,26 @@ class RewardsService:
                     **stages_info,
                 }
 
-            if session.leaderboard_awarded:
+            if session.leaderboard_awarded or session.status in ('won', 'claimed'):
                 lb_info = LeaderboardService.get_leaderboard_payload(locked_user, limit=1)
                 stages_info = cls.build_stages_status(locked_user, lb_info['week_key'], lb_info['my_score'])
+                stored_stars = int(session.leaderboard_points or 0)
                 can_double = (
-                    session.status == 'won'
+                    session.leaderboard_awarded
+                    and session.status == 'won'
                     and ads_allowed
                     and remaining_claims > 0
                     and ad_cooldown == 0
-                    and (session.leaderboard_points or 0) > 0
+                    and stored_stars > 0
+                )
+                can_ad_only = (
+                    not session.leaderboard_awarded
+                    and session.won
+                    and session.status == 'won'
+                    and ads_allowed
+                    and remaining_claims > 0
+                    and ad_cooldown == 0
+                    and stored_stars > 0
                 )
                 return {
                     'status': 'success',
@@ -955,9 +979,11 @@ class RewardsService:
                     'already_recorded': True,
                     'star_tank_empty': remaining_star_rounds <= 0,
                     'can_double_stars': can_double,
+                    'can_ad_only_stars': can_ad_only,
+                    'ad_only_stars': stored_stars if can_ad_only else 0,
                     'can_loss_ad': False,
-                    'can_claim_box': can_double,
-                    'double_bonus_stars': session.leaderboard_points or 0,
+                    'can_claim_box': can_double or can_ad_only,
+                    'double_bonus_stars': stored_stars if (can_double or can_ad_only) else 0,
                     'my_week_score': lb_info['my_score'],
                     'my_week_rank': lb_info['my_rank'],
                     'daily_star_rounds': daily_star_rounds,
@@ -993,6 +1019,14 @@ class RewardsService:
                 elapsed_seconds=elapsed_seconds,
                 safe_score=safe_score,
             )
+            cap_reached = bool(lb_res.get('cap_reached', False))
+            pending_ad_stars = 0
+            if cap_reached:
+                # Free star tank empty (Round 21+): store quality stars for optional ad-only claim (does NOT mark leaderboard_awarded)
+                calc_total = int((lb_res.get('breakdown') or {}).get('total') or cls.UNIFIED_BASE_STARS)
+                pending_ad_stars = max(cls.UNIFIED_BASE_STARS, min(cls.UNIFIED_MAX_STARS, calc_total))
+                session.leaderboard_points = pending_ad_stars
+
             session.score = max(session.score, safe_score)
             session.won = True
             if session.status == 'started':
@@ -1006,7 +1040,6 @@ class RewardsService:
                 'leaderboard_awarded', 'leaderboard_points', 'ip_address',
             ])
 
-            cap_reached = bool(lb_res.get('cap_reached', False))
             if not cap_reached and lb_res.get('points_added', 0) > 0:
                 newly_unlocked, stage_points_added = cls.unlock_crossed_stages_locked(
                     locked_user,
@@ -1037,6 +1070,14 @@ class RewardsService:
             and remaining_claims > 0
             and ad_cooldown == 0
         )
+        can_ad_only = (
+            star_tank_empty
+            and pending_ad_stars > 0
+            and session.status == 'won'
+            and ads_allowed
+            and remaining_claims > 0
+            and ad_cooldown == 0
+        )
         stages_info = cls.build_stages_status(locked_user, week_key, my_score)
 
         return {
@@ -1049,9 +1090,11 @@ class RewardsService:
             'my_week_score': my_score,
             'my_week_rank': my_rank,
             'can_double_stars': can_double,
+            'can_ad_only_stars': can_ad_only,
+            'ad_only_stars': pending_ad_stars if can_ad_only else 0,
             'can_loss_ad': False,
-            'can_claim_box': can_double,
-            'double_bonus_stars': lb_added,
+            'can_claim_box': can_double or can_ad_only,
+            'double_bonus_stars': lb_added if can_double else (pending_ad_stars if can_ad_only else 0),
             'daily_star_rounds': daily_star_rounds,
             'max_daily_star_rounds': cls.MAX_DAILY_STAR_ROUNDS,
             'remaining_star_rounds': remaining_star_rounds,
@@ -1149,23 +1192,23 @@ class RewardsService:
                     'message': f'وصلت للحد الأقصى لفرص المضاعفة اليوم ({cls.MAX_DAILY_REWARDED_CLAIMS}). يمكنك مواصلة اللعب للمتعة!',
                 }
 
+            was_free_round = bool(session.leaderboard_awarded)
             if won:
                 if not session.won:
                     return {
                         'status': 'error',
                         'message': 'مضاعفة النجوم متاحة لجولات الفوز فقط.',
                     }
-                if safe_score < game_cfg['min_score'] and not session.won:
+                if (session.leaderboard_points or 0) <= 0:
                     return {
                         'status': 'error',
-                        'message': 'أكمل التحدي وحقق الحد الأدنى من التقدم أولاً.',
+                        'message': 'لا توجد نجوم قابلة للاستلام في هذه الجولة.',
                     }
-                if not session.leaderboard_awarded or (session.leaderboard_points or 0) <= 0:
-                    return {
-                        'status': 'error',
-                        'message': 'اكتمل خزان فرص النجوم اليوم، يمكنك الاستمرار باللعب بدون نجوم.',
-                    }
-                stars_added = int(session.leaderboard_points)
+                stars_added = max(1, min(cls.UNIFIED_MAX_STARS, int(session.leaderboard_points)))
+                # If session was a free round (1-20), keep leaderboard_awarded=True & sum free+double;
+                # if Round 21+ ad-only win, reset pending placeholder before awarding so total_round_stars == stars_added.
+                if not was_free_round:
+                    session.leaderboard_points = 0
                 lb_res = cls._award_session_lb_points_locked(
                     locked_user,
                     session,
@@ -1173,11 +1216,14 @@ class RewardsService:
                     today,
                     force_stars=stars_added,
                     increment_wins=False,
+                    bypass_star_cap=True,
+                    mark_free_round=was_free_round,
                 )
             else:
                 if session.won or session.leaderboard_awarded:
                     return {'status': 'error', 'message': 'تم احتساب نجوم هذه الجولة مسبقاً.'}
                 loss_stars = cls.get_loss_min_stars(game_cfg)
+                # Consumes ONLY Ad Tank slot (not Free Star Tank) -> max daily cap stays invariant <= 800 stars!
                 lb_res = cls._award_session_lb_points_locked(
                     locked_user,
                     session,
@@ -1185,13 +1231,10 @@ class RewardsService:
                     today,
                     force_stars=loss_stars,
                     increment_wins=False,
+                    bypass_star_cap=True,
+                    mark_free_round=False,
                 )
-                if lb_res.get('cap_reached') or lb_res.get('points_added', 0) <= 0:
-                    return {
-                        'status': 'error',
-                        'message': f'اكتمل خزان فرص النجوم اليوم ({cls.MAX_DAILY_STAR_ROUNDS}/{cls.MAX_DAILY_STAR_ROUNDS}).',
-                    }
-                stars_added = int(lb_res['points_added'])
+                stars_added = int(lb_res.get('points_added', 0) or loss_stars)
 
             new_daily_claims = daily_claims + 1
             locked_user.daily_tickets_earned = new_daily_claims
@@ -1239,11 +1282,12 @@ class RewardsService:
             f"from {session.game_key} (boosts={new_daily_claims}/{cls.MAX_DAILY_REWARDED_CLAIMS})"
         )
 
-        msg = (
-            f'مبروك! تضاعفت نجومك (+{stars_added} نجمة إضافية)'
-            if won
-            else f'تم تعويضك بـ +{stars_added} نجمة!'
-        )
+        if won and was_free_round:
+            msg = f'مبروك! تضاعفت نجومك (+{stars_added} نجمة إضافية)'
+        elif won:
+            msg = f'مبروك! ربحت +{stars_added} نجمة من الإعلان!'
+        else:
+            msg = f'تم تعويضك بـ +{stars_added} نجمة!'
         if stage_points_added > 0:
             msg += f' 🎉 وعبرت مرحلة جديدة (+{stage_points_added} نقطة لمحفظتك)!'
 

@@ -209,8 +209,10 @@ class _WebGameScreenState extends State<WebGameScreen> {
     Map<String, dynamic>? lbBreakdown;
     bool starTankEmpty = _remainingStarRounds <= 0;
     bool canDoubleStars = false;
+    bool canAdOnlyStars = false;
+    int adOnlyStars = 12;
     bool canLossAd = false;
-    int lossMinStars = (widget.lbPoints * 0.45).round().clamp(6, 12);
+    int lossMinStars = 8;
 
     if (!auth.isGuest && auth.token != null && _sessionToken != null) {
       final winRes = await ApiService.recordGameWin(
@@ -260,9 +262,18 @@ class _WebGameScreenState extends State<WebGameScreen> {
             _remainingClaims > 0 &&
             _adCooldownSeconds == 0 &&
             (winRes['can_double_stars'] == true);
+        canAdOnlyStars = won &&
+            !draw &&
+            starTankEmpty &&
+            _adsSupported &&
+            _remainingClaims > 0 &&
+            _adCooldownSeconds == 0 &&
+            (winRes['can_ad_only_stars'] == true);
+        if (winRes['ad_only_stars'] is num && (winRes['ad_only_stars'] as num).toInt() > 0) {
+          adOnlyStars = (winRes['ad_only_stars'] as num).toInt();
+        }
         canLossAd = !won &&
             !draw &&
-            !starTankEmpty &&
             _adsSupported &&
             _remainingClaims > 0 &&
             _adCooldownSeconds == 0 &&
@@ -294,7 +305,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
             return;
           }
           if (claimRes['status'] == 'success') {
-            final starsAdded = (claimRes['stars_won'] ?? (won ? lbEarned : lossMinStars)) as int;
+            final fallbackAdded = won ? (canAdOnlyStars ? adOnlyStars : lbEarned) : lossMinStars;
+            final starsAdded = (claimRes['stars_won'] ?? fallbackAdded) as int;
             final stagePts = (claimRes['stage_points_added'] ?? 0) as int;
             final weekScore = (claimRes['my_week_score'] ?? (myWeekScore + starsAdded)) as int;
             final remClaims = (claimRes['remaining_claims'] ?? (_remainingClaims - 1)) as int;
@@ -381,6 +393,8 @@ class _WebGameScreenState extends State<WebGameScreen> {
         starsEarned: lbEarned,
         starTankEmpty: starTankEmpty,
         canDoubleStars: canDoubleStars,
+        canAdOnlyStars: canAdOnlyStars,
+        adOnlyStars: adOnlyStars,
         canLossAd: canLossAd,
         lossMinStars: lossMinStars,
         lbBreakdown: lbBreakdown,
@@ -391,7 +405,7 @@ class _WebGameScreenState extends State<WebGameScreen> {
         nextStageNum: nextStageNum,
         nextStageTarget: nextStageTarget,
         nextStageReward: nextStageReward,
-        onWatchAdAndBoost: (canDoubleStars || canLossAd) ? handleRewardedBoost : null,
+        onWatchAdAndBoost: (canDoubleStars || canAdOnlyStars || canLossAd) ? handleRewardedBoost : null,
       ),
     );
 
@@ -540,6 +554,8 @@ class _RoundResultDialog extends StatefulWidget {
   final int starsEarned;
   final bool starTankEmpty;
   final bool canDoubleStars;
+  final bool canAdOnlyStars;
+  final int adOnlyStars;
   final bool canLossAd;
   final int lossMinStars;
   final Map<String, dynamic>? lbBreakdown;
@@ -564,6 +580,8 @@ class _RoundResultDialog extends StatefulWidget {
     required this.starsEarned,
     required this.starTankEmpty,
     required this.canDoubleStars,
+    this.canAdOnlyStars = false,
+    this.adOnlyStars = 12,
     required this.canLossAd,
     required this.lossMinStars,
     this.lbBreakdown,
@@ -657,8 +675,10 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
     final surface = widget.isDark ? AppColors.darkSurface : Colors.white;
     final textCol = widget.isDark ? Colors.white : const Color(0xFF0F172A);
     final mutedCol = widget.isDark ? Colors.white70 : Colors.black54;
-    final showStars = !widget.starTankEmpty && (_roundStars > 0 || widget.canLossAd);
-    final showAdButton = !_boostDone && widget.onWatchAdAndBoost != null && (widget.canDoubleStars || widget.canLossAd);
+    final showStars = _roundStars > 0;
+    final showAdButton = !_boostDone &&
+        widget.onWatchAdAndBoost != null &&
+        (widget.canDoubleStars || widget.canAdOnlyStars || widget.canLossAd);
     final accent = widget.won
         ? const Color(0xFF10B981)
         : (widget.draw ? const Color(0xFF38BDF8) : widget.accentColor);
@@ -717,7 +737,9 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
             Text(
               widget.won
                   ? (_boostDone
-                      ? (widget.isAr ? '🎉 تم مضاعفة النجوم بنجاح!' : '🎉 Stars Doubled!')
+                      ? (widget.canAdOnlyStars
+                          ? (widget.isAr ? '⭐ تم إضافة نجومك بنجاح!' : '⭐ Stars Added!')
+                          : (widget.isAr ? '🎉 تم مضاعفة النجوم بنجاح!' : '🎉 Stars Doubled!'))
                       : (widget.isAr ? 'انتصار رائع!' : 'Victory!'))
                   : (widget.draw
                       ? (widget.isAr ? 'تعادل!' : 'Draw!')
@@ -833,13 +855,17 @@ class _RoundResultDialogState extends State<_RoundResultDialog> with TickerProvi
                   label: Text(
                     _isBoosting
                         ? (widget.isAr ? 'جاري تحميل الإعلان...' : 'Loading Ad...')
-                        : (widget.won
+                        : (widget.canAdOnlyStars
                             ? (widget.isAr
-                                ? 'شاهد إعلان وضاعف النجوم (+${widget.starsEarned} ⭐)'
-                                : 'Watch Ad to Double (+${widget.starsEarned} ⭐)')
-                            : (widget.isAr
-                                ? 'شاهد إعلان واحصل على +${widget.lossMinStars} ⭐'
-                                : 'Watch Ad for +${widget.lossMinStars} ⭐')),
+                                ? 'شاهد إعلان واكسب +${widget.adOnlyStars} ⭐'
+                                : 'Watch Ad & Earn +${widget.adOnlyStars} ⭐')
+                            : (widget.won
+                                ? (widget.isAr
+                                    ? 'شاهد إعلان وضاعف النجوم (+${widget.starsEarned} ⭐)'
+                                    : 'Watch Ad to Double (+${widget.starsEarned} ⭐)')
+                                : (widget.isAr
+                                    ? 'شاهد إعلان واحصل على +${widget.lossMinStars} ⭐'
+                                    : 'Watch Ad for +${widget.lossMinStars} ⭐'))),
                     style: const TextStyle(color: Colors.white, fontSize: 13.2, fontWeight: FontWeight.w900),
                   ),
                   style: ElevatedButton.styleFrom(

@@ -38,13 +38,13 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
   late final AnimationController _mapPulseCtrl;
 
   static const List<Map<String, dynamic>> _defaultStages = [
-    {'stage': 1, 'target_stars': 300, 'reward_points': 10, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start', 'unlocked': false},
-    {'stage': 2, 'target_stars': 750, 'reward_points': 15, 'title_ar': 'تقدّم واثق', 'title_en': 'Steady Climb', 'unlocked': false},
-    {'stage': 3, 'target_stars': 1350, 'reward_points': 20, 'title_ar': 'نجم الصعود', 'title_en': 'Rising Star', 'unlocked': false},
-    {'stage': 4, 'target_stars': 2100, 'reward_points': 25, 'title_ar': 'متحدي النخبة', 'title_en': 'Elite Challenger', 'unlocked': false},
-    {'stage': 5, 'target_stars': 3000, 'reward_points': 35, 'title_ar': 'بطل الميدان', 'title_en': 'Arena Champion', 'unlocked': false},
-    {'stage': 6, 'target_stars': 3900, 'reward_points': 45, 'title_ar': 'سيد المهارة', 'title_en': 'Skill Master', 'unlocked': false},
-    {'stage': 7, 'target_stars': 4800, 'reward_points': 50, 'title_ar': 'القمة الذهبية', 'title_en': 'Golden Summit', 'unlocked': false},
+    {'stage': 1, 'target_stars': 300, 'reward_points': 5, 'title_ar': 'البداية المضيئة', 'title_en': 'Bright Start', 'unlocked': false},
+    {'stage': 2, 'target_stars': 700, 'reward_points': 10, 'title_ar': 'تقدّم واثق', 'title_en': 'Steady Climb', 'unlocked': false},
+    {'stage': 3, 'target_stars': 1200, 'reward_points': 15, 'title_ar': 'نجم الصعود', 'title_en': 'Rising Star', 'unlocked': false},
+    {'stage': 4, 'target_stars': 1750, 'reward_points': 20, 'title_ar': 'متحدي النخبة', 'title_en': 'Elite Challenger', 'unlocked': false},
+    {'stage': 5, 'target_stars': 2400, 'reward_points': 25, 'title_ar': 'بطل الميدان', 'title_en': 'Arena Champion', 'unlocked': false},
+    {'stage': 6, 'target_stars': 3100, 'reward_points': 55, 'title_ar': 'سيد المهارة', 'title_en': 'Skill Master', 'unlocked': false},
+    {'stage': 7, 'target_stars': 3900, 'reward_points': 70, 'title_ar': 'القمة الذهبية', 'title_en': 'Golden Summit', 'unlocked': false},
   ];
 
   static const List<Map<String, dynamic>> _defaultGames = [
@@ -52,145 +52,145 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
       'key': 'chess_blitz', 'category': 'classic',
       'title_ar': 'الشطرنج السريع', 'title_en': 'Blitz Chess',
       'goal_ar': 'شطرنج 5 دقائق (5+5)', 'goal_en': '5+5 Min Blitz Chess',
-      'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 25, 'lb_min': 16, 'lb_max': 31, 'accent': '#10B981',
+      'asset': 'assets/games/game_chess_blitz.html', 'min_seconds': 15, 'min_score': 5, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#10B981',
     },
     {
       'key': '2048_rush', 'category': 'puzzle',
       'title_ar': 'تحدي 2048', 'title_en': '2048 Rush',
       'goal_ar': 'صل لـ 64/128 بالحركات', 'goal_en': 'Reach 64/128 inside moves',
-      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 24, 'lb_min': 16, 'lb_max': 31, 'accent': '#F59E0B',
+      'asset': 'assets/games/game_2048.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#F59E0B',
     },
     {
       'key': 'block_tetris', 'category': 'puzzle',
       'title_ar': 'مكعبات نيشان', 'title_en': 'Block Drop',
       'goal_ar': 'أكمل 3 / 4 / 5 صفوف', 'goal_en': 'Clear 3 / 4 / 5 rows',
-      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'lb_points': 22, 'lb_min': 14, 'lb_max': 29, 'accent': '#6366F1',
+      'asset': 'assets/games/game_block_tetris.html', 'min_seconds': 15, 'min_score': 3, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#6366F1',
     },
     {
       'key': 'mines_safe', 'category': 'puzzle',
       'title_ar': 'كاسح الألغام', 'title_en': 'Safe Mines',
       'goal_ar': 'اكشف 16-24 مربعاً آمناً', 'goal_en': 'Reveal 16-24 safe tiles',
-      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 22, 'lb_min': 14, 'lb_max': 29, 'accent': '#64748B',
+      'asset': 'assets/games/game_mines_safe.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#64748B',
     },
     {
       'key': 'billiards_pro', 'category': 'classic',
       'title_ar': 'بلياردو نيشان', 'title_en': 'Pro Billiards',
       'goal_ar': 'أدخل 4-6 كرات بالضربات', 'goal_en': 'Pocket 4-6 balls',
-      'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'lb_points': 20, 'lb_min': 13, 'lb_max': 28, 'accent': '#059669',
+      'asset': 'assets/games/game_billiards_pro.html', 'min_seconds': 12, 'min_score': 4, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#059669',
     },
     {
       'key': 'carrom_king', 'category': 'classic',
       'title_ar': 'كيرم نيشان', 'title_en': 'Royal Carrom',
       'goal_ar': 'حقق النقاط المستهدفة', 'goal_en': 'Hit carrom target score',
-      'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'lb_points': 20, 'lb_min': 13, 'lb_max': 28, 'accent': '#EA580C',
+      'asset': 'assets/games/game_carrom_king.html', 'min_seconds': 12, 'min_score': 15, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#EA580C',
     },
     {
       'key': 'simon_echo', 'category': 'puzzle',
       'title_ar': 'صدى الأضواء', 'title_en': 'Signal Echo',
       'goal_ar': 'أكمل 4 / 5 / 6 تسلسلات', 'goal_en': 'Clear 4 / 5 / 6 patterns',
-      'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 19, 'lb_min': 12, 'lb_max': 24, 'accent': '#A855F7',
+      'asset': 'assets/games/game_simon_echo.html', 'min_seconds': 15, 'min_score': 30, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#A855F7',
     },
     {
       'key': 'air_pong', 'category': 'classic',
       'title_ar': 'تنس النيون', 'title_en': 'Neon Pong',
       'goal_ar': 'سجّل 4 / 5 / 6 أهداف', 'goal_en': 'Score 4 / 5 / 6 goals',
-      'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#2563EB',
+      'asset': 'assets/games/game_air_pong.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#2563EB',
     },
     {
       'key': 'archery_pro', 'category': 'reflex',
       'title_ar': 'رماية السهام', 'title_en': 'Bullseye Archery',
       'goal_ar': 'احصد 45-75 نقطة بالأسهم', 'goal_en': 'Score 45-75 with arrows',
-      'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#E11D48',
+      'asset': 'assets/games/game_archery_pro.html', 'min_seconds': 12, 'min_score': 35, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#E11D48',
     },
     {
       'key': 'brick_breaker', 'category': 'arcade',
       'title_ar': 'كاسر الطوب', 'title_en': 'Brick Breaker',
       'goal_ar': 'حطّم 16-24 طوبة بقلبين', 'goal_en': 'Break 16-24 bricks',
-      'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#3B82F6',
+      'asset': 'assets/games/game_brick_breaker.html', 'min_seconds': 15, 'min_score': 20, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#3B82F6',
     },
     {
       'key': 'space_blaster', 'category': 'arcade',
       'title_ar': 'مدافع الفضاء', 'title_en': 'Space Blaster',
       'goal_ar': 'دمّر 14-22 نيزكاً', 'goal_en': 'Destroy 14-22 meteors',
-      'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 18, 'lb_min': 12, 'lb_max': 24, 'accent': '#38BDF8',
+      'asset': 'assets/games/game_space_blaster.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#38BDF8',
     },
     {
       'key': 'turbo_dodge', 'category': 'arcade',
       'title_ar': 'سباق التفادي', 'title_en': 'Turbo Dodge',
       'goal_ar': 'صمود + جمع النجوم', 'goal_en': 'Survive + collect stars',
-      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'lb_points': 17, 'lb_min': 11, 'lb_max': 23, 'accent': '#10B981',
+      'asset': 'assets/games/game_turbo_dodge.html', 'min_seconds': 18, 'min_score': 12, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#10B981',
     },
     {
       'key': 'tap_jump_runner', 'category': 'arcade',
       'title_ar': 'العدّاء القافز', 'title_en': 'Dash Runner',
       'goal_ar': 'صمود + جمع عملات', 'goal_en': 'Survive + collect coins',
-      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'lb_points': 17, 'lb_min': 11, 'lb_max': 23, 'accent': '#D946EF',
+      'asset': 'assets/games/game_dash_runner.html', 'min_seconds': 18, 'min_score': 30, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#D946EF',
     },
     {
       'key': 'flappy_hop', 'category': 'reflex',
       'title_ar': 'القفز الطائر', 'title_en': 'Flappy Hop',
       'goal_ar': 'اعبر 4 / 8 / 12 عموداً', 'goal_en': 'Pass 4 / 8 / 12 gates',
-      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#0EA5E9',
+      'asset': 'assets/games/game_flappy_hop.html', 'min_seconds': 10, 'min_score': 4, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#0EA5E9',
     },
     {
       'key': 'bubble_pop', 'category': 'puzzle',
       'title_ar': 'فقاعات الألوان', 'title_en': 'Bubble Pop',
       'goal_ar': 'حقق الهدف ضمن النقرات', 'goal_en': 'Score inside tap limit',
-      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#06B6D4',
+      'asset': 'assets/games/game_bubble_pop.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#06B6D4',
     },
     {
       'key': 'neon_snake', 'category': 'classic',
       'title_ar': 'ثعبان النيون', 'title_en': 'Neon Snake',
       'goal_ar': 'التهم 9-15 كرة مضيئة', 'goal_en': 'Eat 9-15 glowing orbs',
-      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'lb_min': 10, 'lb_max': 22, 'accent': '#22C55E',
+      'asset': 'assets/games/game_neon_snake.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#22C55E',
     },
     {
       'key': 'math_blitz', 'category': 'puzzle',
       'title_ar': 'سباق الحساب', 'title_en': 'Math Blitz',
       'goal_ar': 'حل 9-13 مسألة ذكية', 'goal_en': 'Solve 9-13 equations',
-      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 15, 'lb_min': 10, 'lb_max': 22, 'accent': '#14B8A6',
+      'asset': 'assets/games/game_math_blitz.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#14B8A6',
     },
     {
       'key': 'memory_flip', 'category': 'puzzle',
       'title_ar': 'تطابق الذاكرة', 'title_en': 'Memory Flip',
       'goal_ar': 'طابق 8 أزواج بالمهلة', 'goal_en': 'Match 8 pairs under cap',
-      'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'lb_points': 15, 'lb_min': 10, 'lb_max': 22, 'accent': '#8B5CF6',
+      'asset': 'assets/games/game_memory_flip.html', 'min_seconds': 12, 'min_score': 1, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#8B5CF6',
     },
     {
       'key': 'fruit_slice', 'category': 'reflex',
       'title_ar': 'تقطيع الفواكه', 'title_en': 'Fruit Slash',
       'goal_ar': 'قطّع 13-20 فاكهة بالوقت', 'goal_en': 'Slice 13-20 fruits on timer',
-      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#FB7185',
+      'asset': 'assets/games/game_fruit_slice.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#FB7185',
     },
     {
       'key': 'penalty_kick', 'category': 'classic',
       'title_ar': 'ركلات الترجيح', 'title_en': 'Penalty Pro',
       'goal_ar': 'سجّل 4-6 أهداف من الركلات', 'goal_en': 'Score 4-6 penalty goals',
-      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#16A34A',
+      'asset': 'assets/games/game_penalty_kick.html', 'min_seconds': 12, 'min_score': 30, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#16A34A',
     },
     {
       'key': 'stack_tower', 'category': 'reflex',
       'title_ar': 'برج التوازن', 'title_en': 'Stack Tower',
       'goal_ar': 'ابنِ 8 / 10 / 12 طابقاً', 'goal_en': 'Build 8 / 10 / 12 floors',
-      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 14, 'lb_min': 9, 'lb_max': 21, 'accent': '#F97316',
+      'asset': 'assets/games/game_stack_tower.html', 'min_seconds': 12, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#F97316',
     },
     {
       'key': 'color_switch_tap', 'category': 'reflex',
       'title_ar': 'تطابق الألوان', 'title_en': 'Color Catch',
       'goal_ar': 'التقط 12-20 كرة مطابقة', 'goal_en': 'Catch 12-20 orbs',
-      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 13, 'lb_min': 8, 'lb_max': 20, 'accent': '#EC4899',
+      'asset': 'assets/games/game_color_catch.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#EC4899',
     },
     {
       'key': 'whack_spark', 'category': 'reflex',
       'title_ar': 'صائد الشرار', 'title_en': 'Whack Spark',
       'goal_ar': 'اجمع النقاط قبل المؤقت', 'goal_en': 'Beat score before timeout',
-      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 12, 'lb_min': 8, 'lb_max': 20, 'accent': '#EAB308',
+      'asset': 'assets/games/game_whack_spark.html', 'min_seconds': 15, 'min_score': 40, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#EAB308',
     },
     {
       'key': 'tic_tac_pro', 'category': 'classic',
       'title_ar': 'تحدي X-O الذكي', 'title_en': 'Smart X vs O',
       'goal_ar': 'انتصر 2-3 مرات على AI', 'goal_en': 'Win 2-3 rounds vs AI',
-      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'lb_points': 12, 'lb_min': 8, 'lb_max': 20, 'accent': '#F43F5E',
+      'asset': 'assets/games/game_tic_tac_pro.html', 'min_seconds': 12, 'min_score': 20, 'lb_points': 16, 'lb_min': 12, 'lb_max': 20, 'accent': '#F43F5E',
     },
   ];
 
@@ -455,8 +455,8 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
               const Color(0xFFF59E0B),
               isAr ? 'مسار المراحل الأسبوعي ($_totalStagePoints نقطة)' : 'Weekly Stages Road ($_totalStagePoints pts)',
               isAr
-                  ? 'كل مرحلة تتجاوز نجومها تمنحك نقاط شحن مباشرة لمحفظتك فوراً بدون أي شروط إعلانات، ويتجدد السلم تلقائياً كل جمعة 10:00 م.'
-                  : 'Cross each stage star goal to unlock wallet points automatically with zero ad requirements. Resets Friday 10:00 PM.',
+                  ? 'كل مرحلة تتجاوز نجومها تمنحك نقاط شحن مباشرة لمحفظتك فوراً. المراحل 1 إلى 5 يمكن بلوغها باللعب المجاني، والمراحل الكبرى (6 و7) تتطلب الاستفادة من فرص الإعلانات، ويتجدد السلم تلقائياً كل جمعة 10:00 م.'
+                  : 'Cross each stage goal to unlock wallet points automatically. Stages 1-5 are reachable via free play while top stages (6 & 7) require ad boosts. Resets Friday 10:00 PM.',
               isDark,
               textCol,
               mutedCol,
@@ -467,8 +467,8 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
               const Color(0xFF38BDF8),
               isAr ? 'خزان فرص النجوم ($_maxDailyStarRounds جولة/يوم)' : 'Daily Star Tank ($_maxDailyStarRounds rounds/day)',
               isAr
-                  ? 'في أول $_maxDailyStarRounds جولة يومياً تربح نجوم الأداء، وبعد نفاد العداد يستمر اللعب مفتوحاً للمتعة دون نجوم.'
-                  : 'Earn stars on your first $_maxDailyStarRounds rounds daily; once empty you can keep playing freely for fun.',
+                  ? 'في أول $_maxDailyStarRounds فوز يومياً تربح 12–20 نجمة مباشرة حسب سرعتك ومهارتك في جميع الألعاب بالتساوي، وبعد نفاده يستمر اللعب مفتوحاً بحرية.'
+                  : 'Earn 12–20 stars directly on your first $_maxDailyStarRounds wins daily across all games equally based on speed and skill; play stays unlimited afterwards.',
               isDark,
               textCol,
               mutedCol,
@@ -479,8 +479,8 @@ class _RewardsScreenState extends State<RewardsScreen> with SingleTickerProvider
               const Color(0xFF10B981),
               isAr ? 'خزان المضاعفة والتعويض ($_maxDailyClaims فرصة/يوم)' : 'Optional Ad Boost Tank ($_maxDailyClaims/day)',
               isAr
-                  ? 'عند الفوز يمكنك مشاهدة إعلان لمضاعفة نجومك ×2، وعند الخسارة يمكنك تعويض حد أدنى من النجوم — اختياري بالكامل مع تهدئة ذكية.'
-                  : 'Optionally double win stars (2x) or claim minimum stars after a loss via a rewarded ad, with smart cooldown pacing.',
+                  ? 'خزان مستقل تماماً: استعمله لمضاعفة نجومك ×2 أثناء أول $_maxDailyStarRounds جولة، أو لربح 12–20 نجمة بعد انتهاء خزان اللعب، أو تعويض +8 نجوم عند الخسارة — اختياري بالكامل.'
+                  : 'Independent daily tank: double win stars (2x) during your first $_maxDailyStarRounds rounds, earn 12–20 stars after the free tank empties, or claim +8 stars after a loss — fully optional.',
               isDark,
               textCol,
               mutedCol,
