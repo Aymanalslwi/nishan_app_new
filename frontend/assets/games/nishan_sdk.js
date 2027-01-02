@@ -350,6 +350,40 @@
       if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(run);
       setTimeout(run, 100);
     },
+    fitGrid(el, ratioW = 1, ratioH = 1, maxPx = 360) {
+      if (!el) return;
+      const fit = () => {
+        const parent = el.parentElement;
+        if (!parent) return;
+        const cs = getComputedStyle(parent);
+        const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+        const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+        let sibH = 0;
+        const gap = parseFloat(cs.rowGap || cs.gap) || 0;
+        let visSibs = 0;
+        for (const ch of parent.children) {
+          if (ch === el || ch.id === 'stageOverlay') continue;
+          const pcs = getComputedStyle(ch);
+          if (pcs.position === 'absolute' || pcs.position === 'fixed' || pcs.display === 'none') continue;
+          sibH += ch.getBoundingClientRect().height;
+          visSibs++;
+        }
+        const availW = Math.max(120, parent.clientWidth - padX - 4);
+        const availH = Math.max(120, parent.clientHeight - padY - sibH - visSibs * gap - 4);
+        const ratio = ratioW / ratioH;
+        const w = Math.floor(Math.min(maxPx, availW, availH * ratio));
+        const h = Math.floor(w / ratio);
+        el.style.width = w + 'px';
+        el.style.height = h + 'px';
+      };
+      window.addEventListener('resize', fit);
+      if (typeof ResizeObserver !== 'undefined' && el.parentElement) {
+        new ResizeObserver(fit).observe(el.parentElement);
+      }
+      if (typeof requestAnimationFrame !== 'undefined') requestAnimationFrame(fit);
+      setTimeout(fit, 80);
+      fit();
+    },
     start(onReset, onTick) {
       applyTheme();
       ensureGoalChrome();

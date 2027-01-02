@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <!-- MIT License | Nishan Game: Flappy Hop (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Flappy Hop</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Flappy Hop</title>
+<style>canvas { touch-action: none; }</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الأعمدة</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الهدف</small><strong id="gatesEl">0/8</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="gatesEl">0/14</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🪽</span></div>
   </div>
@@ -18,7 +20,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">تحكم دقيق • اعبر الأعمدة الضيقة المطلوبة بالكامل للفوز بالتحدي!</div>
+    <div class="hint" id="hint">تحكم دقيق • اعبر الأعمدة المتسارعة والمتقاربة بالكامل للفوز!</div>
   </div>
 </div>
 <script>
@@ -27,58 +29,118 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Gates';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Target';
-  document.getElementById('hint').textContent = 'Pass every tight gate in the stage target to win!';
+  document.getElementById('hint').textContent = 'Navigate accelerating tight gates cleanly to clear the stage!';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, bird, pipes = [], clouds = [], spawnT = 0, gates = 0, started = false, wingAng = 0, lastTs = 0;
-let mission = { gates: 8 };
+const HIT_R = 11.5, DRAW_R = 13.5, PIPE_W = 54, PIPE_SPACING = 278;
+let W = 320, H = 400, bird = null, pipes = [], clouds = [], gates = 0, spawnedCount = 0;
+let lastPipeTop = 120, started = false, wingAng = 0, lastTs = 0;
+let mission = { gates: 14 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  W = Math.max(220, r.width || 320);
+  H = Math.max(240, r.height || 400);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (bird) {
+    bird.x = W * 0.28;
+    bird.y = started
+      ? Math.max(HIT_R + 8, Math.min(H - HIT_R - 8, bird.y))
+      : H * 0.45;
+  }
+  lastPipeTop = Math.max(44, Math.min(H - 150, lastPipeTop));
 }
+
+function circleRectHit(cx, cy, r, rx, ry, rw, rh) {
+  const nx = Math.max(rx, Math.min(cx, rx + rw));
+  const ny = Math.max(ry, Math.min(cy, ry + rh));
+  const dx = cx - nx, dy = cy - ny;
+  return (dx * dx + dy * dy) < (r * r);
+}
+
+function spawnPipe(xPos) {
+  const progress = Math.min(1, spawnedCount / Math.max(12, mission.gates));
+  const gap = Math.round(118 - progress * 22); // 118 -> 96 progressively
+  const minTop = 44;
+  const maxTop = Math.max(minTop + 20, H - gap - 50);
+  const maxDelta = 0.35 * H; // clamp consecutive delta to ±0.35*H
+  const lo = Math.max(minTop, lastPipeTop - maxDelta);
+  const hi = Math.min(maxTop, lastPipeTop + maxDelta);
+  const top = lo + Math.random() * Math.max(0, hi - lo);
+  lastPipeTop = top;
+  spawnedCount++;
+  pipes.push({ x: xPos, top, gap, passed: false, w: PIPE_W });
+}
+
 function flap() {
   if (S.isEnded()) return;
-  started = true; bird.vy = -295; wingAng = -0.6; S.beep(480, 0.04);
+  if (!started) {
+    started = true;
+    if (pipes.length === 0) spawnPipe(W + 36);
+  }
+  bird.vy = -296;
+  wingAng = -0.65;
+  S.beep(480, 0.04);
 }
+
 function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-  wingAng = Math.max(-0.5, wingAng + dt * 3);
+  wingAng = Math.max(-0.5, wingAng + dt * 3.2);
   clouds.forEach(cl => { cl.x -= cl.sp * dt; if (cl.x < -70) cl.x = W + 50; });
 
-  if (!S.isEnded() && started) {
-    bird.vy += 860 * dt; bird.y += bird.vy * dt; spawnT += dt;
-    if (spawnT > 1.48) {
-      spawnT = 0;
-      const gap = 114, top = 46 + Math.random() * Math.max(40, H - gap - 102);
-      pipes.push({ x: W + 20, top, gap, passed: false, w: 54 });
+  if (!S.isEnded() && started && bird) {
+    const scrollSpd = 162 + Math.min(48, gates * 2.4);
+    bird.vy += 860 * dt;
+    bird.y += bird.vy * dt;
+
+    const lastPipe = pipes[pipes.length - 1];
+    if (!lastPipe || (W + 24 - lastPipe.x) >= PIPE_SPACING) {
+      spawnPipe(W + 24);
     }
+
     for (let i = pipes.length - 1; i >= 0; i--) {
-      const p = pipes[i]; p.x -= 160 * dt;
+      const p = pipes[i];
+      p.x -= scrollSpd * dt;
       if (!p.passed && p.x + p.w < bird.x) {
-        p.passed = true; gates++;
-        S.addScore(1); S.beep(660, 0.06);
+        p.passed = true;
+        gates++;
+        S.addScore(1);
+        S.beep(660, 0.06);
         document.getElementById('gatesEl').textContent = `${gates}/${mission.gates}`;
       }
-      const hitX = bird.x + bird.r > p.x && bird.x - bird.r < p.x + p.w;
-      const hitY = bird.y - bird.r < p.top || bird.y + bird.r > p.top + p.gap;
-      if (hitX && hitY) { S.endRound(false, gates); break; }
-      if (p.x + p.w < -10) pipes.splice(i, 1);
+      const hitTop = circleRectHit(bird.x, bird.y, HIT_R, p.x, 0, p.w, p.top);
+      const hitBot = circleRectHit(bird.x, bird.y, HIT_R, p.x, p.top + p.gap, p.w, H - (p.top + p.gap));
+      if (hitTop || hitBot) {
+        S.endRound(false, gates);
+        break;
+      }
+      if (p.x + p.w < -16) pipes.splice(i, 1);
     }
-    if (bird.y - bird.r < 0 || bird.y + bird.r > H) S.endRound(false, gates);
+
+    if (!S.isEnded() && (bird.y - HIT_R < 0 || bird.y + HIT_R > H)) {
+      S.endRound(false, gates);
+    }
   }
 
   ctx.clearRect(0, 0, W, H);
   const sg = ctx.createLinearGradient(0, 0, 0, H);
   if (S.isLight) { sg.addColorStop(0, '#bae6fd'); sg.addColorStop(1, '#e0f2fe'); }
   else { sg.addColorStop(0, '#082f49'); sg.addColorStop(1, '#0f172a'); }
-  ctx.fillStyle = sg; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, W, H);
+
   ctx.fillStyle = S.isLight ? 'rgba(255,255,255,0.65)' : 'rgba(148,163,184,0.12)';
-  clouds.forEach(cl => { ctx.beginPath(); ctx.arc(cl.x, cl.y, 18, 0, Math.PI * 2); ctx.arc(cl.x + 16, cl.y - 6, 22, 0, Math.PI * 2); ctx.arc(cl.x + 34, cl.y, 16, 0, Math.PI * 2); ctx.fill(); });
+  clouds.forEach(cl => {
+    ctx.beginPath();
+    ctx.arc(cl.x, cl.y, 18, 0, Math.PI * 2);
+    ctx.arc(cl.x + 16, cl.y - 6, 22, 0, Math.PI * 2);
+    ctx.arc(cl.x + 34, cl.y, 16, 0, Math.PI * 2);
+    ctx.fill();
+  });
 
   for (const p of pipes) {
     const pg = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
@@ -91,40 +153,50 @@ function step(ts) {
     ctx.beginPath(); ctx.roundRect(p.x - 4, by, p.w + 8, 16, 5); ctx.fill();
   }
 
-  ctx.save(); ctx.translate(bird.x, bird.y);
-  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, 0, bird.r, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(-3, 2, 7, 5, Math.sin(wingAng) * 0.4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4, 4.2, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(6.5, -4, 2, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(bird.r - 1, -2); ctx.lineTo(bird.r + 8, 2); ctx.lineTo(bird.r - 1, 5); ctx.closePath(); ctx.fill();
-  ctx.restore();
+  if (bird) {
+    const tilt = started ? Math.max(-0.45, Math.min(0.65, bird.vy / 460)) : 0;
+    ctx.save();
+    ctx.translate(bird.x, bird.y);
+    ctx.rotate(tilt);
+    ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(0, 0, DRAW_R, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(-3, 2, 7, 5, Math.sin(wingAng) * 0.45, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(5, -4, 4.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(6.5, -4, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.moveTo(DRAW_R - 1, -2); ctx.lineTo(DRAW_R + 8, 2); ctx.lineTo(DRAW_R - 1, 5); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
 
   if (!started && !S.isEnded()) {
     ctx.fillStyle = S.isLight ? '#0f172a' : '#f8fafc';
-    ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(S.isAr ? `👆 اعبر ${mission.gates} أعمدة للفوز!` : `👆 Pass ${mission.gates} gates to win!`, W / 2, H / 2 - 48);
+    ctx.font = 'bold 16px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(S.isAr ? `👆 اعبر ${mission.gates} عموداً للفوز!` : `👆 Pass ${mission.gates} gates to win!`, W / 2, H / 2 - 48);
   }
   requestAnimationFrame(step);
 }
-canvas.addEventListener('touchstart', e => { e.preventDefault(); flap(); }, { passive: false });
-canvas.addEventListener('mousedown', flap);
+
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); flap(); });
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 8,
+  target: 14,
   autoWin: true,
   customProgress: () => ({
     cur: Math.min(mission.gates, gates),
     max: mission.gates,
-    ar: `اعبر ${mission.gates} أعمدة`,
+    ar: `اعبر ${mission.gates} عموداً`,
     en: `Pass ${mission.gates} gates`,
     readyToWin: gates >= mission.gates,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ gates: 4 }, { gates: 8 }, { gates: 12 }]);
+  mission = S.pickMission([{ gates: 14 }, { gates: 18 }, { gates: 22 }]);
   resize();
-  bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: 14 };
-  pipes = []; spawnT = 0.95; gates = 0; started = false;
+  bird = { x: W * 0.28, y: H * 0.45, vy: 0, r: HIT_R };
+  pipes = [];
+  gates = 0;
+  spawnedCount = 0;
+  lastPipeTop = Math.max(46, Math.min(H - 168, H * 0.45 - 59));
+  started = false;
   clouds = [{ x: 40, y: 65, sp: 18 }, { x: 180, y: 110, sp: 14 }, { x: 290, y: 55, sp: 20 }];
   document.getElementById('gatesEl').textContent = `0/${mission.gates}`;
 });

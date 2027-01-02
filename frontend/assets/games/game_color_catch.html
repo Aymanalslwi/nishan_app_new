@@ -4,8 +4,9 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Color Catch</title>
 <style>
   .colors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; direction: ltr; }
-  .cbtn { height: 48px; border: 3px solid transparent; border-radius: 15px; cursor: pointer; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.1s ease; }
+  .cbtn { height: 48px; border: 3px solid transparent; border-radius: 15px; cursor: pointer; touch-action: manipulation; box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25); transition: transform 0.1s ease; }
   .cbtn.active { border-color: #ffffff; transform: translateY(-2px) scale(1.04); box-shadow: 0 0 18px rgba(255,255,255,0.4); }
+  html.light .cbtn.active, body.light .cbtn.active { border-color: #0f172a; box-shadow: 0 0 14px rgba(15,23,42,0.32); }
 </style>
 </head>
 <body>
@@ -36,19 +37,36 @@ if (!S.isAr) {
 }
 const PAL = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b'];
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 360, sel = 0, orbs = [], rings = [], lives = 2, caught = 0, spawnT = 0, lastTs = 0;
-let mission = { orbs: 16 };
+let W = 320, H = 360, sel = 0, orbs = [], rings = [], lives = 2, caught = 0, spawnT = 0, lastTs = 0, lastOrbColor = -1;
+let mission = { orbs: 28 };
+const colorBtns = [];
 
-function buildColorPad() {
-  const row = document.getElementById('colorBtns'); row.innerHTML = '';
+function updateColorPad() {
+  for (let i = 0; i < colorBtns.length; i++) {
+    colorBtns[i].classList.toggle('active', i === sel);
+  }
+}
+function initColorPad() {
+  const row = document.getElementById('colorBtns');
+  row.innerHTML = '';
+  colorBtns.length = 0;
   PAL.forEach((col, idx) => {
     const b = document.createElement('button');
+    b.type = 'button';
     b.className = 'cbtn' + (sel === idx ? ' active' : '');
     b.style.background = `linear-gradient(145deg, ${col}, ${col}cc)`;
-    b.onpointerdown = () => { sel = idx; S.beep(360 + idx * 60, 0.04); buildColorPad(); };
+    b.onpointerdown = (e) => {
+      e.preventDefault();
+      if (S.isEnded()) return;
+      sel = idx;
+      S.beep(360 + idx * 60, 0.04);
+      updateColorPad();
+    };
     row.appendChild(b);
+    colorBtns.push(b);
   });
 }
+initColorPad();
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -60,10 +78,16 @@ function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
   if (!S.isEnded()) {
+    const el = S.getElapsed();
     spawnT += dt;
-    if (spawnT > Math.max(0.68, 0.98 - S.getElapsed() * 0.012)) {
+    if (spawnT > Math.max(0.45, 0.85 - el * 0.014)) {
       spawnT = 0;
-      orbs.push({ y: -16, c: Math.floor(Math.random() * 4), sp: 185 + Math.min(165, S.getElapsed() * 5) });
+      let c = Math.floor(Math.random() * 4);
+      if (lastOrbColor >= 0 && c === lastOrbColor && Math.random() < 0.8) {
+        c = (lastOrbColor + 1 + Math.floor(Math.random() * 3)) % 4;
+      }
+      lastOrbColor = c;
+      orbs.push({ y: -16, c, sp: 210 + Math.min(240, el * 7) });
     }
     const baseY = H - 40;
     for (let i = orbs.length - 1; i >= 0; i--) {
@@ -96,7 +120,7 @@ function step(ts) {
 }
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 160,
+  target: 280,
   autoWin: true,
   customProgress: () => ({
     cur: Math.min(mission.orbs, caught), max: mission.orbs,
@@ -105,10 +129,10 @@ S.setGoal({
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ orbs: 12 }, { orbs: 16 }, { orbs: 20 }]);
-  resize(); sel = 0; orbs = []; rings = []; lives = 2; caught = 0; spawnT = 0.6;
+  mission = S.pickMission([{ orbs: 28 }, { orbs: 34 }, { orbs: 40 }]);
+  resize(); sel = 0; orbs = []; rings = []; lives = 2; caught = 0; spawnT = 0.5; lastOrbColor = -1;
   document.getElementById('livesEl').textContent = '❤️❤️';
-  buildColorPad();
+  updateColorPad();
 });
 requestAnimationFrame(step);
 </script>

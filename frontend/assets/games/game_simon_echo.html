@@ -4,13 +4,13 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Signal Echo</title>
 <style>
   .stage { flex-direction: column; padding: 14px; gap: 10px; }
-  .pads { width: 100%; max-width: 296px; aspect-ratio: 1/1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; direction: ltr; }
+  .pads { width: 100%; max-width: 336px; aspect-ratio: 1/1; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; direction: ltr; }
   .pad {
-    border-radius: 26px; opacity: 0.42; cursor: pointer; border: 2px solid rgba(255,255,255,0.18);
-    transition: opacity 0.14s, transform 0.1s; box-shadow: inset 0 6px 12px rgba(255,255,255,0.25);
+    border-radius: 26px; opacity: 0.42; cursor: pointer; touch-action: manipulation; border: 2px solid rgba(255,255,255,0.18);
+    transition: opacity 0.12s, transform 0.1s; box-shadow: inset 0 6px 12px rgba(255,255,255,0.25);
   }
   .pad.lit { opacity: 1; transform: scale(1.05); box-shadow: 0 0 28px currentColor; border-color: #fff; }
-  .status { text-align: center; font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+  .status { text-align: center; font-weight: 800; font-size: 14px; padding: 6px 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -19,17 +19,17 @@
     <div class="hud">
       <div class="pill"><small id="l1">التسلسل</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الهدف</small><strong id="lvlEl">1/5</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="lvlEl">0/5</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>💡</span></div>
   </div>
   <div class="stage">
     <div class="status" id="st">راقب الإضاءة...</div>
     <div class="pads" id="pads">
-      <button class="pad" style="background:linear-gradient(145deg,#f87171,#dc2626);color:#ef4444" onclick="tapPad(0)"></button>
-      <button class="pad" style="background:linear-gradient(145deg,#60a5fa,#2563eb);color:#3b82f6" onclick="tapPad(1)"></button>
-      <button class="pad" style="background:linear-gradient(145deg,#34d399,#059669);color:#10b981" onclick="tapPad(2)"></button>
-      <button class="pad" style="background:linear-gradient(145deg,#fbbf24,#d97706);color:#f59e0b" onclick="tapPad(3)"></button>
+      <button type="button" class="pad" data-pad="0" style="background:linear-gradient(145deg,#f87171,#dc2626);color:#ef4444"></button>
+      <button type="button" class="pad" data-pad="1" style="background:linear-gradient(145deg,#60a5fa,#2563eb);color:#3b82f6"></button>
+      <button type="button" class="pad" data-pad="2" style="background:linear-gradient(145deg,#34d399,#059669);color:#10b981"></button>
+      <button type="button" class="pad" data-pad="3" style="background:linear-gradient(145deg,#fbbf24,#d97706);color:#f59e0b"></button>
     </div>
   </div>
   <div>
@@ -49,49 +49,88 @@ if (!S.isAr) {
   document.getElementById('hint').textContent = 'One mistake ends the round! Repeat all target sequences';
 }
 const FREQS = [330, 440, 554, 659];
-let seq = [], idx = 0, cleared = 0, playing = false, runId = 0, mission = { rds: 5 };
+const padsEl = document.getElementById('pads');
+const padEls = Array.from(padsEl.querySelectorAll('.pad'));
+const stEl = document.getElementById('st');
+const lvlEl = document.getElementById('lvlEl');
+S.fitGrid(padsEl, 1, 1, 336);
 
-function flash(p) {
-  const btns = document.querySelectorAll('.pad');
-  if (!btns[p]) return;
-  btns[p].classList.add('lit'); S.beep(FREQS[p], 0.14);
-  setTimeout(() => { if (btns[p]) btns[p].classList.remove('lit'); }, 230);
+let seq = [], idx = 0, cleared = 0, playing = false, runId = 0, mission = { rds: 5 };
+const flashTimers = [null, null, null, null];
+
+function clearFlashes() {
+  for (let i = 0; i < padEls.length; i++) {
+    if (flashTimers[i]) { clearTimeout(flashTimers[i]); flashTimers[i] = null; }
+    padEls[i].classList.remove('lit');
+  }
+}
+function updateStatus(mode) {
+  if (mode === 'watch') {
+    stEl.textContent = S.isAr ? `👀 راقب التسلسل (${seq.length} خطوات)...` : `👀 Watch pattern (${seq.length} steps)...`;
+  } else if (mode === 'done') {
+    stEl.textContent = S.isAr ? `✨ رائع! ${seq.length} / ${seq.length}` : `✨ Nice! ${seq.length} / ${seq.length}`;
+  } else {
+    stEl.textContent = S.isAr ? `👆 دورك الآن! • ${idx} / ${seq.length}` : `👆 Your turn! • ${idx} / ${seq.length}`;
+  }
+}
+function flash(p, dur = 180) {
+  const el = padEls[p];
+  if (!el) return;
+  if (flashTimers[p]) clearTimeout(flashTimers[p]);
+  el.classList.remove('lit');
+  void el.offsetWidth;
+  el.classList.add('lit');
+  S.beep(FREQS[p], Math.min(0.14, dur / 1000));
+  flashTimers[p] = setTimeout(() => {
+    el.classList.remove('lit');
+    flashTimers[p] = null;
+  }, dur);
 }
 function nextStep() {
   const curRun = runId;
   seq.push(Math.floor(Math.random() * 4));
   idx = 0; playing = true;
-  document.getElementById('lvlEl').textContent = `${cleared}/${mission.rds}`;
-  document.getElementById('st').textContent = S.isAr ? '👀 راقب التسلسل...' : '👀 Watch pattern...';
+  lvlEl.textContent = `${cleared}/${mission.rds}`;
+  updateStatus('watch');
+  const stepMs = Math.max(250, 390 - cleared * 22);
+  const flashMs = Math.min(220, Math.round(stepMs * 0.58));
   seq.forEach((p, k) => {
     setTimeout(() => {
       if (runId !== curRun || S.isEnded()) return;
-      flash(p);
+      flash(p, flashMs);
       if (k === seq.length - 1) {
         setTimeout(() => {
           if (runId !== curRun || S.isEnded()) return;
           playing = false;
-          document.getElementById('st').textContent = S.isAr ? '👆 دورك الآن!' : '👆 Your turn!';
-        }, 280);
+          updateStatus('turn');
+        }, flashMs + 60);
       }
-    }, 390 * (k + 1));
+    }, stepMs * (k + 1));
   });
 }
-window.tapPad = function (p) {
+function tapPad(p) {
   if (playing || S.isEnded()) return;
-  flash(p);
+  flash(p, 175);
   if (p === seq[idx]) {
     idx++;
     if (idx === seq.length) {
-      cleared++; S.addScore(15); playing = true;
-      document.getElementById('lvlEl').textContent = `${cleared}/${mission.rds}`;
+      cleared++; playing = true;
+      updateStatus('done');
+      lvlEl.textContent = `${cleared}/${mission.rds}`;
+      S.addScore(15);
       if (cleared >= mission.rds) { S.finishWithWait(true); return; }
-      setTimeout(nextStep, 480);
+      const curRun = runId;
+      setTimeout(() => { if (runId === curRun && !S.isEnded()) nextStep(); }, 460);
+    } else {
+      updateStatus('turn');
     }
   } else {
     S.endRound(false, S.getScore());
   }
-};
+}
+padEls.forEach((el, i) => {
+  el.onpointerdown = (e) => { e.preventDefault(); tapPad(i); };
+});
 S.setGoal({
   target: 75,
   autoWin: true,
@@ -102,8 +141,10 @@ S.setGoal({
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ rds: 4 }, { rds: 5 }, { rds: 6 }]);
-  runId++; seq = []; idx = 0; cleared = 0; playing = true; nextStep();
+  mission = S.pickMission([{ rds: 5 }, { rds: 6 }, { rds: 7 }]);
+  runId++; clearFlashes();
+  seq = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)];
+  idx = 0; cleared = 0; playing = true; nextStep();
 });
 </script>
 </body>

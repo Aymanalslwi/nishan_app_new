@@ -3,18 +3,18 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>2048 Rush</title>
 <style>
-  .stage { padding: 14px; }
+  .stage { padding: 12px; touch-action: none; user-select: none; }
   .board-outer {
-    width: 100%; max-width: 332px; aspect-ratio: 1 / 1;
+    width: 100%; max-width: 356px; aspect-ratio: 1 / 1;
     background: rgba(15, 23, 42, 0.55); border-radius: 20px; padding: 9px;
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
-    border: 1.5px solid var(--border); direction: ltr;
+    display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 8px;
+    border: 1.5px solid var(--border); direction: ltr; touch-action: none; user-select: none;
     box-shadow: inset 0 4px 12px rgba(0, 0, 0, 0.28);
   }
   html.light .board-outer, body.light .board-outer { background: #cbd5e1; box-shadow: inset 0 2px 8px rgba(15,23,42,0.12); }
   .tile {
     border-radius: 12px; display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums;
+    font-size: clamp(16px, 5.2vw, 22px); font-weight: 900; font-variant-numeric: tabular-nums;
     background: rgba(148, 163, 184, 0.14); color: var(--text);
     transition: transform 0.12s ease;
     box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
@@ -61,7 +61,8 @@ if (!S.isAr) {
   document.getElementById('l3').textContent = 'Moves Left';
   document.getElementById('hint').textContent = 'Merge smartly to hit the target before running out of moves!';
 }
-let grid = [], best = 2, movesLeft = 60, mission = { tile: 128, pts: 300, mv: 75 };
+const boardOuterEl = document.getElementById('board');
+let grid = [], best = 2, movesLeft = 68, mission = { tile: 128, pts: 680, mv: 68 };
 
 function getBestTile() {
   let m = 2;
@@ -73,16 +74,16 @@ function addTile() {
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (grid[r][c] === 0) empty.push([r, c]);
   if (!empty.length) return;
   const [r, c] = empty[Math.floor(Math.random() * empty.length)];
-  grid[r][c] = Math.random() < 0.8 ? 2 : 4;
+  grid[r][c] = Math.random() < 0.88 ? 2 : 4;
 }
 function render() {
-  const board = document.getElementById('board'); board.innerHTML = '';
+  boardOuterEl.innerHTML = '';
   best = getBestTile();
   document.getElementById('mvEl').textContent = movesLeft;
   for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) {
     const v = grid[r][c], div = document.createElement('div');
     div.className = 'tile' + (v ? ` t-${Math.min(v, 2048)} pop` : '');
-    div.textContent = v || ''; board.appendChild(div);
+    div.textContent = v || ''; boardOuterEl.appendChild(div);
   }
 }
 function slideRow(row) {
@@ -126,22 +127,35 @@ function move(dir) {
     if (gained > 0) S.addScore(gained);
     S.beep(gained > 0 ? 540 : 280, 0.05);
     addTile(); render();
-    const won = best >= mission.tile || S.getScore() >= mission.pts;
-    if (won) { S.finishWithWait(true, Math.max(S.minScore, S.getScore())); return; }
+    const won = best >= mission.tile;
+    if (won) { S.refreshGoal(); S.finishWithWait(true, Math.max(S.minScore, S.getScore())); return; }
     S.refreshGoal();
-    if (movesLeft <= 0 || !hasMoves()) setTimeout(() => S.endRound(false, S.getScore()), 240);
+    if (movesLeft <= 0 || !hasMoves()) setTimeout(() => { if (!S.isEnded()) S.endRound(false, S.getScore()); }, 240);
   }
 }
-let sx = null, sy = null;
+let sx = null, sy = null, activePtrId = null;
 const area = document.querySelector('.stage') || document.body;
-area.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-area.addEventListener('touchend', e => {
+function finishSwipe(ex, ey) {
   if (sx === null || sy === null) return;
-  const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-  sx = sy = null;
+  const dx = ex - sx, dy = ey - sy;
+  sx = sy = null; activePtrId = null;
   if (Math.max(Math.abs(dx), Math.abs(dy)) < 22) return;
   move(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up'));
-}, { passive: true });
+}
+if (window.PointerEvent) {
+  area.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePtrId = e.pointerId; sx = e.clientX; sy = e.clientY;
+  });
+  window.addEventListener('pointerup', e => {
+    if (activePtrId !== null && e.pointerId !== activePtrId) return;
+    finishSwipe(e.clientX, e.clientY);
+  });
+  window.addEventListener('pointercancel', () => { sx = sy = null; activePtrId = null; });
+} else {
+  area.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+  area.addEventListener('touchend', e => { finishSwipe(e.changedTouches[0].clientX, e.changedTouches[0].clientY); }, { passive: true });
+}
 window.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft') move('left');
   else if (e.key === 'ArrowRight') move('right');
@@ -149,25 +163,33 @@ window.addEventListener('keydown', e => {
   else if (e.key === 'ArrowDown') move('down');
 });
 
+S.fitGrid(boardOuterEl, 1, 1, 356);
 S.setGoal({
-  target: 280,
+  target: 100,
   autoWin: false,
-  customProgress: (sc) => ({
-    cur: best >= mission.tile ? mission.pts : Math.min(mission.pts, sc),
-    max: mission.pts,
-    ar: `صل لبلاطة ${mission.tile} أو ${mission.pts} نقطة (${movesLeft} حركة)`,
-    en: `Tile ${mission.tile} or ${mission.pts} pts (${movesLeft} moves)`,
-    readyToWin: best >= mission.tile || sc >= mission.pts,
-  }),
+  customProgress: (sc) => {
+    const won = best >= mission.tile;
+    const scFrac = sc / Math.max(1, mission.pts);
+    const tileFrac = (Math.log2(Math.max(2, best)) - 1) / Math.max(1, Math.log2(Math.max(4, mission.tile)) - 1);
+    const pct = won ? 100 : Math.min(96, Math.round(Math.max(scFrac * 0.92, tileFrac * 0.85) * 100));
+    return {
+      cur: pct,
+      max: 100,
+      hideCounter: true,
+      ar: `صل لبلاطة ${mission.tile} (أعلى: ${best} • ${movesLeft} حركة)`,
+      en: `Reach tile ${mission.tile} (best: ${best} • ${movesLeft} moves)`,
+      readyToWin: won,
+    };
+  },
 });
 S.start(() => {
   mission = S.pickMission([
-    { tile: 64, pts: 180, mv: 48 },
-    { tile: 128, pts: 280, mv: 72 },
-    { tile: 128, pts: 340, mv: 82 },
+    { tile: 128, pts: 680, mv: 68 },
+    { tile: 128, pts: 800, mv: 76 },
+    { tile: 256, pts: 1450, mv: 112 },
   ]);
   movesLeft = mission.mv; grid = Array.from({ length: 4 }, () => [0, 0, 0, 0]); best = 2;
-  addTile(); addTile(); render();
+  addTile(); addTile(); render(); S.refreshGoal();
 });
 </script>
 </body>

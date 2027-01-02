@@ -31,7 +31,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">حرّك شريط المضرب ثم اسحب من المضرب للخلف وأفلت للتسديد (الملكة الحمراء 25 نقطة!)</div>
+    <div class="hint" id="hint">حرّك شريط المضرب، ثم اسحب للخلف في أي مكان باللوحة وأفلت للتسديد (الملكة 20 نقطة!)</div>
   </div>
 </div>
 <script>
@@ -40,15 +40,23 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Carrom Pts';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Strikes Left';
-  document.getElementById('hint').textContent = 'Slide striker below, then pull back & flick! Queen = 25 pts';
+  document.getElementById('hint').textContent = 'Slide striker below, then pull back anywhere on board & release! Queen = 20 pts';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let sz = 320, frame = 18, pucks = [], pockets = [], striker = null, aim = null, shotsLeft = 8, fired = false, sliderPct = 50, mission = { pts: 50, shots: 8 }, lastTs = 0;
+let sz = 320, prevSz = 0, frame = 18, pucks = [], pockets = [], striker = null, aim = null, shotsLeft = 8, fired = false, sliderPct = 50, mission = { pts: 55, shots: 8 }, lastTs = 0;
+
+function clampPuck(b) {
+  const minB = frame + b.r, maxB = sz - frame - b.r;
+  b.x = Math.max(minB, Math.min(maxB, b.x));
+  b.y = Math.max(minB, Math.min(maxB, b.y));
+}
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
-  sz = Math.max(220, Math.min(r.width || 320, r.height || 320));
+  const nextSz = Math.max(220, Math.min(r.width || 320, r.height || 320));
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const oldSz = prevSz;
+  sz = nextSz;
   canvas.style.width = sz + 'px'; canvas.style.height = sz + 'px';
   canvas.width = sz * dpr; canvas.height = sz * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -57,16 +65,64 @@ function resize() {
     { x: f + pr, y: f + pr, r: pr }, { x: sz - f - pr, y: f + pr, r: pr },
     { x: f + pr, y: sz - f - pr, r: pr }, { x: sz - f - pr, y: sz - f - pr, r: pr },
   ];
+  if (oldSz > 0 && oldSz !== sz && pucks.length > 0) {
+    const oldSpan = Math.max(1, oldSz - frame * 2);
+    const newSpan = Math.max(1, sz - frame * 2);
+    for (const b of pucks) {
+      if (!b.alive) continue;
+      b.x = frame + ((b.x - frame) / oldSpan) * newSpan;
+      b.y = frame + ((b.y - frame) / oldSpan) * newSpan;
+      clampPuck(b);
+    }
+    if (striker && striker.alive && fired) {
+      striker.x = frame + ((striker.x - frame) / oldSpan) * newSpan;
+      striker.y = frame + ((striker.y - frame) / oldSpan) * newSpan;
+      clampPuck(striker);
+    }
+  }
+  prevSz = sz;
   if (striker && allStopped() && !fired) placeStriker();
 }
-function placeStriker() {
-  const y = sz - frame - 36;
-  const x = sz * (sliderPct / 100);
-  striker = { id: 0, x, y, vx: 0, vy: 0, r: 12.5, col: '#fef08a', ring: '#d97706', alive: true, pts: 0 };
+
+function isStrikerClear(x, y, sr) {
+  for (const b of pucks) {
+    if (!b.alive) continue;
+    if (Math.hypot(b.x - x, b.y - y) < b.r + sr + 2) return false;
+  }
+  return true;
 }
+
+function placeStriker() {
+  const sr = 12.5;
+  const y = sz - frame - 36;
+  const railMin = Math.max(frame + sr + 6, sz * 0.2);
+  const railMax = Math.min(sz - frame - sr - 6, sz * 0.8);
+  const baseX = Math.max(railMin, Math.min(railMax, sz * (sliderPct / 100)));
+  let bestX = baseX, found = isStrikerClear(baseX, y, sr);
+  if (!found) {
+    for (let off = 4; off <= railMax - railMin; off += 4) {
+      if (baseX + off <= railMax && isStrikerClear(baseX + off, y, sr)) { bestX = baseX + off; found = true; break; }
+      if (baseX - off >= railMin && isStrikerClear(baseX - off, y, sr)) { bestX = baseX - off; found = true; break; }
+    }
+  }
+  let bestY = y;
+  if (!found) {
+    let maxMinD = -1;
+    for (let cx = railMin; cx <= railMax; cx += 4) {
+      let minD = 999;
+      for (const b of pucks) {
+        if (!b.alive) continue;
+        minD = Math.min(minD, Math.hypot(b.x - cx, b.y - y) - b.r - sr);
+      }
+      if (minD > maxMinD) { maxMinD = minD; bestX = cx; }
+    }
+  }
+  striker = { id: 0, x: bestX, y: bestY, vx: 0, vy: 0, r: sr, col: '#fef08a', ring: '#d97706', alive: true, pts: 0 };
+}
+
 function setupBoard() {
   const cx = sz / 2, cy = sz / 2, r = 9.5;
-  pucks = [{ id: 99, x: cx, y: cy, vx: 0, vy: 0, r, col: '#e11d48', pts: 25, alive: true }];
+  pucks = [{ id: 99, x: cx, y: cy, vx: 0, vy: 0, r, col: '#e11d48', pts: 20, alive: true }];
   for (let i = 0; i < 6; i++) {
     const a = (Math.PI * 2 * i) / 6;
     const isW = i % 2 === 0;
@@ -79,10 +135,42 @@ function setupBoard() {
   }
   placeStriker();
 }
+
 function allStopped() {
   const all = striker ? [striker, ...pucks] : pucks;
   return all.every(b => !b.alive || (Math.abs(b.vx) < 3 && Math.abs(b.vy) < 3));
 }
+
+function traceStrikerAim(nx, ny) {
+  if (!striker) return null;
+  const minB = frame + striker.r, maxB = sz - frame - striker.r;
+  let bestT = 1000, hitPuck = null;
+  if (nx > 0.001) bestT = Math.min(bestT, (maxB - striker.x) / nx);
+  else if (nx < -0.001) bestT = Math.min(bestT, (minB - striker.x) / nx);
+  if (ny > 0.001) bestT = Math.min(bestT, (maxB - striker.y) / ny);
+  else if (ny < -0.001) bestT = Math.min(bestT, (minB - striker.y) / ny);
+
+  for (const b of pucks) {
+    if (!b.alive) continue;
+    const ocx = striker.x - b.x, ocy = striker.y - b.y;
+    const B = ocx * nx + ocy * ny;
+    const rad = striker.r + b.r;
+    const C = ocx * ocx + ocy * ocy - rad * rad;
+    const disc = B * B - C;
+    if (disc >= 0 && B < 0) {
+      const t = -B - Math.sqrt(disc);
+      if (t > 0 && t < bestT) { bestT = t; hitPuck = b; }
+    }
+  }
+  return { gx: striker.x + nx * bestT, gy: striker.y + ny * bestT, dist: bestT, hitPuck };
+}
+
+function powerColor(pwr) {
+  if (pwr < 0.45) return '#10b981';
+  if (pwr < 0.78) return '#f59e0b';
+  return '#ef4444';
+}
+
 function step(ts) {
   const dt = Math.min(0.03, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
@@ -136,9 +224,10 @@ function step(ts) {
     if (fired && allStopped()) {
       fired = false;
       placeStriker();
+      S.refreshGoal();
       if (S.getScore() >= mission.pts) {
         S.finishWithWait(true, Math.max(S.minScore, S.getScore()));
-      } else if (shotsLeft <= 0) {
+      } else if (shotsLeft <= 0 || pucks.every(b => !b.alive)) {
         S.endRound(false, S.getScore());
       }
     }
@@ -169,12 +258,55 @@ function step(ts) {
     ctx.strokeStyle = striker.ring; ctx.lineWidth = 3; ctx.stroke();
   }
   if (aim && striker && allStopped() && !S.isEnded()) {
-    const dx = striker.x - aim.x, dy = striker.y - aim.y, len = Math.min(115, Math.hypot(dx, dy));
+    const dx = aim.sx - aim.cx, dy = aim.sy - aim.cy, len = Math.hypot(dx, dy);
+    const maxPull = Math.max(85, Math.min(115, sz * 0.36));
     if (len > 10) {
-      const nx = dx / Math.hypot(dx, dy), ny = dy / Math.hypot(dx, dy);
-      ctx.strokeStyle = '#d97706'; ctx.lineWidth = 3; ctx.setLineDash([6, 5]);
-      ctx.beginPath(); ctx.moveTo(striker.x, striker.y); ctx.lineTo(striker.x + nx * 130, striker.y + ny * 130); ctx.stroke();
+      const pwr = Math.min(1, len / maxPull);
+      const nx = dx / len, ny = dy / len;
+      const col = powerColor(pwr);
+      const tr = traceStrikerAim(nx, ny);
+      const scaledLen = 46 + pwr * (sz * 0.68);
+      const drawLen = tr ? Math.min(tr.dist, scaledLen) : scaledLen;
+
+      // Subtle relative pull tether at finger position
+      ctx.strokeStyle = 'rgba(15, 23, 42, 0.22)'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+      ctx.beginPath(); ctx.moveTo(aim.sx, aim.sy); ctx.lineTo(aim.cx, aim.cy); ctx.stroke();
       ctx.setLineDash([]);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(aim.sx, aim.sy, 3.5, 0, Math.PI * 2); ctx.fill();
+
+      // Power ring around striker
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(striker.x, striker.y, striker.r + 4 + pwr * 5, 0, Math.PI * 2); ctx.stroke();
+
+      // Faint full sightline up to impact + power-scaled color-coded trajectory
+      if (tr && tr.dist > drawLen) {
+        ctx.strokeStyle = 'rgba(120, 53, 15, 0.25)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.moveTo(striker.x + nx * drawLen, striker.y + ny * drawLen); ctx.lineTo(tr.gx, tr.gy); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = col; ctx.lineWidth = 2.2 + pwr * 2.2; ctx.lineCap = 'round'; ctx.setLineDash([7, 5]);
+      ctx.beginPath(); ctx.moveTo(striker.x, striker.y); ctx.lineTo(striker.x + nx * drawLen, striker.y + ny * drawLen); ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ghost striker + short puck deflection preview at first hit
+      if (tr && tr.hitPuck) {
+        ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.globalAlpha = 0.72;
+        ctx.beginPath(); ctx.arc(tr.gx, tr.gy, striker.r, 0, Math.PI * 2); ctx.stroke();
+        const tx = tr.hitPuck.x - tr.gx, ty = tr.hitPuck.y - tr.gy, td = Math.hypot(tx, ty) || 1;
+        const defLen = 18 + pwr * 22;
+        ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.9;
+        ctx.beginPath(); ctx.moveTo(tr.hitPuck.x, tr.hitPuck.y);
+        ctx.lineTo(tr.hitPuck.x + (tx / td) * defLen, tr.hitPuck.y + (ty / td) * defLen); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // Compact power % badge above striker
+      const pctTxt = Math.round(pwr * 100) + '%';
+      ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+      ctx.beginPath(); ctx.roundRect(striker.x - 19, striker.y + striker.r + 7, 38, 15, 6); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.fillText(pctTxt, striker.x, striker.y + striker.r + 14.5);
     }
   }
   requestAnimationFrame(step);
@@ -191,34 +323,41 @@ function pt(e) {
   return { x: t.clientX - r.left, y: t.clientY - r.top };
 }
 function startAim(e) {
-  if (S.isEnded() || !allStopped() || !striker) return;
+  if (S.isEnded() || !allStopped() || !striker || fired) return;
   const p = pt(e);
-  if (Math.hypot(p.x - striker.x, p.y - striker.y) < 95) aim = p;
+  aim = { sx: p.x, sy: p.y, cx: p.x, cy: p.y };
 }
-function moveAim(e) { if (aim) aim = pt(e); }
+function moveAim(e) {
+  if (!aim) return;
+  const p = pt(e);
+  aim.cx = p.x; aim.cy = p.y;
+}
 function releaseAim() {
-  if (!aim || !striker || !allStopped() || S.isEnded()) { aim = null; return; }
-  const dx = striker.x - aim.x, dy = striker.y - aim.y, len = Math.hypot(dx, dy);
+  if (!aim || !striker || !allStopped() || fired || S.isEnded()) { aim = null; return; }
+  const dx = aim.sx - aim.cx, dy = aim.sy - aim.cy, len = Math.hypot(dx, dy);
   aim = null;
   if (len < 12) return;
-  const pwr = Math.min(115, len) / 115;
+  const maxPull = Math.max(85, Math.min(115, sz * 0.36));
+  const pwr = Math.min(1, len / maxPull);
   striker.vx = (dx / len) * (pwr * 1050 + 180);
   striker.vy = (dy / len) * (pwr * 1050 + 180);
   shotsLeft = Math.max(0, shotsLeft - 1);
   fired = true;
   document.getElementById('shotsEl').textContent = shotsLeft;
-  S.beep(350, 0.06);
+  S.refreshGoal();
+  S.beep(350 + pwr * 120, 0.06);
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); startAim(e); }, { passive: false });
 canvas.addEventListener('touchmove', e => { e.preventDefault(); moveAim(e); }, { passive: false });
 canvas.addEventListener('touchend', releaseAim);
+canvas.addEventListener('touchcancel', () => { aim = null; });
 canvas.addEventListener('mousedown', startAim);
 window.addEventListener('mousemove', moveAim);
 window.addEventListener('mouseup', releaseAim);
 
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 50,
+  target: 55,
   autoWin: false,
   customProgress: (sc) => ({
     cur: Math.min(mission.pts, sc),
@@ -229,11 +368,12 @@ S.setGoal({
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ pts: 35, shots: 7 }, { pts: 50, shots: 8 }, { pts: 65, shots: 9 }]);
-  shotsLeft = mission.shots; fired = false; aim = null; sliderPct = 50;
+  mission = S.pickMission([{ pts: 55, shots: 8 }, { pts: 70, shots: 9 }, { pts: 85, shots: 10 }]);
+  shotsLeft = mission.shots; fired = false; aim = null; sliderPct = 50; pucks = [];
   if (slider) slider.value = 50;
   resize(); setupBoard();
   document.getElementById('shotsEl').textContent = shotsLeft;
+  S.refreshGoal();
 });
 requestAnimationFrame(step);
 </script>

@@ -1,14 +1,21 @@
 <!DOCTYPE html>
-<!-- MIT License | Nishan Game: Penalty Pro (nishan-sdk) -->
+<!-- MIT License | Nishan Game: Penalty Pro — Draw Curve + Dynamic Obstacles + Pro Keeper (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Penalty Pro</title></head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Penalty Pro</title>
+<style>
+  canvas { touch-action: none; }
+</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الأهداف</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الركلات المتبقية</small><strong id="kicksEl">8</strong></div>
+      <div class="pill"><small id="l3">الركلات المتبقية</small><strong id="kicksEl">9</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚽</span></div>
   </div>
@@ -18,98 +25,952 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">صوّب بذكاء نحو الزوايا • سجّل الأهداف المطلوبة قبل نفاد الركلات</div>
+    <div class="hint" id="hint">ارسم مسار الكرة بإصبعك لتلتف حول الحواجز وتخدع الحارس!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
+const hintEl = document.getElementById('hint');
 if (!S.isAr) {
   document.getElementById('l1').textContent = 'Goals';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Kicks Left';
-  document.getElementById('hint').textContent = 'Aim smartly into corners • Score target goals within kicks limit';
+  hintEl.textContent = 'Draw a curved path with your finger to bend around barriers & beat the keeper!';
 }
-const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, keeperX = 160, keeperDir = 1, ball, goals = 0, kicksLeft = 8, msgPop = '', msgLife = 0, lastTs = 0;
-let mission = { goals: 5, kicks: 8 };
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W = 320, H = 400, lastTs = 0;
+let mission = { goals: 6, kicks: 10 };
+let goals = 0, kicksLeft = 10, kickNum = 0;
+let beatTimer = 0, netFlash = 0;
+let msgPop = '', msgCol = '#fef08a', msgLife = 0;
+let lastSide = 0, sameSideStreak = 0, lastLayoutIdx = -1;
+let parts = [], dust = [];
+
+// Dynamic obstacles for current kick (static walls, moving barriers, combos)
+let obstacles = [];
+let layoutBadge = '';
+
+// Draw-the-path state
+let drawing = false;
+let drawPts = [];
+let previewPath = null;
+
+// Pro Goalkeeper state
+const keeper = {
+  x: 160, y: 94, baseY: 94,
+  patrolPhase: 0, patrolCenter: 160, patrolAmp: 34, patrolSpeed: 2.3,
+  diving: false, diveDelay: 0, diveT: 0, diveDur: 0.34,
+  startX: 160, startY: 94, tx: 160, ty: 94,
+  tilt: 0, targetTilt: 0, stretch: 0,
+};
+
+// Ball state following sampled curve path
+const ball = {
+  x: 160, y: 344, sx: 160, sy: 344,
+  t: 0, dur: 0.56, flying: false, rebounding: false,
+  vx: 0, vy: 0, scale: 1, spin: 0, spinDir: 1,
+  path: null, trail: [], prevX: 160, prevY: 344,
+  curveAmount: 0, targetX: 160, targetY: 80,
+};
+
+function goalRect() {
+  const gx1 = W * 0.10, gx2 = W * 0.90, gw = gx2 - gx1;
+  const gyTop = 44, gh = Math.min(86, Math.max(68, H * 0.20)), gyBot = gyTop + gh;
+  return { gx1, gx2, gw, gyTop, gyBot, gh };
+}
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  W = Math.max(220, r.width || 320);
+  H = Math.max(240, r.height || 400);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const g = goalRect();
+  keeper.baseY = g.gyBot - 15;
+  if (!ball.flying && !ball.rebounding) {
+    ball.sx = W / 2;
+    ball.sy = H - 52;
+    ball.x = ball.sx;
+    ball.y = ball.sy;
+    if (!keeper.diving) keeper.y = keeper.baseY;
+    if (obstacles.length) setupObstaclesForKick(true);
+  }
 }
-function resetBall() { ball = { x: W / 2, y: H - 56, tx: W / 2, ty: 60, flying: false, scale: 1 }; }
-function shoot(targetX) {
-  if (S.isEnded() || ball.flying || kicksLeft <= 0) return;
-  const gx1 = W * 0.12, gx2 = W * 0.88;
-  ball.tx = Math.min(Math.max(gx1 + 16, targetX), gx2 - 16);
-  ball.ty = 72; ball.flying = true; kicksLeft--;
-  document.getElementById('kicksEl').textContent = kicksLeft;
-  S.beep(420, 0.05);
-}
-function step(ts) {
-  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
-  lastTs = ts;
-  const gx1 = W * 0.12, gx2 = W * 0.88, gw = gx2 - gx1;
-  if (!S.isEnded()) {
-    keeperX += keeperDir * (185 + Math.min(130, goals * 18)) * dt;
-    if (keeperX < gx1 + 28) { keeperX = gx1 + 28; keeperDir = 1; }
-    if (keeperX > gx2 - 28) { keeperX = gx2 - 28; keeperDir = -1; }
-    if (msgLife > 0) msgLife = Math.max(0, msgLife - dt);
 
-    if (ball.flying) {
-      ball.x += (ball.tx - ball.x) * Math.min(1, dt * 13);
-      ball.y -= 500 * dt;
-      ball.scale = Math.max(0.72, (ball.y - 60) / (H - 116) * 0.35 + 0.7);
-      if (ball.y <= 90) {
-        ball.flying = false;
-        if (Math.abs(ball.x - keeperX) < 36) {
-          S.beep(190, 0.12); msgPop = S.isAr ? 'تصدى لها الحارس!' : 'SAVED!'; msgLife = 0.7;
-        } else {
-          goals++; S.addScore(10); S.beep(700, 0.11);
-          msgPop = S.isAr ? '⚽ هدف رائع!' : '⚽ GOAL!'; msgLife = 0.85;
-        }
-        resetBall();
-        if (goals >= mission.goals) S.finishWithWait(true, Math.max(S.minScore, goals * 10));
-        else if (kicksLeft <= 0) S.endRound(false, S.getScore());
+function spawnParticles(x, y, col, n, spd = 120) {
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * 0.5;
+    const sp = spd * (0.45 + Math.random() * 0.75);
+    parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24, r: 2.5 + Math.random() * 2.5, col, life: 0.55 });
+  }
+}
+
+// Build varied static / moving obstacles every kick!
+function setupObstaclesForKick(keepLayout = false) {
+  const g = goalRect();
+  const midY = g.gyBot + (ball.sy - g.gyBot) * 0.48;
+  const highY = g.gyBot + (ball.sy - g.gyBot) * 0.34;
+  const lowY = g.gyBot + (ball.sy - g.gyBot) * 0.62;
+  const laneMin = W * 0.16, laneMax = W * 0.84;
+
+  // Layout pool:
+  // 0: Open warmup (rare after kick 1)
+  // 1: Static center defender wall (2 mannequins)
+  // 2: Moving sliding neon barrier
+  // 3: Static left wall (curve right / around)
+  // 4: Static right wall (curve left / around)
+  // 5: Dual moving barriers (opposite phases)
+  // 6: Static mannequin + moving barrier combo
+  // 7: Split flank barriers (open center or tight bend)
+  let idx;
+  if (keepLayout && lastLayoutIdx >= 0) {
+    idx = lastLayoutIdx;
+  } else if (kickNum === 0) {
+    // First kick: clean 1-wall or single moving bar to immediately showcase drawing curves
+    idx = Math.random() < 0.5 ? 1 : 2;
+  } else {
+    const pool = [1, 2, 3, 4, 5, 6, 7];
+    if (kickNum % 4 === 3) pool.push(0); // occasional clean duel vs sharper keeper
+    const filtered = pool.filter(i => i !== lastLayoutIdx);
+    idx = filtered[Math.floor(Math.random() * filtered.length)];
+  }
+  lastLayoutIdx = idx;
+  obstacles = [];
+
+  if (idx === 0) {
+    layoutBadge = S.isAr ? '🧤 مواجهة مباشرة مع الحارس' : '🧤 1v1 vs Pro Keeper';
+    keeper.patrolCenter = W / 2;
+    keeper.patrolAmp = g.gw * 0.24;
+    keeper.patrolSpeed = 2.7;
+  } else if (idx === 1) {
+    layoutBadge = S.isAr ? '🧱 حائط صد ثابت — لفّ حوله!' : '🧱 Static Wall — Bend Around!';
+    obstacles.push({ type: 'wall', x: W / 2, y: midY, w: Math.min(78, W * 0.24), h: 30, vx: 0, moving: false, men: 2 });
+    keeper.patrolCenter = W / 2 + (Math.random() < 0.5 ? -1 : 1) * g.gw * 0.14;
+    keeper.patrolAmp = g.gw * 0.18;
+    keeper.patrolSpeed = 2.2;
+  } else if (idx === 2) {
+    layoutBadge = S.isAr ? '↔️ حاجز متحرك — وقّت تسديدتك!' : '↔️ Moving Barrier — Time Your Shot!';
+    const bw = Math.min(74, W * 0.22);
+    obstacles.push({
+      type: 'slider', x: W / 2, y: midY, w: bw, h: 20,
+      moving: true, baseX: W / 2, amp: (laneMax - laneMin - bw) * 0.48,
+      speed: 1.9 + Math.min(0.9, goals * 0.12), phase: Math.random() * Math.PI * 2,
+    });
+    keeper.patrolCenter = W / 2;
+    keeper.patrolAmp = g.gw * 0.20;
+    keeper.patrolSpeed = 2.1;
+  } else if (idx === 3) {
+    layoutBadge = S.isAr ? '🧱 جدار أيسر — لفّ الكرة للزاوية!' : '🧱 Left Wall — Curve Around!';
+    obstacles.push({ type: 'wall', x: W * 0.34, y: midY + 4, w: Math.min(82, W * 0.25), h: 30, moving: false, men: 2 });
+    // Real keeper shades toward the exposed right side!
+    keeper.patrolCenter = W * 0.58;
+    keeper.patrolAmp = g.gw * 0.16;
+    keeper.patrolSpeed = 2.3;
+  } else if (idx === 4) {
+    layoutBadge = S.isAr ? '🧱 جدار أيمن — لفّ الكرة للزاوية!' : '🧱 Right Wall — Curve Around!';
+    obstacles.push({ type: 'wall', x: W * 0.66, y: midY + 4, w: Math.min(82, W * 0.25), h: 30, moving: false, men: 2 });
+    keeper.patrolCenter = W * 0.42;
+    keeper.patrolAmp = g.gw * 0.16;
+    keeper.patrolSpeed = 2.3;
+  } else if (idx === 5) {
+    layoutBadge = S.isAr ? '⚡ حاجزان متحركان — ارسم مساراً ذكياً!' : '⚡ Dual Moving Barriers!';
+    const bw = Math.min(60, W * 0.18);
+    const amp = (laneMax - laneMin - bw) * 0.42;
+    obstacles.push({ type: 'slider', x: W * 0.35, y: highY, w: bw, h: 18, moving: true, baseX: W / 2, amp, speed: 1.75, phase: 0 });
+    obstacles.push({ type: 'slider', x: W * 0.65, y: lowY, w: bw, h: 18, moving: true, baseX: W / 2, amp, speed: 1.75, phase: Math.PI });
+    keeper.patrolCenter = W / 2;
+    keeper.patrolAmp = g.gw * 0.18;
+    keeper.patrolSpeed = 2.0;
+  } else if (idx === 6) {
+    layoutBadge = S.isAr ? '🧱↔️ ثابت + متحرك — تحدّي المحترفين!' : '🧱↔️ Static + Moving Combo!';
+    const side = Math.random() < 0.5 ? -1 : 1;
+    obstacles.push({ type: 'wall', x: W / 2 + side * W * 0.21, y: lowY - 4, w: Math.min(62, W * 0.19), h: 28, moving: false, men: 2 });
+    const bw = Math.min(58, W * 0.18);
+    obstacles.push({ type: 'slider', x: W / 2, y: highY, w: bw, h: 18, moving: true, baseX: W / 2, amp: W * 0.24, speed: 2.05, phase: Math.random() * Math.PI * 2 });
+    keeper.patrolCenter = W / 2 - side * g.gw * 0.10;
+    keeper.patrolAmp = g.gw * 0.16;
+    keeper.patrolSpeed = 2.15;
+  } else {
+    layoutBadge = S.isAr ? '🎯 فتحة ضيقة — وجّه بدقة أو لفّ!' : '🎯 Split Walls — Thread or Bend!';
+    obstacles.push({ type: 'wall', x: W * 0.24, y: midY, w: Math.min(54, W * 0.17), h: 28, moving: false, men: 1 });
+    obstacles.push({ type: 'wall', x: W * 0.76, y: midY, w: Math.min(54, W * 0.17), h: 28, moving: false, men: 1 });
+    keeper.patrolCenter = W / 2;
+    keeper.patrolAmp = g.gw * 0.22;
+    keeper.patrolSpeed = 2.4;
+  }
+}
+
+function resetKick(newObstacle = true) {
+  const g = goalRect();
+  ball.sx = W / 2;
+  ball.sy = H - 52;
+  ball.x = ball.sx;
+  ball.y = ball.sy;
+  ball.prevX = ball.sx;
+  ball.prevY = ball.sy;
+  ball.t = 0;
+  ball.flying = false;
+  ball.rebounding = false;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.scale = 1;
+  ball.spin = 0;
+  ball.path = null;
+  ball.trail = [];
+  drawing = false;
+  drawPts = [];
+  previewPath = null;
+
+  keeper.diving = false;
+  keeper.diveDelay = 0;
+  keeper.diveT = 0;
+  keeper.tilt = 0;
+  keeper.targetTilt = 0;
+  keeper.stretch = 0;
+  keeper.y = keeper.baseY;
+
+  if (newObstacle) setupObstaclesForKick(false);
+}
+
+// Convert user's drawn finger points into a smooth quadratic Bézier path from ball -> goal plane
+function buildCurveFromPoints(raw) {
+  const g = goalRect();
+  const sx = ball.sx, sy = ball.sy;
+  if (!raw || raw.length < 2) return null;
+
+  const last = raw[raw.length - 1];
+  const first = raw[0];
+  const totalDy = sy - last.y;
+  if (totalDy < 18) return null;
+
+  // Determine target point at goal plane:
+  // If user dragged up near/into the goal, use exact endpoint; if shorter flick, extrapolate smoothly!
+  let endX = last.x;
+  let endY = last.y;
+  const minGoalPlaneY = g.gyTop - 16;
+  const maxGoalPlaneY = g.gyBot - 8;
+
+  if (endY > maxGoalPlaneY) {
+    // Extrapolate along final segment direction to reach goal height
+    const tailIdx = Math.max(0, raw.length - 5);
+    const tailPt = raw[tailIdx];
+    const segDx = last.x - tailPt.x;
+    const segDy = Math.min(-18, last.y - tailPt.y);
+    const desiredY = Math.max(g.gyTop + 14, Math.min(g.gyBot - 16, g.gyBot - 14 - Math.min(1, totalDy / (sy - g.gyTop)) * (g.gh - 22)));
+    const mult = (desiredY - last.y) / segDy;
+    endX = last.x + segDx * Math.max(0, Math.min(2.2, mult));
+    endY = desiredY;
+  }
+  endX = Math.max(10, Math.min(W - 10, endX));
+  endY = Math.max(minGoalPlaneY, Math.min(maxGoalPlaneY, endY));
+
+  // Find the point with maximum perpendicular deviation from chord (sx,sy)->(endX,endY)
+  // to faithfully capture the user's intended bend around barriers!
+  const cdx = endX - sx, cdy = endY - sy;
+  const cLen = Math.hypot(cdx, cdy) || 1;
+  const nx = -cdy / cLen, ny = cdx / cLen;
+
+  let maxSignedDev = 0;
+  let bestMid = { x: (sx + endX) / 2, y: (sy + endY) / 2 };
+  for (let i = 1; i < raw.length - 1; i++) {
+    const p = raw[i];
+    // Weight interior points cleanly between ball and goal to avoid start-offset kinks
+    if (p.y > sy - 24 || p.y < endY + 18) continue;
+    const dev = (p.x - sx) * nx + (p.y - sy) * ny;
+    if (Math.abs(dev) > Math.abs(maxSignedDev)) {
+      maxSignedDev = dev;
+      bestMid = p;
+    }
+  }
+
+  // Quadratic Bézier control point passes through bestMid at t=0.5:
+  // B(0.5) = 0.25*P0 + 0.5*C + 0.25*P2  =>  C = 2*M - 0.5*(P0 + P2)
+  let cx = 2 * bestMid.x - 0.5 * (sx + endX);
+  let cy = 2 * bestMid.y - 0.5 * (sy + endY);
+
+  // Clamp extreme impossible hooks so curve stays crisp & athletic inside canvas
+  const maxBend = W * 0.62;
+  const midX = (sx + endX) / 2;
+  cx = Math.max(midX - maxBend, Math.min(midX + maxBend, cx));
+  cy = Math.max(g.gyTop + 10, Math.min(sy - 20, cy));
+
+  // Sample 32 evenly-parameterized curve points for smooth rendering & obstacle checks
+  const samples = [];
+  for (let i = 0; i <= 32; i++) {
+    const t = i / 32;
+    const it = 1 - t;
+    samples.push({
+      x: it * it * sx + 2 * it * t * cx + t * t * endX,
+      y: it * it * sy + 2 * it * t * cy + t * t * endY,
+    });
+  }
+
+  // Compute actual bend magnitude & initial tangent direction (for keeper fooling!)
+  const bendMag = Math.abs(maxSignedDev);
+  const initTanX = (cx - sx) / Math.max(40, sy - cy);
+  const strokeLen = raw.reduce((acc, p, idx) => idx ? acc + Math.hypot(p.x - raw[idx - 1].x, p.y - raw[idx - 1].y) : 0, 0);
+
+  return {
+    sx, sy, cx, cy, endX, endY,
+    samples,
+    bendMag,
+    bendSign: Math.sign(maxSignedDev),
+    initTanX,
+    strokeLen,
+  };
+}
+
+function evalBezier(path, t) {
+  const it = 1 - t;
+  return {
+    x: it * it * path.sx + 2 * it * t * path.cx + t * t * path.endX,
+    y: it * it * path.sy + 2 * it * t * path.cy + t * t * path.endY,
+  };
+}
+
+function launchCurvedShot(path) {
+  if (!path || S.isEnded() || ball.flying || beatTimer > 0 || kicksLeft <= 0) return;
+  const g = goalRect();
+  kicksLeft--;
+  kickNum++;
+  document.getElementById('kicksEl').textContent = kicksLeft;
+
+  ball.path = path;
+  ball.x = path.sx;
+  ball.y = path.sy;
+  ball.prevX = path.sx;
+  ball.prevY = path.sy;
+  ball.t = 0;
+  ball.targetX = path.endX;
+  ball.targetY = path.endY;
+  ball.curveAmount = path.bendMag;
+  ball.spinDir = path.bendSign || (path.endX >= W / 2 ? 1 : -1);
+  // Crisp athletic ball flight (~0.50s–0.62s depending on curve length)
+  const curveExtra = Math.min(0.12, path.bendMag / 420);
+  ball.dur = 0.48 + curveExtra;
+  ball.flying = true;
+  ball.rebounding = false;
+  ball.trail = [];
+  S.beep(420 + Math.min(220, path.bendMag * 2), 0.06);
+
+  // Track corner repetition so smart keeper adapts if player repeats same corner!
+  const side = path.endX < W / 2 - g.gw * 0.14 ? -1 : (path.endX > W / 2 + g.gw * 0.14 ? 1 : 0);
+  if (side !== 0 && side === lastSide) sameSideStreak++;
+  else { sameSideStreak = side === 0 ? 0 : 1; lastSide = side; }
+
+  // Pro Goalkeeper reaction & intelligent curve-reading AI
+  keeper.diving = true;
+  keeper.diveT = 0;
+  keeper.startX = keeper.x;
+  keeper.startY = keeper.y;
+
+  const isSharpBend = path.bendMag >= 28;
+  const isCorner = Math.abs(path.endX - W / 2) > g.gw * 0.24;
+  const isTopCorner = path.endY < g.gyTop + 30 && isCorner;
+  const isCenter = side === 0;
+
+  // Realistic human reaction delay (slightly longer when a sharp curve fools initial launch direction!)
+  const startGoesOpposite = Math.sign(path.cx - path.sx) !== Math.sign(path.endX - path.sx) && isSharpBend;
+  keeper.diveDelay = startGoesOpposite ? 0.14 : (isSharpBend ? 0.10 : 0.06);
+  keeper.diveDur = Math.max(0.28, ball.dur - keeper.diveDelay + 0.03);
+
+  // Probability keeper reads the exact final spot vs gets partially fooled by curve
+  let readProb = 0.56;
+  if (isCenter) readProb = 0.92;
+  else if (sameSideStreak >= 2) readProb = 0.78;
+  else if (startGoesOpposite && isCorner) readProb = 0.30;
+  else if (isSharpBend && isTopCorner) readProb = 0.36;
+  else if (isSharpBend) readProb = 0.48;
+
+  const clampedGoalX = Math.max(g.gx1 + 22, Math.min(g.gx2 - 22, path.endX));
+  const clampedGoalY = Math.max(g.gyTop + 18, Math.min(g.gyBot - 12, path.endY));
+
+  if (Math.random() < readProb) {
+    // Keeper reads it — if it's a wicked top-corner banana shot, keeper may fall just short by fingertips!
+    const distToTravel = Math.abs(clampedGoalX - keeper.startX);
+    const maxDiveReach = g.gw * (sameSideStreak >= 2 ? 0.56 : 0.44);
+    const reachRatio = distToTravel > maxDiveReach ? (maxDiveReach / distToTravel) : 1;
+    keeper.tx = keeper.startX + (clampedGoalX - keeper.startX) * reachRatio;
+    keeper.ty = clampedGoalY + (isTopCorner && isSharpBend && sameSideStreak < 2 ? 12 : 0);
+  } else {
+    // Fooled by the curve! Dives toward the early tangent or wrong side
+    const decoyX = startGoesOpposite
+      ? Math.max(g.gx1 + 24, Math.min(g.gx2 - 24, path.cx))
+      : W / 2 + (side !== 0 ? -side : (Math.random() < 0.5 ? -1 : 1)) * (g.gw * 0.30);
+    keeper.tx = decoyX;
+    keeper.ty = g.gyTop + 26 + Math.random() * (g.gh - 40);
+  }
+  const diveDx = keeper.tx - keeper.startX;
+  keeper.targetTilt = Math.max(-1.25, Math.min(1.25, (diveDx / (g.gw * 0.34)) * 1.15));
+  S.refreshGoal();
+}
+
+function checkObstacleHit(prevX, prevY, curX, curY) {
+  const ballR = 13 * ball.scale;
+  for (const obs of obstacles) {
+    // Check if ball crossed the obstacle's Y band during this step
+    const bandTop = obs.y - obs.h * 0.45;
+    const bandBot = obs.y + obs.h * 0.45;
+    if ((prevY >= bandTop && curY <= bandBot) || (curY >= bandTop && curY <= bandBot)) {
+      const denom = curY - prevY;
+      const frac = Math.abs(denom) > 0.001 ? Math.max(0, Math.min(1, (obs.y - prevY) / denom)) : 0.5;
+      const crossX = prevX + (curX - prevX) * frac;
+      if (Math.abs(crossX - obs.x) < obs.w / 2 + ballR * 0.65) {
+        return { obs, x: crossX, y: obs.y };
       }
     }
   }
-  ctx.clearRect(0, 0, W, H);
-  for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d'; ctx.fillRect(0, (H / 8) * i, W, H / 8 + 1); }
-  ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
-  ctx.strokeRect(W * 0.08, 36, W * 0.84, 150);
-  ctx.fillStyle = 'rgba(255,255,255,0.08)'; ctx.fillRect(gx1, 34, gw, 64);
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 5; ctx.strokeRect(gx1, 34, gw, 64);
-  ctx.fillStyle = '#f59e0b'; ctx.beginPath(); ctx.roundRect(keeperX - 26, 72, 52, 22, 8); ctx.fill();
-  ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(keeperX, 68, 8, 0, Math.PI * 2); ctx.fill();
-  const r = 14 * ball.scale;
-  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
-  if (msgLife > 0) {
-    ctx.globalAlpha = Math.min(1, msgLife * 2); ctx.fillStyle = '#fef08a';
-    ctx.font = 'bold 20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(msgPop, W / 2, H * 0.48); ctx.globalAlpha = 1;
+  return null;
+}
+
+function finishShot(outcome, hitX, hitY) {
+  ball.flying = false;
+  beatTimer = 0.78;
+  msgLife = 0.90;
+
+  if (outcome === 'goal') {
+    goals++;
+    S.addScore(10);
+    S.beep(740, 0.09, 'triangle');
+    setTimeout(() => S.beep(940, 0.12, 'triangle'), 85);
+    netFlash = 0.58;
+    const curvedBonus = ball.curveAmount >= 28;
+    msgPop = curvedBonus
+      ? (S.isAr ? '🌀 هدف مقوّس عالمي!' : '🌀 CURVE GOAL!')
+      : (S.isAr ? '⚽ هدف رائع!' : '⚽ GOAL!');
+    msgCol = '#86efac';
+    spawnParticles(hitX, hitY, '#fde047', 16, 150);
+    spawnParticles(hitX, hitY, '#4ade80', 12, 130);
+  } else if (outcome === 'wall') {
+    S.beep(155, 0.12, 'square');
+    msgPop = S.isAr ? '🧱 اصطدمت بالحاجز!' : '🧱 BLOCKED BY WALL!';
+    msgCol = '#fdba74';
+    ball.rebounding = true;
+    ball.vx = (hitX >= W / 2 ? 1 : -1) * (90 + Math.random() * 60);
+    ball.vy = 145;
+    spawnParticles(hitX, hitY, '#fb923c', 11, 120);
+  } else if (outcome === 'save') {
+    S.beep(190, 0.13);
+    msgPop = S.isAr ? '🧤 تصدّي رائع من الحارس!' : '🧤 GREAT SAVE!';
+    msgCol = '#fca5a5';
+    ball.rebounding = true;
+    ball.vx = (hitX >= keeper.x ? 1 : -1) * 145;
+    ball.vy = 135;
+    spawnParticles(hitX, hitY, '#f59e0b', 10, 120);
+  } else if (outcome === 'bar' || outcome === 'post') {
+    S.beep(265, 0.08, 'square');
+    setTimeout(() => S.beep(190, 0.12, 'square'), 70);
+    msgPop = outcome === 'bar'
+      ? (S.isAr ? '💥 في العارضة!' : '💥 CROSSBAR!')
+      : (S.isAr ? '💥 في القائم!' : '💥 POST!');
+    msgCol = '#fdba74';
+    ball.rebounding = true;
+    ball.vx = outcome === 'post' ? (hitX < W / 2 ? -125 : 125) : (Math.random() - 0.5) * 90;
+    ball.vy = outcome === 'bar' ? -70 : 145;
+    spawnParticles(hitX, hitY, '#ffffff', 10, 125);
+  } else {
+    S.beep(165, 0.13);
+    msgPop = outcome === 'over'
+      ? (S.isAr ? '🚀 فوق العارضة!' : '🚀 OVER THE BAR!')
+      : (S.isAr ? '💨 خارج المرمى!' : '💨 WIDE!');
+    msgCol = '#cbd5e1';
+    ball.rebounding = true;
+    ball.vx = (hitX - W / 2) * 0.65;
+    ball.vy = outcome === 'over' ? -90 : -35;
   }
+  S.refreshGoal();
+}
+
+function resolveGoalLine() {
+  const g = goalRect();
+  const tx = ball.targetX, ty = ball.targetY;
+  const hitLeftPost = Math.abs(tx - g.gx1) < 8 && ty >= g.gyTop - 6;
+  const hitRightPost = Math.abs(tx - g.gx2) < 8 && ty >= g.gyTop - 6;
+  const isWide = tx < g.gx1 + 4 || tx > g.gx2 - 4;
+  const isOver = ty < g.gyTop - 8;
+  const hitBar = !isWide && !isOver && ty <= g.gyTop + 5;
+
+  if (hitBar) { finishShot('bar', tx, ty); return; }
+  if (hitLeftPost || hitRightPost) { finishShot('post', tx, ty); return; }
+  if (isOver) { finishShot('over', tx, ty); return; }
+  if (isWide) { finishShot('wide', tx, ty); return; }
+
+  // Accurate goalkeeper save check using keeper's torso + outstretched diving gloves
+  const reachX = 27 + keeper.stretch * 14;
+  const reachY = 23 + (1 - keeper.stretch) * 6;
+  const normDist = Math.hypot((tx - keeper.x) / reachX, (ty - keeper.y) / reachY);
+  if (normDist < 1.0) {
+    finishShot('save', tx, ty);
+  } else {
+    finishShot('goal', tx, ty);
+  }
+}
+
+function step(ts) {
+  const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  const g = goalRect();
+
+  if (!S.isEnded()) {
+    if (msgLife > 0) msgLife = Math.max(0, msgLife - dt);
+    if (netFlash > 0) netFlash = Math.max(0, netFlash - dt);
+
+    // Update moving barriers smoothly
+    for (const obs of obstacles) {
+      if (obs.moving) {
+        obs.phase += dt * obs.speed;
+        obs.x = obs.baseX + Math.sin(obs.phase) * obs.amp;
+      }
+    }
+
+    // Update Pro Goalkeeper
+    if (!keeper.diving) {
+      keeper.patrolPhase += dt * keeper.patrolSpeed;
+      const targetX = keeper.patrolCenter + Math.sin(keeper.patrolPhase) * keeper.patrolAmp;
+      keeper.x = Math.max(g.gx1 + 26, Math.min(g.gx2 - 26, targetX));
+      // Athletic ready bounce
+      keeper.y = keeper.baseY - Math.abs(Math.sin(keeper.patrolPhase * 2.2)) * 3.5;
+      keeper.tilt = Math.cos(keeper.patrolPhase) * 0.09;
+      keeper.stretch = 0;
+    } else {
+      if (keeper.diveDelay > 0) {
+        keeper.diveDelay = Math.max(0, keeper.diveDelay - dt);
+        // Subtle anticipation lean before explosion
+        keeper.tilt += (Math.sign(keeper.targetTilt) * 0.14 - keeper.tilt) * Math.min(1, dt * 16);
+      } else {
+        const prevDiveT = keeper.diveT;
+        keeper.diveT = Math.min(1, keeper.diveT + dt / keeper.diveDur);
+        const ease = 1 - Math.pow(1 - keeper.diveT, 3);
+        keeper.x = keeper.startX + (keeper.tx - keeper.startX) * ease;
+        // Parabolic airborne hop during dive
+        const hop = Math.sin(keeper.diveT * Math.PI) * 10;
+        keeper.y = keeper.startY + (keeper.ty - keeper.startY) * ease - hop;
+        keeper.tilt = keeper.targetTilt * ease;
+        keeper.stretch = Math.sin(Math.min(1, keeper.diveT * 1.15) * Math.PI * 0.5);
+        if (prevDiveT < 0.85 && keeper.diveT >= 0.85) {
+          for (let i = 0; i < 6; i++) {
+            dust.push({
+              x: keeper.x + (Math.random() - 0.5) * 26,
+              y: g.gyBot - 4,
+              vx: (Math.random() - 0.5) * 45,
+              vy: -15 - Math.random() * 25,
+              r: 3 + Math.random() * 4,
+              life: 0.42,
+            });
+          }
+        }
+      }
+    }
+
+    // Update curved ball flight
+    if (ball.flying && ball.path) {
+      ball.prevX = ball.x;
+      ball.prevY = ball.y;
+      ball.t += dt / ball.dur;
+      const p = Math.min(1, ball.t);
+      const pos = evalBezier(ball.path, p);
+      // 3D loft arc for realistic depth
+      const loft = Math.sin(p * Math.PI) * 18;
+      ball.x = pos.x;
+      ball.y = pos.y - loft * 0.45;
+      ball.scale = 1 - p * 0.37;
+      ball.spin += dt * ball.spinDir * (13 + ball.curveAmount * 0.14);
+      ball.trail.push({ x: ball.x, y: ball.y, r: 13 * ball.scale });
+      if (ball.trail.length > 14) ball.trail.shift();
+
+      // Test obstacle collision along actual ground-projected path (pos.x, pos.y)
+      const prevGround = evalBezier(ball.path, Math.max(0, p - dt / ball.dur));
+      const hitObs = checkObstacleHit(prevGround.x, prevGround.y, pos.x, pos.y);
+      if (hitObs) {
+        finishShot('wall', hitObs.x, hitObs.y);
+      } else if (p >= 1) {
+        resolveGoalLine();
+      }
+    } else if (beatTimer > 0) {
+      if (ball.rebounding) {
+        ball.x += ball.vx * dt;
+        ball.y += ball.vy * dt;
+        ball.vy += 260 * dt;
+        ball.spin += dt * 9;
+      }
+      beatTimer = Math.max(0, beatTimer - dt);
+      if (beatTimer === 0) {
+        if (goals >= mission.goals) {
+          S.finishWithWait(true, Math.max(S.minScore, goals * 10));
+        } else if (kicksLeft <= 0) {
+          S.endRound(false, S.getScore());
+        } else {
+          resetKick(true);
+        }
+      }
+    }
+
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const pt = parts[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 210 * dt; pt.life -= dt;
+      if (pt.life <= 0) parts.splice(i, 1);
+    }
+    for (let i = dust.length - 1; i >= 0; i--) {
+      const d = dust[i];
+      d.x += d.vx * dt; d.y += d.vy * dt; d.life -= dt;
+      if (d.life <= 0) dust.splice(i, 1);
+    }
+  }
+
+  // ===== RENDER STADIUM =====
+  ctx.clearRect(0, 0, W, H);
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#166534' : '#15803d';
+    ctx.fillRect(0, (H / 8) * i, W, H / 8 + 1);
+  }
+  // Penalty box & arc
+  ctx.strokeStyle = 'rgba(255,255,255,0.42)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(W * 0.06, g.gyBot - 4, W * 0.88, Math.min(185, H * 0.48));
+  ctx.beginPath();
+  ctx.arc(W / 2, H - 52, 4.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.fill();
+
+  // Top challenge badge
+  if (layoutBadge) {
+    ctx.save();
+    ctx.font = '800 11px system-ui, sans-serif';
+    const tw = Math.min(W - 24, ctx.measureText(layoutBadge).width + 24);
+    ctx.fillStyle = 'rgba(15,23,42,0.72)';
+    ctx.beginPath(); ctx.roundRect(W / 2 - tw / 2, 8, tw, 24, 12); ctx.fill();
+    ctx.strokeStyle = 'rgba(250,204,21,0.38)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = '#fef08a';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(layoutBadge, W / 2, 20);
+    ctx.restore();
+  }
+
+  // Goal Net
+  ctx.fillStyle = netFlash > 0 ? `rgba(134, 239, 172, ${0.14 + netFlash * 0.36})` : 'rgba(255,255,255,0.11)';
+  ctx.fillRect(g.gx1, g.gyTop, g.gw, g.gh);
+  ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = g.gx1 + 14; x < g.gx2; x += 14) { ctx.moveTo(x, g.gyTop); ctx.lineTo(x, g.gyBot); }
+  for (let y = g.gyTop + 14; y < g.gyBot; y += 14) { ctx.moveTo(g.gx1, y); ctx.lineTo(g.gx2, y); }
+  ctx.stroke();
+
+  // Goalposts & crossbar
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(g.gx1, g.gyBot);
+  ctx.lineTo(g.gx1, g.gyTop);
+  ctx.lineTo(g.gx2, g.gyTop);
+  ctx.lineTo(g.gx2, g.gyBot);
+  ctx.stroke();
+
+  // Grass dust behind keeper
+  dust.forEach(d => {
+    ctx.globalAlpha = Math.max(0, d.life * 1.4);
+    ctx.fillStyle = '#bbf7d0';
+    ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // ===== ANIMATED PRO GOALKEEPER =====
+  ctx.save();
+  ctx.translate(keeper.x, keeper.y);
+  ctx.rotate(keeper.tilt);
+  const armSpan = 28 + keeper.stretch * 11;
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.24)';
+  ctx.beginPath(); ctx.ellipse(0, 19, 22 + keeper.stretch * 8, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  // Legs / shorts
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.roundRect(-12, 10, 10, 12, 4); ctx.roundRect(2, 10, 10, 12, 4); ctx.fill();
+  // Jersey torso
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.roundRect(-16, -11, 32, 24, 8); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-16, -2, 32, 5);
+  // Outstretched dynamic diving arms + gloves
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-14, -4); ctx.lineTo(-armSpan, -11 - keeper.stretch * 5);
+  ctx.moveTo(14, -4); ctx.lineTo(armSpan, -11 - keeper.stretch * 5);
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(-armSpan - 2, -12 - keeper.stretch * 5, 6.5, 0, Math.PI * 2);
+  ctx.arc(armSpan + 2, -12 - keeper.stretch * 5, 6.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.6; ctx.stroke();
+  // Head + hair
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.arc(0, -18, 8.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(0, -21, 7.2, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // ===== RENDER DYNAMIC OBSTACLES (Static Walls & Moving Barriers) =====
+  for (const obs of obstacles) {
+    ctx.save();
+    if (obs.type === 'slider') {
+      // Track rail for moving barrier
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(obs.baseX - obs.amp - obs.w / 2, obs.y);
+      ctx.lineTo(obs.baseX + obs.amp + obs.w / 2, obs.y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.32)';
+      ctx.beginPath(); ctx.roundRect(obs.x - obs.w / 2 + 2, obs.y - obs.h / 2 + 5, obs.w, obs.h, 8); ctx.fill();
+      // Moving neon barrier body
+      const grad = ctx.createLinearGradient(obs.x - obs.w / 2, 0, obs.x + obs.w / 2, 0);
+      grad.addColorStop(0, '#dc2626');
+      grad.addColorStop(0.5, '#f97316');
+      grad.addColorStop(1, '#dc2626');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.roundRect(obs.x - obs.w / 2, obs.y - obs.h / 2, obs.w, obs.h, 7); ctx.fill();
+      ctx.strokeStyle = '#fef08a';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      // Chevrons showing motion
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('◀  ▶', obs.x, obs.y + 0.5);
+    } else {
+      // Static defensive wall mannequins
+      const men = obs.men || 2;
+      const stepX = men > 1 ? (obs.w - 22) / (men - 1) : 0;
+      const startX = obs.x - (stepX * (men - 1)) / 2;
+      // Ground shadow bar
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(obs.x, obs.y + 15, obs.w * 0.52, 6, 0, 0, Math.PI * 2); ctx.fill();
+      for (let m = 0; m < men; m++) {
+        const mx = startX + m * stepX;
+        const my = obs.y;
+        // Mannequin torso
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.roundRect(mx - 11, my - 10, 22, 24, 6); ctx.fill();
+        ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 1.5; ctx.stroke();
+        // Diagonal stripe
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(mx - 7, my - 6); ctx.lineTo(mx + 7, my + 8); ctx.stroke();
+        // Head
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(mx, my - 16, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1e293b';
+        ctx.beginPath(); ctx.arc(mx, my - 18.5, 5.5, Math.PI, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  // ===== DRAWN CURVE PATH PREVIEW (LIVE WHILE DRAWING!) =====
+  if (drawing && previewPath && !ball.flying && beatTimer <= 0 && !S.isEnded()) {
+    ctx.save();
+    const isCurved = previewPath.bendMag >= 24;
+    const isOut = previewPath.endX < g.gx1 + 4 || previewPath.endX > g.gx2 - 4 || previewPath.endY < g.gyTop;
+    const col = isOut ? '#f87171' : (isCurved ? '#38bdf8' : '#fde047');
+
+    // Glow path
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.setLineDash([9, 7]);
+    ctx.beginPath();
+    ctx.moveTo(previewPath.sx, previewPath.sy);
+    ctx.quadraticCurveTo(previewPath.cx, previewPath.cy, previewPath.endX, previewPath.endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Target reticle at goal crossing point
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(previewPath.endX, previewPath.endY, 11, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(previewPath.endX, previewPath.endY, 3.5, 0, Math.PI * 2); ctx.fill();
+
+    // Curve indicator badge
+    if (isCurved && !isOut) {
+      ctx.font = '800 10.5px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(S.isAr ? '🌀 تسديدة مقوّسة' : '🌀 CURVE SHOT', previewPath.cx * 0.5 + previewPath.endX * 0.5, previewPath.cy * 0.5 + previewPath.endY * 0.5 - 10);
+    }
+    ctx.restore();
+  } else if (!ball.flying && beatTimer <= 0 && !drawing && !S.isEnded()) {
+    // Gentle pulsing "draw upward" hint ring around ball
+    const pulse = 0.5 + 0.5 * Math.sin(ts * 0.006);
+    ctx.save();
+    ctx.strokeStyle = `rgba(250, 204, 21, ${(0.28 + pulse * 0.42).toFixed(2)})`;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, 20 + pulse * 5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  // Ball flight neon curve trail
+  ball.trail.forEach((tr, i) => {
+    const frac = (i + 1) / ball.trail.length;
+    ctx.globalAlpha = frac * 0.42;
+    ctx.fillStyle = ball.curveAmount >= 28 ? '#38bdf8' : '#fef08a';
+    ctx.beginPath(); ctx.arc(tr.x, tr.y, tr.r * (0.35 + frac * 0.5), 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Ball shadow & soccer ball
+  const r = 15 * ball.scale;
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(ball.x, ball.y + r * 0.88, r * 0.92, r * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.save();
+  ctx.translate(ball.x, ball.y);
+  ctx.rotate(ball.spin);
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.34, 0, Math.PI * 2); ctx.fill();
+  for (let i = 0; i < 5; i++) {
+    const a = (Math.PI * 2 * i) / 5;
+    ctx.beginPath(); ctx.arc(Math.cos(a) * r * 0.72, Math.sin(a) * r * 0.72, r * 0.2, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Celebration / impact particles
+  parts.forEach(pt => {
+    ctx.globalAlpha = Math.max(0, pt.life * 1.8);
+    ctx.fillStyle = pt.col;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+
+  // Outcome banner
+  if (msgLife > 0 && msgPop) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, msgLife * 2.5);
+    ctx.font = '900 18px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(15,23,42,0.78)';
+    const w = Math.min(W - 24, ctx.measureText(msgPop).width + 32);
+    ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, H * 0.43 - 20, w, 38, 14); ctx.fill();
+    ctx.fillStyle = msgCol;
+    ctx.fillText(msgPop, W / 2, H * 0.43 + 5);
+    ctx.restore();
+  }
+
   requestAnimationFrame(step);
 }
-canvas.addEventListener('pointerdown', e => { const rect = canvas.getBoundingClientRect(); shoot(e.clientX - rect.left); });
-S.watchCanvas(canvas, () => { resize(); keeperX = Math.min(Math.max(40, keeperX || W / 2), W - 40); resetBall(); });
+
+// ===== POINTER / TOUCH PATH DRAWING =====
+function toLocal(e) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  if (S.isEnded() || ball.flying || beatTimer > 0 || kicksLeft <= 0) return;
+  e.preventDefault();
+  if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+  const p = toLocal(e);
+  drawing = true;
+  drawPts = [{ x: ball.sx, y: ball.sy }];
+  if (Math.hypot(p.x - ball.sx, p.y - ball.sy) > 10) {
+    drawPts.push(p);
+  }
+  previewPath = buildCurveFromPoints(drawPts);
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!drawing || ball.flying || beatTimer > 0) return;
+  e.preventDefault();
+  const p = toLocal(e);
+  const last = drawPts[drawPts.length - 1];
+  if (Math.hypot(p.x - last.x, p.y - last.y) >= 6) {
+    drawPts.push(p);
+    if (drawPts.length > 60) drawPts.shift();
+    previewPath = buildCurveFromPoints(drawPts);
+  }
+});
+
+function releaseShot(e) {
+  if (!drawing) return;
+  drawing = false;
+  const p = e ? toLocal(e) : drawPts[drawPts.length - 1];
+  if (p) {
+    const last = drawPts[drawPts.length - 1];
+    if (Math.hypot(p.x - last.x, p.y - last.y) >= 4) drawPts.push(p);
+  }
+  const finalPath = buildCurveFromPoints(drawPts);
+  previewPath = null;
+  drawPts = [];
+  if (finalPath) {
+    launchCurvedShot(finalPath);
+  } else if (p) {
+    // Quick tap directly on the goal works cleanly as a direct shot too!
+    const g = goalRect();
+    if (p.y <= g.gyBot + 36) {
+      const directPath = buildCurveFromPoints([
+        { x: ball.sx, y: ball.sy },
+        { x: (ball.sx + p.x) / 2, y: (ball.sy + p.y) / 2 },
+        { x: p.x, y: Math.min(g.gyBot - 12, p.y) },
+      ]);
+      if (directPath) launchCurvedShot(directPath);
+    }
+  }
+}
+
+canvas.addEventListener('pointerup', releaseShot);
+canvas.addEventListener('pointercancel', () => { drawing = false; drawPts = []; previewPath = null; });
+
+S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 50,
+  target: 60,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.goals, goals), max: mission.goals,
-    ar: `سجّل ${mission.goals} أهداف (${kicksLeft} ركلة)`, en: `Score ${mission.goals} goals (${kicksLeft} kicks)`,
+    cur: Math.min(mission.goals, goals),
+    max: mission.goals,
+    ar: `سجّل ${mission.goals} أهداف (${kicksLeft} ركلة)`,
+    en: `Score ${mission.goals} goals (${kicksLeft} kicks)`,
     readyToWin: goals >= mission.goals,
   }),
 });
+
 S.start(() => {
-  mission = S.pickMission([{ goals: 4, kicks: 7 }, { goals: 5, kicks: 8 }, { goals: 6, kicks: 9 }]);
-  resize(); keeperX = W / 2; goals = 0; kicksLeft = mission.kicks; msgLife = 0;
+  mission = S.pickMission([
+    { goals: 5, kicks: 9 },
+    { goals: 6, kicks: 10 },
+    { goals: 7, kicks: 11 },
+  ]);
+  goals = 0;
+  kicksLeft = mission.kicks;
+  kickNum = 0;
+  beatTimer = 0;
+  netFlash = 0;
+  msgLife = 0;
+  lastSide = 0;
+  sameSideStreak = 0;
+  lastLayoutIdx = -1;
+  parts = [];
+  dust = [];
   document.getElementById('kicksEl').textContent = kicksLeft;
-  resetBall();
+  hintEl.textContent = S.isAr
+    ? `ارسم مسار الكرة بإصبعك لتلتف حول الحواجز وتخدع الحارس — سجّل ${mission.goals} أهداف!`
+    : `Draw a curved path to bend around walls & fool the keeper — score ${mission.goals} goals!`;
+  resize();
+  resetKick(true);
 });
 requestAnimationFrame(step);
 </script>

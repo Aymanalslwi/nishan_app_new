@@ -1,7 +1,14 @@
 <!DOCTYPE html>
-<!-- MIT License | Nishan Game: Neon Pong (nishan-sdk) -->
+<!-- MIT License | Nishan Game: Neon Pong 2D Attack/Retreat (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Neon Pong</title></head>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Neon Pong</title>
+<style>
+  #c { touch-action: none; }
+</style>
+</head>
 <body>
 <div class="wrap">
   <div>
@@ -18,97 +25,482 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">تجاوز الخصم وسجّل الأهداف المطلوبة في مرماه قبل أن يسجل 4 أهداف!</div>
+    <div class="hint" id="hint">تحرّك بحرية للأمام للهجوم الساحق وللخلف للدفاع في نصف ملعبك!</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
+const hintEl = document.getElementById('hint');
 if (!S.isAr) {
   document.getElementById('l1').textContent = 'Your Goals';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'AI Goals';
-  document.getElementById('hint').textContent = 'Beat fast AI! Score target goals past its paddle before AI gets 4';
+  hintEl.textContent = 'Move freely forward to SMASH and retreat to defend your half!';
 }
-const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, px = 160, ax = 160, pw = 80, myGoals = 0, aiScore = 0, ball, trail = [], sparks = [], lastTs = 0;
+
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+let W = 320, H = 400;
+let pw = 78, ph = 14;
+let px = 160, py = 360, pvx = 0, pvy = 0;
+let targetPx = 160, targetPy = 360;
+let ax = 160, ay = 34, avx = 0, avy = 0;
+let myGoals = 0, aiScore = 0;
+let ball = null, trail = [], sparks = [], rings = [];
+let lastTs = 0, serveTimer = 0, aiOffset = 0;
+let smashFlash = 0, goalFlash = 0, goalFlashCol = '#10b981';
+let hitCooldownP = 0, hitCooldownA = 0;
 let mission = { goals: 5, aiMax: 4 };
+
+// Ergonomic pointer tracking (supports relative grab so thumb never blocks paddle)
+let ptr = { active: false, id: null, ox: 0, oy: 0 };
+
+function clampPlayer(x, y) {
+  const minX = pw / 2 + 4, maxX = W - pw / 2 - 4;
+  const minY = H / 2 + ph / 2 + 8, maxY = H - ph / 2 - 14;
+  return {
+    x: Math.min(Math.max(minX, x), maxX),
+    y: Math.min(Math.max(minY, y), maxY),
+  };
+}
+
+function clampAI(x, y) {
+  const minX = pw / 2 + 4, maxX = W - pw / 2 - 4;
+  const minY = ph / 2 + 14, maxY = H / 2 - ph / 2 - 12;
+  return {
+    x: Math.min(Math.max(minX, x), maxX),
+    y: Math.min(Math.max(minY, y), maxY),
+  };
+}
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  W = Math.max(220, r.width || 320);
+  H = Math.max(240, r.height || 400);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  pw = Math.max(70, W * 0.24);
+  pw = Math.max(68, Math.min(92, W * 0.24));
+  ph = 14;
+  const cp = clampPlayer(px || W / 2, py || H - 36);
+  px = cp.x; py = cp.y; targetPx = px; targetPy = py;
+  const ca = clampAI(ax || W / 2, ay || 32);
+  ax = ca.x; ay = ca.y;
 }
-function resetBall() { ball = { x: W / 2, y: H / 2, vx: (Math.random() < 0.5 ? 1 : -1) * 185, vy: 245, r: 9 }; trail = []; }
-function addSparks(x, y, col) {
-  for (let i = 0; i < 7; i++) { const a = Math.random() * Math.PI * 2; sparks.push({ x, y, vx: Math.cos(a) * 90, vy: Math.sin(a) * 90, col, life: 0.28 }); }
+
+function rollAiOffset() {
+  aiOffset = (Math.random() * 2 - 1) * pw * 0.30;
 }
+
+function resetBall(towardsPlayer = true) {
+  ball = {
+    x: W / 2,
+    y: H / 2,
+    vx: (Math.random() < 0.5 ? 1 : -1) * (130 + Math.random() * 55),
+    vy: towardsPlayer ? 235 : -220,
+    r: 9.5,
+    smashed: 0,
+  };
+  trail = [];
+  serveTimer = 0.62;
+  hitCooldownP = 0;
+  hitCooldownA = 0;
+  rollAiOffset();
+}
+
+function addSparks(x, y, col, count = 8, speed = 115) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = speed * (0.45 + Math.random() * 0.75);
+    sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.32, maxLife: 0.32 });
+  }
+}
+
+function addRing(x, y, col, maxR = 38) {
+  rings.push({ x, y, r: 8, maxR, col, life: 0.28, maxLife: 0.28 });
+}
+
+function collidePaddle(padX, padY, padVx, padVy, isPlayer) {
+  const halfW = pw / 2 + 2;
+  const halfH = ph / 2 + 2;
+  const cx = Math.max(padX - halfW, Math.min(padX + halfW, ball.x));
+  const cy = Math.max(padY - halfH, Math.min(padY + halfH, ball.y));
+  const dx = ball.x - cx;
+  const dy = ball.y - cy;
+  const distSq = dx * dx + dy * dy;
+  if (distSq > ball.r * ball.r) return false;
+
+  const dist = Math.sqrt(distSq) || 0.001;
+  let nx = dx / dist, ny = dy / dist;
+  if (distSq < 0.01) {
+    nx = 0;
+    ny = isPlayer ? -1 : 1;
+  }
+
+  // Push ball cleanly out of paddle
+  const overlap = ball.r - dist + 1.5;
+  ball.x += nx * overlap;
+  ball.y += ny * overlap;
+
+  const hit = Math.max(-1, Math.min(1, (ball.x - padX) / (pw / 2)));
+  const curSpd = Math.hypot(ball.vx, ball.vy);
+
+  if (isPlayer) {
+    // Attack smash if player charges forward (padVy < -85), soft block if retreating (padVy > 75)
+    const chargeSpeed = Math.max(0, -padVy);
+    const retreatSpeed = Math.max(0, padVy);
+    const isSmash = chargeSpeed > 110;
+    let outVy = Math.max(255, Math.min(435, curSpd * 1.04 + 14));
+    if (isSmash) {
+      outVy = Math.min(545, outVy + Math.min(145, chargeSpeed * 0.42));
+      ball.smashed = 0.55;
+      smashFlash = 0.22;
+      S.beep(690, 0.06, 'sawtooth');
+      addSparks(ball.x, ball.y, '#fbbf24', 14, 170);
+      addRing(ball.x, ball.y, '#fbbf24', 44);
+    } else if (retreatSpeed > 90) {
+      // Defensive cushion absorbs some speed for controlled counter
+      outVy = Math.max(225, outVy * 0.86);
+      ball.smashed = 0;
+      S.beep(440, 0.045);
+      addSparks(ball.x, ball.y, '#60a5fa', 7, 90);
+    } else {
+      ball.smashed = Math.max(0, ball.smashed - 0.2);
+      S.beep(520, 0.05);
+      addSparks(ball.x, ball.y, '#38bdf8', 9, 120);
+    }
+    ball.vy = -Math.abs(outVy);
+    ball.vx = Math.max(-410, Math.min(410, hit * 315 + padVx * 0.32));
+    // Ensure ball clears top face of player paddle cleanly
+    if (ball.y > padY - ph / 2 - ball.r && ny <= 0.2) {
+      ball.y = padY - ph / 2 - ball.r - 1;
+    }
+    rollAiOffset();
+    hitCooldownP = 0.07;
+  } else {
+    const aiCharge = Math.max(0, padVy);
+    const outVy = Math.max(245, Math.min(445, curSpd * 1.02 + 8 + Math.min(60, aiCharge * 0.25)));
+    ball.vy = Math.abs(outVy);
+    ball.vx = Math.max(-360, Math.min(360, hit * 255 + padVx * 0.22));
+    ball.smashed = 0;
+    if (ball.y < padY + ph / 2 + ball.r && ny >= -0.2) {
+      ball.y = padY + ph / 2 + ball.r + 1;
+    }
+    rollAiOffset();
+    S.beep(400, 0.05);
+    addSparks(ball.x, ball.y, '#fb7185', 9, 115);
+    addRing(ball.x, ball.y, '#fb7185', 28);
+    hitCooldownA = 0.07;
+  }
+  return true;
+}
+
 function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
-  if (!S.isEnded()) {
-    ax += Math.sign(ball.x - ax) * Math.min(Math.abs(ball.x - ax), 235 * dt);
-    ax = Math.min(Math.max(pw / 2, ax), W - pw / 2);
-    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-    trail.push({ x: ball.x, y: ball.y });
-    if (trail.length > 7) trail.shift();
-    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(320, 0.03); }
-    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(320, 0.03); }
 
-    if (ball.vy > 0 && ball.y + ball.r >= H - 28 && Math.abs(ball.x - px) <= pw / 2 + 6) {
-      ball.vy = -Math.min(410, Math.abs(ball.vy) * 1.05 + 8);
-      ball.vx = ((ball.x - px) / (pw / 2)) * 270;
-      ball.y = H - 28 - ball.r; S.beep(520, 0.05); addSparks(ball.x, ball.y, '#38bdf8');
-    } else if (ball.vy < 0 && ball.y - ball.r <= 28 && Math.abs(ball.x - ax) <= pw / 2 + 6) {
-      ball.vy = Math.min(410, Math.abs(ball.vy) * 1.04 + 6);
-      ball.vx = ((ball.x - ax) / (pw / 2)) * 250;
-      ball.y = 28 + ball.r; S.beep(420, 0.05); addSparks(ball.x, ball.y, '#fb7185');
+  if (!S.isEnded() && ball) {
+    // Smooth high-responsiveness player movement & velocity tracking
+    const prevPx = px, prevPy = py;
+    const follow = Math.min(1, dt * 28);
+    px += (targetPx - px) * follow;
+    py += (targetPy - py) * follow;
+    const cp = clampPlayer(px, py);
+    px = cp.x; py = cp.y;
+    const instVx = (px - prevPx) / Math.max(0.004, dt);
+    const instVy = (py - prevPy) / Math.max(0.004, dt);
+    pvx = pvx * 0.45 + instVx * 0.55;
+    pvy = pvy * 0.45 + instVy * 0.55;
+
+    if (hitCooldownP > 0) hitCooldownP = Math.max(0, hitCooldownP - dt);
+    if (hitCooldownA > 0) hitCooldownA = Math.max(0, hitCooldownA - dt);
+    if (smashFlash > 0) smashFlash = Math.max(0, smashFlash - dt);
+    if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - dt);
+    if (ball.smashed > 0) ball.smashed = Math.max(0, ball.smashed - dt);
+
+    if (serveTimer > 0) {
+      serveTimer = Math.max(0, serveTimer - dt);
+      // AI glides smoothly to neutral ready position during serve
+      const ca = clampAI(ax + (W / 2 - ax) * Math.min(1, dt * 5), ay + (34 - ay) * Math.min(1, dt * 5));
+      ax = ca.x; ay = ca.y; avx = 0; avy = 0;
+    } else {
+      // Dynamic 2D AI: attacks forward on medium balls, retreats to goal on fast smashes
+      const prevAx = ax, prevAy = ay;
+      const incoming = ball.vy < 0 && ball.y < H * 0.78;
+      const aiMaxX = Math.min(238, 174 + myGoals * 12);
+      const aiTargetX = incoming ? (ball.x + aiOffset) : (W / 2 + Math.sin(ts * 0.002) * 18);
+      const speedX = incoming ? aiMaxX : 96;
+      const dx = aiTargetX - ax;
+      ax += Math.sign(dx) * Math.min(Math.abs(dx), speedX * dt);
+
+      let aiTargetY = 30;
+      if (incoming && ball.y < H * 0.52 && Math.abs(ball.vy) < 350 && ball.smashed <= 0) {
+        // Step forward to challenge medium shots
+        aiTargetY = Math.min(H * 0.34, Math.max(30, ball.y - 26));
+      } else if (incoming && (ball.smashed > 0 || Math.abs(ball.vy) >= 350)) {
+        // Retreat near goal line to defend power smash
+        aiTargetY = 24;
+      }
+      const dy = aiTargetY - ay;
+      ay += Math.sign(dy) * Math.min(Math.abs(dy), 135 * dt);
+      const ca = clampAI(ax, ay);
+      ax = ca.x; ay = ca.y;
+      avx = (ax - prevAx) / Math.max(0.004, dt);
+      avy = (ay - prevAy) / Math.max(0.004, dt);
+
+      // Sub-stepped physics to prevent tunneling during rapid attack rushes
+      const subSteps = 4;
+      const subDt = dt / subSteps;
+      let scored = false;
+      for (let s = 0; s < subSteps; s++) {
+        ball.x += ball.vx * subDt;
+        ball.y += ball.vy * subDt;
+
+        if (ball.x - ball.r < 0) {
+          ball.x = ball.r; ball.vx = Math.abs(ball.vx);
+          S.beep(310, 0.03);
+          addSparks(ball.x, ball.y, '#94a3b8', 4, 70);
+        } else if (ball.x + ball.r > W) {
+          ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx);
+          S.beep(310, 0.03);
+          addSparks(ball.x, ball.y, '#94a3b8', 4, 70);
+        }
+
+        if (hitCooldownP <= 0) collidePaddle(px, py, pvx, pvy, true);
+        if (hitCooldownA <= 0) collidePaddle(ax, ay, avx, avy, false);
+
+        if (ball.y < -12) {
+          myGoals++;
+          S.addScore(10);
+          S.beep(720, 0.11, 'triangle');
+          goalFlash = 0.45; goalFlashCol = '#10b981';
+          addSparks(ball.x, 12, '#fbbf24', 16, 160);
+          addRing(ball.x, 10, '#10b981', 55);
+          if (!S.isEnded()) resetBall(true);
+          scored = true;
+          break;
+        } else if (ball.y > H + 12) {
+          aiScore++;
+          document.getElementById('aiEl').textContent = `${aiScore}/${mission.aiMax}`;
+          S.beep(185, 0.14);
+          goalFlash = 0.45; goalFlashCol = '#ef4444';
+          addSparks(ball.x, H - 12, '#fb7185', 14, 140);
+          if (aiScore >= mission.aiMax) S.endRound(false, S.getScore());
+          else resetBall(true);
+          scored = true;
+          break;
+        }
+      }
+      if (!scored) {
+        trail.push({ x: ball.x, y: ball.y, hot: ball.smashed > 0 });
+        if (trail.length > 10) trail.shift();
+      }
     }
-    if (ball.y < -12) {
-      myGoals++; S.addScore(10); S.beep(680, 0.1); addSparks(ball.x, 12, '#fbbf24'); resetBall();
-    } else if (ball.y > H + 12) {
-      aiScore++; document.getElementById('aiEl').textContent = `${aiScore}/${mission.aiMax}`;
-      S.beep(190, 0.12);
-      if (aiScore >= mission.aiMax) S.endRound(false, S.getScore());
-      else resetBall();
+
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      sparks[i].x += sparks[i].vx * dt;
+      sparks[i].y += sparks[i].vy * dt;
+      sparks[i].life -= dt;
+      if (sparks[i].life <= 0) sparks.splice(i, 1);
     }
-    for (let i = sparks.length - 1; i >= 0; i--) { sparks[i].x += sparks[i].vx * dt; sparks[i].y += sparks[i].vy * dt; sparks[i].life -= dt; if (sparks[i].life <= 0) sparks.splice(i, 1); }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].life -= dt;
+      const p = 1 - Math.max(0, rings[i].life / rings[i].maxLife);
+      rings[i].r = 8 + (rings[i].maxR - 8) * p;
+      if (rings[i].life <= 0) rings.splice(i, 1);
+    }
   }
+
+  // Render Arena
   ctx.clearRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(148,163,184,0.18)'; ctx.lineWidth = 2;
+
+  // Subtle player half shading (shows full attack/retreat movement zone)
+  ctx.fillStyle = S.isLight ? 'rgba(59, 130, 246, 0.05)' : 'rgba(59, 130, 246, 0.065)';
+  ctx.fillRect(0, H / 2, W, H / 2);
+  ctx.fillStyle = S.isLight ? 'rgba(244, 63, 94, 0.04)' : 'rgba(244, 63, 94, 0.05)';
+  ctx.fillRect(0, 0, W, H / 2);
+
+  // Attack-zone front strip near center line
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.055)';
+  ctx.fillRect(0, H / 2, W, 38);
+
+  // Goal flash
+  if (goalFlash > 0) {
+    ctx.fillStyle = goalFlashCol;
+    ctx.globalAlpha = goalFlash * 0.25;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+  }
+
+  // Court markings
+  ctx.strokeStyle = 'rgba(148,163,184,0.22)';
+  ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(W / 2, H / 2, 42, 0, Math.PI * 2); ctx.stroke();
-  ctx.setLineDash([10, 10]); ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke(); ctx.setLineDash([]);
-  sparks.forEach(s => { ctx.globalAlpha = Math.max(0, s.life * 3.5); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); });
+  ctx.setLineDash([9, 8]);
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Defensive & goal lines
+  ctx.strokeStyle = 'rgba(244,63,94,0.38)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(14, 4); ctx.lineTo(W - 14, 4); ctx.stroke();
+  ctx.strokeStyle = 'rgba(59,130,246,0.42)';
+  ctx.beginPath(); ctx.moveTo(14, H - 4); ctx.lineTo(W - 14, H - 4); ctx.stroke();
+
+  // Subtle Attack / Defend zone labels
+  ctx.save();
+  ctx.font = '700 10px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(148,163,184,0.35)';
+  ctx.fillText(S.isAr ? '⚡ منطقة الهجوم' : '⚡ ATTACK ZONE', W / 2, H / 2 + 22);
+  ctx.fillText(S.isAr ? '🛡️ منطقة الدفاع' : '🛡️ DEFEND ZONE', W / 2, H - 56);
+  ctx.restore();
+
+  // Shockwave rings
+  rings.forEach(rg => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, rg.life / rg.maxLife) * 0.75;
+    ctx.strokeStyle = rg.col;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  });
+
+  // Sparks
+  sparks.forEach(s => {
+    ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+    ctx.fillStyle = s.col;
+    ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill();
+  });
   ctx.globalAlpha = 1;
-  trail.forEach((p, idx) => { ctx.globalAlpha = (idx + 1) / (trail.length * 3); ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * 0.72, 0, Math.PI * 2); ctx.fill(); });
+
+  // Ball trail
+  trail.forEach((p, idx) => {
+    const frac = (idx + 1) / trail.length;
+    ctx.globalAlpha = frac * (p.hot ? 0.55 : 0.34);
+    ctx.fillStyle = p.hot ? '#f97316' : '#fbbf24';
+    ctx.beginPath(); ctx.arc(p.x, p.y, ball.r * (0.45 + frac * 0.42), 0, Math.PI * 2); ctx.fill();
+  });
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.roundRect(ax - pw / 2, 16, pw, 12, 6); ctx.fill();
-  ctx.fillStyle = '#3b82f6'; ctx.beginPath(); ctx.roundRect(px - pw / 2, H - 28, pw, 12, 6); ctx.fill();
-  ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+
+  // AI Paddle
+  ctx.save();
+  ctx.shadowColor = 'rgba(244,63,94,0.55)';
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = '#f43f5e';
+  ctx.beginPath(); ctx.roundRect(ax - pw / 2, ay - ph / 2, pw, ph, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.35)';
+  ctx.beginPath(); ctx.roundRect(ax - pw * 0.34, ay - ph / 2 + 2.5, pw * 0.68, 3, 2); ctx.fill();
+  ctx.restore();
+
+  // Player Paddle (glows fiery gold when rushing forward to attack!)
+  const attacking = pvy < -100;
+  ctx.save();
+  ctx.shadowColor = attacking ? 'rgba(251,191,36,0.85)' : 'rgba(59,130,246,0.65)';
+  ctx.shadowBlur = attacking ? 18 : 12;
+  ctx.fillStyle = attacking ? '#f59e0b' : '#3b82f6';
+  ctx.beginPath(); ctx.roundRect(px - pw / 2, py - ph / 2, pw, ph, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
+  ctx.beginPath(); ctx.roundRect(px - pw * 0.35, py - ph / 2 + 2.5, pw * 0.7, 3.5, 2); ctx.fill();
+  ctx.restore();
+
+  // Ball
+  if (ball) {
+    if (serveTimer > 0) {
+      const p = 1 - serveTimer / 0.62;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(251, 191, 36, ' + (0.8 * (1 - p)).toFixed(2) + ')';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.arc(ball.x, ball.y, ball.r + 5 + p * 24, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.shadowColor = ball.smashed > 0 ? '#f97316' : '#fbbf24';
+    ctx.shadowBlur = ball.smashed > 0 ? 18 : 10;
+    ctx.fillStyle = ball.smashed > 0 ? '#fef08a' : '#fbbf24';
+    ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
   requestAnimationFrame(step);
 }
-function move(cx) { const rect = canvas.getBoundingClientRect(); px = Math.min(Math.max(pw / 2, cx - rect.left), W - pw / 2); }
-canvas.addEventListener('touchstart', e => move(e.touches[0].clientX), { passive: true });
-canvas.addEventListener('touchmove', e => move(e.touches[0].clientX), { passive: true });
-canvas.addEventListener('mousemove', e => { if (e.buttons) move(e.clientX); });
+
+function toLocal(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function onDown(clientX, clientY, id) {
+  const pos = toLocal(clientX, clientY);
+  ptr.active = true;
+  ptr.id = id;
+  if (Math.hypot(pos.x - px, pos.y - py) <= 64) {
+    // Natural grab without jumping under finger
+    ptr.ox = px - pos.x;
+    ptr.oy = py - pos.y;
+  } else {
+    // Tap elsewhere in court -> position paddle slightly above thumb so finger never blocks it
+    ptr.ox = 0;
+    ptr.oy = -22;
+    const c = clampPlayer(pos.x + ptr.ox, pos.y + ptr.oy);
+    targetPx = c.x; targetPy = c.y;
+  }
+}
+
+function onMove(clientX, clientY) {
+  if (!ptr.active) return;
+  const pos = toLocal(clientX, clientY);
+  const c = clampPlayer(pos.x + ptr.ox, pos.y + ptr.oy);
+  targetPx = c.x;
+  targetPy = c.y;
+}
+
+function onUp() {
+  ptr.active = false;
+  ptr.id = null;
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  if (canvas.setPointerCapture) { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+  onDown(e.clientX, e.clientY, e.pointerId);
+});
+canvas.addEventListener('pointermove', e => {
+  if (!ptr.active || (ptr.id !== null && e.pointerId !== ptr.id)) return;
+  e.preventDefault();
+  onMove(e.clientX, e.clientY);
+});
+canvas.addEventListener('pointerup', onUp);
+canvas.addEventListener('pointercancel', onUp);
+
 S.watchCanvas(canvas, resize);
 S.setGoal({
   target: 50,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.goals, myGoals), max: mission.goals,
+    cur: Math.min(mission.goals, myGoals),
+    max: mission.goals,
     ar: `سجّل ${mission.goals} أهداف (قبل ${mission.aiMax} للخصم)`,
     en: `Score ${mission.goals} goals (before AI hits ${mission.aiMax})`,
     readyToWin: myGoals >= mission.goals,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ goals: 4, aiMax: 4 }, { goals: 5, aiMax: 4 }, { goals: 6, aiMax: 4 }]);
-  resize(); px = W / 2; ax = W / 2; myGoals = 0; aiScore = 0; sparks = [];
+  mission = S.pickMission([{ goals: 4, aiMax: 4 }, { goals: 5, aiMax: 4 }, { goals: 6, aiMax: 5 }]);
+  resize();
+  px = W / 2; py = H - 40; targetPx = px; targetPy = py; pvx = 0; pvy = 0;
+  ax = W / 2; ay = 32; avx = 0; avy = 0;
+  myGoals = 0; aiScore = 0; sparks = []; rings = [];
+  smashFlash = 0; goalFlash = 0;
   document.getElementById('aiEl').textContent = `0/${mission.aiMax}`;
-  resetBall();
+  hintEl.textContent = S.isAr
+    ? `اندفع للأمام لضربة ساحقة 🔥 أو تراجع للدفاع — سجّل ${mission.goals} أهداف قبل الخصم!`
+    : `Rush forward to SMASH 🔥 or retreat to defend — score ${mission.goals} before AI!`;
+  resetBall(true);
 });
 requestAnimationFrame(step);
 </script>

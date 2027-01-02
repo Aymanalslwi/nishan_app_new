@@ -3,21 +3,30 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Safe Mines</title>
 <style>
-  .stage { padding: 12px; }
-  .mgrid { width: 100%; max-width: 336px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; direction: ltr; }
+  .stage { padding: 10px; }
+  .mgrid {
+    width: 100%; max-width: 356px;
+    display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(7, 1fr);
+    gap: 5px; direction: ltr;
+    touch-action: manipulation; user-select: none; -webkit-user-select: none;
+  }
   .cell {
     background: linear-gradient(145deg, var(--surface2), rgba(30, 41, 59, 0.65));
-    border: 1.5px solid var(--border); border-radius: 11px;
+    border: 1.5px solid var(--border); border-radius: 9px;
     display: flex; align-items: center; justify-content: center;
-    font-size: 17px; font-weight: 900; cursor: pointer;
-    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22); transition: transform 0.1s ease;
+    font-size: clamp(13px, 4vw, 17px); font-weight: 900; cursor: pointer;
+    box-shadow: 0 2.5px 0 rgba(0, 0, 0, 0.22); transition: transform 0.08s ease;
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
   }
   html.light .cell, body.light .cell { background: linear-gradient(145deg, #ffffff, #e2e8f0); }
   .cell:active { transform: scale(0.92); }
-  .cell.open { background: var(--bg); box-shadow: inset 0 2px 6px rgba(0,0,0,0.18); cursor: default; }
+  .cell.open { background: var(--bg); box-shadow: inset 0 2px 5px rgba(0,0,0,0.18); cursor: default; }
+  .cell.open.chord { cursor: pointer; }
   .cell.mine { background: rgba(239, 68, 68, 0.3); border-color: #ef4444; }
-  .cell.flag { border-color: #f59e0b; background: rgba(245, 158, 11, 0.14); }
-  .n1{color:#38bdf8}.n2{color:#22c55e}.n3{color:#f59e0b}.n4{color:#ef4444}
+  .cell.flag { border-color: #f59e0b; background: rgba(245, 158, 11, 0.16); }
+  .btn.flag-on { border-color: #f59e0b; background: rgba(245, 158, 11, 0.22); color: #fbbf24; }
+  html.light .btn.flag-on, body.light .btn.flag-on { color: #b45309; }
+  .n1{color:#38bdf8}.n2{color:#22c55e}.n3{color:#f59e0b}.n4{color:#ef4444}.n5{color:#a855f7}
 </style>
 </head>
 <body>
@@ -26,44 +35,79 @@
     <div class="hud">
       <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الوضع</small><strong id="modeEl">⛏️</strong></div>
+      <div class="pill"><small id="l3">الألغام</small><strong id="minesEl">💣 8</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🚩</span></div>
   </div>
   <div class="stage"><div class="mgrid" id="grid"></div></div>
   <div>
     <div class="controls">
-      <button class="btn" id="flagBtn" onclick="toggleFlag()">🚩 علم</button>
+      <button class="btn" id="flagBtn">⛏️ حفر</button>
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">حقل ألغام كثيف (7 ألغام)! استخدم الأرقام والعلم لكشف الخلايا المطلوبة</div>
+    <div class="hint" id="hint">حقل 7×7 (8 ألغام) • اضغط مطولاً لوضع علم، واضغط على رقم مكتمل لفتح محيطه</div>
   </div>
 </div>
 <script>
 const S = window.NishanSDK;
+const gridEl = document.getElementById('grid');
+const flagBtn = document.getElementById('flagBtn');
+const minesEl = document.getElementById('minesEl');
 if (!S.isAr) {
   document.getElementById('l1').textContent = 'Progress';
   document.getElementById('l2').textContent = 'Time';
-  document.getElementById('l3').textContent = 'Mode';
-  document.getElementById('flagBtn').textContent = '🚩 Flag';
-  document.getElementById('hint').textContent = 'Dense 7-mine field! Read numbers & flag mines carefully';
+  document.getElementById('l3').textContent = 'Mines';
+  document.getElementById('hint').textContent = '7x7 field (8 mines) • Long-press to flag, tap solved numbers to chord-open';
 }
-const SZ = 6, MINES = 7;
-let grid = [], flagMode = false, firstClick = true, mission = { safe: 18 };
 
+const SZ = 7, MINES = 8;
+let grid = [], flagMode = false, firstClick = true, mission = { safe: 24 };
+let lpTimer = null, lpTriggered = false, lpDown = null;
+
+function clearLP() {
+  if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; }
+}
+function countFlags() {
+  let n = 0;
+  for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) if (grid[r] && grid[r][c] && grid[r][c].f && !grid[r][c].o) n++;
+  return n;
+}
 function countSafeOpened() {
   let n = 0;
   for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) if (grid[r] && grid[r][c] && grid[r][c].o && !grid[r][c].m) n++;
   return n;
 }
-window.toggleFlag = function () { flagMode = !flagMode; document.getElementById('modeEl').textContent = flagMode ? '🚩' : '⛏️'; };
+function updateMinesHud() {
+  minesEl.textContent = `💣 ${MINES - countFlags()}`;
+}
+function updateFlagBtn() {
+  flagBtn.classList.toggle('flag-on', flagMode);
+  if (S.isAr) flagBtn.textContent = flagMode ? '🚩 علم: مفعّل' : '⛏️ حفر';
+  else flagBtn.textContent = flagMode ? '🚩 Flag: ON' : '⛏️ Dig';
+}
+window.toggleFlag = function () {
+  flagMode = !flagMode;
+  updateFlagBtn();
+  S.beep(flagMode ? 420 : 340, 0.04);
+};
+flagBtn.onclick = window.toggleFlag;
+
 function placeMines(safeR, safeC) {
-  let placed = 0;
-  while (placed < MINES) {
-    const r = Math.floor(Math.random() * SZ), c = Math.floor(Math.random() * SZ);
-    if ((r === safeR && c === safeC) || grid[r][c].m) continue;
-    grid[r][c].m = true; placed++;
+  const pool = [];
+  for (let r = 0; r < SZ; r++) {
+    for (let c = 0; c < SZ; c++) {
+      if (Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1) continue;
+      pool.push([r, c]);
+    }
+  }
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  for (let i = 0; i < Math.min(MINES, pool.length); i++) {
+    const [r, c] = pool[i];
+    grid[r][c].m = true;
   }
   for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) {
     let n = 0;
@@ -74,51 +118,164 @@ function placeMines(safeR, safeC) {
     grid[r][c].n = n;
   }
 }
-function reveal(r, c) {
-  if (r < 0 || c < 0 || r >= SZ || c >= SZ) return;
-  const cell = grid[r][c]; if (cell.o || cell.f) return;
+function revealAllMines() {
+  for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) {
+    if (grid[r][c].m) grid[r][c].o = true;
+  }
+}
+function revealFlood(r, c) {
+  if (r < 0 || c < 0 || r >= SZ || c >= SZ) return 0;
+  const cell = grid[r][c];
+  if (cell.o || cell.f || cell.m) return 0;
   cell.o = true;
-  if (!cell.m) S.addScore(5);
-  if (cell.n === 0 && !cell.m) for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) reveal(r + dr, c + dc);
+  let opened = 1;
+  if (cell.n === 0) {
+    for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+      if (dr !== 0 || dc !== 0) opened += revealFlood(r + dr, c + dc);
+    }
+  }
+  return opened;
+}
+function toggleCellFlag(r, c) {
+  if (S.isEnded()) return;
+  const cell = grid[r][c];
+  if (cell.o) return;
+  cell.f = !cell.f;
+  S.beep(cell.f ? 400 : 320, 0.04);
+  updateMinesHud();
+  render();
+}
+function chordOpen(r, c) {
+  const cell = grid[r][c];
+  if (!cell.o || cell.m || cell.n <= 0) return;
+  let adjFlags = 0;
+  const targets = [];
+  for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+    if (dr === 0 && dc === 0) continue;
+    const nr = r + dr, nc = c + dc;
+    if (nr < 0 || nc < 0 || nr >= SZ || nc >= SZ) continue;
+    const nb = grid[nr][nc];
+    if (nb.f && !nb.o) adjFlags++;
+    else if (!nb.o && !nb.f) targets.push([nr, nc]);
+  }
+  if (adjFlags !== cell.n || !targets.length) return;
+  let hitMine = false;
+  let opened = 0;
+  for (const [nr, nc] of targets) {
+    if (grid[nr][nc].m) { hitMine = true; break; }
+  }
+  if (hitMine) {
+    revealAllMines();
+    render();
+    S.endRound(false, S.getScore());
+    return;
+  }
+  for (const [nr, nc] of targets) opened += revealFlood(nr, nc);
+  if (opened > 0) {
+    S.beep(580, 0.05);
+    render();
+    S.addScore(opened * 5);
+    if (countSafeOpened() >= mission.safe) S.winStage(Math.max(S.minScore, S.getScore()));
+  }
 }
 function clickCell(r, c) {
   if (S.isEnded()) return;
   const cell = grid[r][c];
-  if (flagMode && !cell.o) { cell.f = !cell.f; S.beep(360, 0.04); render(); return; }
-  if (cell.f || cell.o) return;
+  if (cell.o) {
+    if (!cell.m && cell.n > 0) chordOpen(r, c);
+    return;
+  }
+  if (flagMode) { toggleCellFlag(r, c); return; }
+  if (cell.f) return;
   if (firstClick) { firstClick = false; placeMines(r, c); }
   if (cell.m) {
-    cell.o = true; render(); S.endRound(false, S.getScore()); return;
+    revealAllMines();
+    render();
+    S.endRound(false, S.getScore());
+    return;
   }
-  reveal(r, c); S.beep(520, 0.05); render();
-  if (countSafeOpened() >= mission.safe) S.finishWithWait(true);
+  const opened = revealFlood(r, c);
+  S.beep(520, 0.05);
+  render();
+  if (opened > 0) S.addScore(opened * 5);
+  if (countSafeOpened() >= mission.safe) S.winStage(Math.max(S.minScore, S.getScore()));
 }
 function render() {
-  const el = document.getElementById('grid'); el.innerHTML = '';
+  gridEl.innerHTML = '';
   for (let r = 0; r < SZ; r++) for (let c = 0; c < SZ; c++) {
     const cell = grid[r][c], d = document.createElement('div');
-    d.className = 'cell' + (cell.o ? ' open' : '') + (cell.o && cell.m ? ' mine' : '') + (!cell.o && cell.f ? ' flag' : '');
+    d.className = 'cell'
+      + (cell.o ? ' open' : '')
+      + (cell.o && !cell.m && cell.n > 0 ? ' chord' : '')
+      + (cell.o && cell.m ? ' mine' : '')
+      + (!cell.o && cell.f ? ' flag' : '');
     if (cell.o) {
       if (cell.m) d.textContent = '💣';
-      else if (cell.n > 0) { d.textContent = cell.n; d.classList.add('n' + Math.min(4, cell.n)); }
-    } else if (cell.f) d.textContent = '🚩';
-    d.onclick = () => clickCell(r, c);
-    el.appendChild(d);
+      else if (cell.n > 0) { d.textContent = cell.n; d.classList.add('n' + Math.min(5, cell.n)); }
+    } else if (cell.f) {
+      d.textContent = '🚩';
+    }
+    d.oncontextmenu = e => {
+      e.preventDefault();
+      if (!S.isEnded() && !cell.o) toggleCellFlag(r, c);
+    };
+    d.onpointerdown = e => {
+      if (S.isEnded() || e.button === 2) return;
+      clearLP();
+      lpTriggered = false;
+      lpDown = { r, c, x: e.clientX, y: e.clientY };
+      if (!cell.o) {
+        lpTimer = setTimeout(() => {
+          lpTimer = null;
+          lpTriggered = true;
+          lpDown = null;
+          toggleCellFlag(r, c);
+        }, 380);
+      }
+    };
+    d.onpointermove = e => {
+      if (lpDown && Math.hypot(e.clientX - lpDown.x, e.clientY - lpDown.y) > 10) {
+        clearLP();
+        lpDown = null;
+      }
+    };
+    d.onpointerup = e => {
+      clearLP();
+      if (e.button === 2) return;
+      if (lpTriggered) { lpTriggered = false; return; }
+      if (lpDown && lpDown.r === r && lpDown.c === c) {
+        lpDown = null;
+        clickCell(r, c);
+      }
+    };
+    d.onpointercancel = () => { clearLP(); lpDown = null; };
+    d.onpointerleave = () => { clearLP(); };
+    gridEl.appendChild(d);
   }
 }
+
+S.fitGrid(gridEl, 1, 1, 356);
 S.setGoal({
-  target: 90,
+  target: 120,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.safe, countSafeOpened()), max: mission.safe,
-    ar: `اكشف ${mission.safe} مربعاً آمناً`, en: `Reveal ${mission.safe} safe tiles`,
+    cur: Math.min(mission.safe, countSafeOpened()),
+    max: mission.safe,
+    ar: `اكشف ${mission.safe} مربعاً آمناً`,
+    en: `Reveal ${mission.safe} safe tiles`,
     readyToWin: countSafeOpened() >= mission.safe,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ safe: 16 }, { safe: 20 }, { safe: 24 }]);
-  flagMode = false; firstClick = true; document.getElementById('modeEl').textContent = '⛏️';
+  clearLP();
+  lpTriggered = false;
+  lpDown = null;
+  mission = S.pickMission([{ safe: 24 }, { safe: 29 }, { safe: 34 }]);
+  flagMode = false;
+  firstClick = true;
   grid = Array.from({ length: SZ }, () => Array.from({ length: SZ }, () => ({ m: false, o: false, f: false, n: 0 })));
+  updateFlagBtn();
+  updateMinesHud();
   render();
 });
 </script>

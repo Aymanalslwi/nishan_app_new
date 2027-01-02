@@ -3,14 +3,30 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Bubble Pop</title>
 <style>
-  .stage { padding: 10px; }
-  .bgrid { width: 100%; max-width: 332px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 6px; direction: ltr; }
+  .stage { padding: 10px; position: relative; }
+  .bgrid { width: 100%; max-width: 340px; aspect-ratio: 7/8; display: grid; grid-template-columns: repeat(7, 1fr); grid-template-rows: repeat(8, 1fr); gap: 6px; padding: 6px; direction: ltr; }
   .bub {
-    border-radius: 50%; cursor: pointer; transition: transform 0.12s ease;
+    border-radius: 50%; cursor: pointer; transition: transform 0.12s ease; touch-action: manipulation;
     box-shadow: inset -4px -5px 8px rgba(0, 0, 0, 0.28), inset 3px 3px 6px rgba(255, 255, 255, 0.45), 0 3px 8px rgba(0, 0, 0, 0.2);
   }
   .bub:active { transform: scale(0.82); }
   .bub.empty { opacity: 0; pointer-events: none; }
+  .pop-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+  .pop-pts {
+    position: absolute; transform: translate(-50%, -50%);
+    font-weight: 900; font-size: 18px; color: #fde047;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.7), 0 0 10px rgba(250, 204, 21, 0.45);
+    white-space: nowrap; will-change: transform, opacity;
+    animation: popFloat 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+  .pop-pts.big { font-size: 22px; color: #34d399; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75), 0 0 14px rgba(52, 211, 153, 0.6); }
+  html.light .pop-pts, body.light .pop-pts { color: #d97706; text-shadow: 0 1px 4px rgba(255, 255, 255, 0.95), 0 2px 6px rgba(0, 0, 0, 0.22); }
+  html.light .pop-pts.big, body.light .pop-pts.big { color: #059669; }
+  @keyframes popFloat {
+    0% { opacity: 0; transform: translate(-50%, -15%) scale(0.72); }
+    20% { opacity: 1; transform: translate(-50%, -58%) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -175%) scale(0.95); }
+  }
 </style>
 </head>
 <body>
@@ -23,7 +39,7 @@
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🫧</span></div>
   </div>
-  <div class="stage"><div class="bgrid" id="grid"></div></div>
+  <div class="stage"><div class="bgrid" id="grid"></div><div class="pop-layer" id="popLayer"></div></div>
   <div>
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
@@ -41,6 +57,9 @@ if (!S.isAr) {
   document.getElementById('hint').textContent = 'Pick the biggest color clusters before taps run out!';
 }
 const R = 8, C = 7;
+const gridEl = document.getElementById('grid');
+const popLayer = document.getElementById('popLayer');
+S.fitGrid(gridEl, 7, 8, 340);
 const COLS = [
   'radial-gradient(circle at 30% 30%, #fca5a5, #ef4444)',
   'radial-gradient(circle at 30% 30%, #93c5fd, #2563eb)',
@@ -48,7 +67,7 @@ const COLS = [
   'radial-gradient(circle at 30% 30%, #fde047, #d97706)',
   'radial-gradient(circle at 30% 30%, #d8b4fe, #7c3aed)',
 ];
-let g = [], tapsLeft = 16, mission = { pts: 160, taps: 16 };
+let g = [], tapsLeft = 16, mission = { pts: 240, taps: 16 };
 
 function groupAt(r, c) {
   const color = g[r][c]; if (color === null) return [];
@@ -71,13 +90,27 @@ function collapse() {
     for (let r = R - 1, i = 0; r >= 0; r--, i++) g[r][c] = i < col.length ? col[i] : Math.floor(Math.random() * COLS.length);
   }
 }
+function showPop(grp, pts) {
+  if (!popLayer || !gridEl) return;
+  let sumR = 0, sumC = 0;
+  for (const [gr, gc] of grp) { sumR += gr; sumC += gc; }
+  const gRect = gridEl.getBoundingClientRect();
+  const lRect = popLayer.getBoundingClientRect();
+  const span = document.createElement('span');
+  span.className = 'pop-pts' + (pts >= 25 ? ' big' : '');
+  span.textContent = `+${pts}`;
+  span.style.left = (gRect.left - lRect.left + ((sumC / grp.length + 0.5) / C) * gRect.width) + 'px';
+  span.style.top = (gRect.top - lRect.top + ((sumR / grp.length + 0.5) / R) * gRect.height) + 'px';
+  popLayer.appendChild(span);
+  setTimeout(() => span.remove(), 700);
+}
 function render() {
-  const el = document.getElementById('grid'); el.innerHTML = '';
+  gridEl.innerHTML = '';
   for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
     const v = g[r][c], b = document.createElement('div');
     if (v === null) b.className = 'bub empty';
     else { b.className = 'bub'; b.style.background = COLS[v]; b.onclick = () => tap(r, c); }
-    el.appendChild(b);
+    gridEl.appendChild(b);
   }
   document.getElementById('tapsEl').textContent = tapsLeft;
 }
@@ -85,17 +118,19 @@ function tap(r, c) {
   if (S.isEnded() || tapsLeft <= 0) return;
   const grp = groupAt(r, c);
   if (grp.length < 2) return;
+  const pts = grp.length * grp.length;
+  showPop(grp, pts);
   tapsLeft = Math.max(0, tapsLeft - 1);
   grp.forEach(([gr, gc]) => { g[gr][gc] = null; });
-  S.addScore(grp.length * grp.length);
+  S.addScore(pts);
   S.beep(380 + grp.length * 35, 0.06);
   collapse();
   if (countClusters() === 0) for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) g[i][j] = Math.floor(Math.random() * COLS.length);
   render();
-  if (tapsLeft <= 0 && S.getScore() < mission.pts) S.endRound(false, S.getScore());
+  if (!S.isEnded() && tapsLeft <= 0 && S.getScore() < mission.pts) S.endRound(false, S.getScore());
 }
 S.setGoal({
-  target: 160,
+  target: 240,
   autoWin: true,
   customProgress: (sc) => ({
     cur: Math.min(mission.pts, sc), max: mission.pts,
@@ -104,9 +139,11 @@ S.setGoal({
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ pts: 140, taps: 14 }, { pts: 170, taps: 16 }, { pts: 210, taps: 18 }]);
+  mission = S.pickMission([{ pts: 240, taps: 16 }, { pts: 300, taps: 18 }, { pts: 360, taps: 20 }]);
   tapsLeft = mission.taps;
+  if (popLayer) popLayer.innerHTML = '';
   g = Array.from({ length: R }, () => Array.from({ length: C }, () => Math.floor(Math.random() * COLS.length)));
+  if (countClusters() === 0) g[0][1] = g[0][0];
   render();
 });
 </script>

@@ -3,19 +3,35 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Smart X-O</title>
 <style>
-  .stage { flex-direction: column; padding: 14px; gap: 12px; }
-  .xo { width: 100%; max-width: 304px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; direction: ltr; }
+  .stage { flex-direction: column; padding: 12px; gap: 8px; }
+  .xo { width: 100%; max-width: 340px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; direction: ltr; }
   .cell {
     background: linear-gradient(145deg, var(--surface2), rgba(15, 23, 42, 0.5));
     border: 2px solid var(--border); border-radius: 20px;
-    display: flex; align-items: center; justify-content: center; font-size: 46px; font-weight: 900;
-    cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.22); transition: transform 0.1s ease;
+    display: flex; align-items: center; justify-content: center; font-size: clamp(32px, 11vw, 48px); font-weight: 900;
+    cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,0.22); transition: transform 0.1s ease, opacity 0.18s ease, border-color 0.18s ease;
   }
   html.light .cell, body.light .cell { background: linear-gradient(145deg, #ffffff, #e2e8f0); }
   .cell:active { transform: scale(0.93); }
-  .cell.x { color: #38bdf8; border-color: rgba(56, 189, 248, 0.4); }
-  .cell.o { color: #f43f5e; border-color: rgba(244, 63, 94, 0.4); }
-  .msg { text-align: center; font-size: 14px; font-weight: 800; padding: 7px 16px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+  .cell.x { color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+  .cell.o { color: #f43f5e; border-color: rgba(244, 63, 94, 0.45); }
+  .cell.fading {
+    border-style: dashed; border-width: 2.5px;
+    animation: fadePulse 1.05s ease-in-out infinite;
+  }
+  .cell.x.fading { border-color: rgba(56, 189, 248, 0.78); }
+  .cell.o.fading { border-color: rgba(244, 63, 94, 0.78); }
+  .cell.win { background: linear-gradient(145deg, rgba(16, 185, 129, 0.25), rgba(5, 150, 105, 0.14)); border-color: var(--good); border-style: solid; animation: none; opacity: 1; }
+  @keyframes fadePulse {
+    0%, 100% { opacity: 0.42; transform: scale(0.96); }
+    50% { opacity: 0.78; transform: scale(1); }
+  }
+  .msg { text-align: center; font-size: 13.5px; font-weight: 800; padding: 6px 14px; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+  .rule-tag {
+    text-align: center; font-size: 11.5px; font-weight: 800; color: var(--accent);
+    padding: 3px 12px; border-radius: 999px; background: rgba(245, 158, 11, 0.12);
+    border: 1px dashed rgba(245, 158, 11, 0.42);
+  }
 </style>
 </head>
 <body>
@@ -26,10 +42,11 @@
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
       <div class="pill"><small id="l3">الذكاء الاصطناعي</small><strong id="aiWinsEl">0</strong></div>
     </div>
-    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⭕</span></div>
+    <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚡</span></div>
   </div>
   <div class="stage">
     <div class="msg" id="msg">دورك (X)</div>
+    <div class="rule-tag" id="ruleTag">⚡ حد 3 قطع — الأقدم تختفي</div>
     <div class="xo" id="board"></div>
   </div>
   <div>
@@ -37,7 +54,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">انتصر في العدد المطلوب قبل أن يسبقك الخصم الذكي!</div>
+    <div class="hint" id="hint">نظام اللانهاية: 3 قطع كحد أقصى لكل لاعب — القطعة المتقطعة تختفي في حركتك التالية!</div>
   </div>
 </div>
 <script>
@@ -46,77 +63,188 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Your Wins';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'AI Wins';
-  document.getElementById('hint').textContent = 'Beat tactical AI to the target wins before AI gets ahead!';
+  document.getElementById('ruleTag').textContent = '⚡ Max 3 marks — oldest fades';
+  document.getElementById('hint').textContent = 'Bolt 3×3 rules: max 3 marks each — the pulsing dashed mark vanishes on your next move!';
 }
 const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
-let b, lock, wins = 0, aiWins = 0, roundNo = 0, mission = { need: 2, aiMax: 2 };
+const WIN_MASKS = [7, 56, 448, 73, 146, 292, 273, 84];
+const boardEl = document.getElementById('board');
+let xQueue = [], oQueue = [], winLine = null, lock = false, wins = 0, aiWins = 0, roundNo = 0;
+let mission = { need: 2, aiMax: 2 }, aiTimer = null, nextTimer = null, roundGen = 0;
 
-function winner(arr) {
-  for (const [x,y,z] of LINES) if (arr[x] && arr[x] === arr[y] && arr[x] === arr[z]) return arr[x];
-  return arr.every(Boolean) ? 'D' : null;
+function isWin3(q) {
+  if (q.length < 3) return false;
+  const mask = (1 << q[0]) | (1 << q[1]) | (1 << q[2]);
+  return WIN_MASKS.indexOf(mask) !== -1;
+}
+function getWinLine(q) {
+  if (q.length < 3) return null;
+  for (const ln of LINES) {
+    if (q.indexOf(ln[0]) !== -1 && q.indexOf(ln[1]) !== -1 && q.indexOf(ln[2]) !== -1) return ln;
+  }
+  return null;
+}
+function applyMove(q, cell) {
+  const nq = q.length >= 3 ? q.slice(1) : q.slice();
+  nq.push(cell);
+  return nq;
+}
+function getEmpty(xq, oq) {
+  const occ = new Uint8Array(9);
+  for (let i = 0; i < xq.length; i++) occ[xq[i]] = 1;
+  for (let i = 0; i < oq.length; i++) occ[oq[i]] = 1;
+  const out = [];
+  for (let i = 0; i < 9; i++) if (!occ[i]) out.push(i);
+  return out;
+}
+function evalSide(myQ, oppQ) {
+  const keep = myQ.length >= 3 ? [myQ[1], myQ[2]] : myQ;
+  let sc = 0;
+  for (let i = 0; i < keep.length; i++) {
+    if (keep[i] === 4) sc += 4;
+    else if (keep[i] === 0 || keep[i] === 2 || keep[i] === 6 || keep[i] === 8) sc += 1;
+  }
+  for (const [a, b, c] of LINES) {
+    let k = 0, o = 0;
+    if (keep.indexOf(a) !== -1) k++; else if (oppQ.indexOf(a) !== -1) o++;
+    if (keep.indexOf(b) !== -1) k++; else if (oppQ.indexOf(b) !== -1) o++;
+    if (keep.indexOf(c) !== -1) k++; else if (oppQ.indexOf(c) !== -1) o++;
+    if (k === 2 && o === 0) sc += 14;
+    else if (k === 1 && o === 0) sc += 2;
+  }
+  return sc;
+}
+function minimax(xq, oq, depth, alpha, beta, isO) {
+  if (isWin3(oq)) return 100 + depth;
+  if (isWin3(xq)) return -100 - depth;
+  if (depth === 0) return evalSide(oq, xq) - evalSide(xq, oq);
+  const moves = getEmpty(xq, oq);
+  if (isO) {
+    let best = -999;
+    for (let i = 0; i < moves.length; i++) {
+      const val = minimax(xq, applyMove(oq, moves[i]), depth - 1, alpha, beta, false);
+      if (val > best) best = val;
+      if (best > alpha) alpha = best;
+      if (beta <= alpha) break;
+    }
+    return best;
+  } else {
+    let best = 999;
+    for (let i = 0; i < moves.length; i++) {
+      const val = minimax(applyMove(xq, moves[i]), oq, depth - 1, alpha, beta, true);
+      if (val < best) best = val;
+      if (best < beta) beta = best;
+      if (beta <= alpha) break;
+    }
+    return best;
+  }
 }
 function aiPick() {
-  for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'O'; if (winner(b) === 'O') { b[i] = ''; return i; } b[i] = ''; }
-  for (let i = 0; i < 9; i++) if (!b[i]) { b[i] = 'X'; if (winner(b) === 'X') { b[i] = ''; return i; } b[i] = ''; }
-  if (!b[4]) return 4;
-  const corners = [0,2,6,8].filter(i => !b[i]);
-  if (corners.length && Math.random() < 0.78) return corners[Math.floor(Math.random() * corners.length)];
-  const emp = b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
-  return emp[Math.floor(Math.random() * emp.length)];
+  const moves = getEmpty(xQueue, oQueue);
+  if (!moves.length) return undefined;
+  // Opening variety when AI starts first on empty board
+  if (xQueue.length === 0 && oQueue.length === 0) {
+    const opens = [4, 4, 0, 2, 6, 8];
+    return opens[Math.floor(Math.random() * opens.length)];
+  }
+  // Immediate winning move
+  for (let i = 0; i < moves.length; i++) {
+    if (isWin3(applyMove(oQueue, moves[i]))) return moves[i];
+  }
+  const scored = moves.map(m => ({
+    m,
+    score: minimax(xQueue, applyMove(oQueue, m), 3, -999, 999, false),
+  }));
+  scored.sort((a, b) => b.score - a.score);
+  // Keep only non-losing moves; always play forced wins or forced blocks accurately
+  const safe = scored.filter(s => s.score > -95);
+  if (safe.length <= 1 || safe[0].score >= 95) return (safe[0] || scored[0]).m;
+  // ~20% natural imperfection strictly on non-winning, non-blocking moves
+  if (Math.random() < 0.20) {
+    const altIdx = Math.min(safe.length - 1, Math.random() < 0.7 ? 1 : 2);
+    return safe[altIdx].m;
+  }
+  const topScore = safe[0].score;
+  const tied = safe.filter(s => s.score >= topScore - 1);
+  return tied[Math.floor(Math.random() * tied.length)].m;
 }
+
 function resetBoard() {
-  roundNo++; b = Array(9).fill(''); lock = false;
+  roundNo++;
+  xQueue = []; oQueue = []; winLine = null; lock = false;
   if (roundNo % 2 === 0) {
     const first = aiPick();
-    if (first !== undefined) b[first] = 'O';
+    if (first !== undefined) oQueue = applyMove(oQueue, first);
   }
   render();
   document.getElementById('msg').textContent = S.isAr ? 'دورك (X)' : 'Your turn (X)';
 }
 function render() {
-  const el = document.getElementById('board'); el.innerHTML = '';
+  const b = Array(9).fill('');
+  for (let i = 0; i < xQueue.length; i++) b[xQueue[i]] = 'X';
+  for (let i = 0; i < oQueue.length; i++) b[oQueue[i]] = 'O';
+  const fadeX = !winLine && xQueue.length === 3 ? xQueue[0] : -1;
+  const fadeO = !winLine && oQueue.length === 3 ? oQueue[0] : -1;
+  boardEl.innerHTML = '';
   b.forEach((v, i) => {
     const c = document.createElement('div');
-    c.className = 'cell ' + (v === 'X' ? 'x' : v === 'O' ? 'o' : '');
-    c.textContent = v; c.onclick = () => play(i); el.appendChild(c);
+    let cls = 'cell' + (v === 'X' ? ' x' : v === 'O' ? ' o' : '');
+    if (winLine && winLine.indexOf(i) !== -1) cls += ' win';
+    else if (i === fadeX || i === fadeO) cls += ' fading';
+    c.className = cls;
+    c.textContent = v;
+    c.onclick = () => play(i);
+    boardEl.appendChild(c);
   });
 }
 function finishSub(w) {
   lock = true;
+  winLine = w === 'X' ? getWinLine(xQueue) : getWinLine(oQueue);
+  render();
   if (w === 'X') {
     wins++; S.addScore(15); S.beep(660, 0.1);
     document.getElementById('msg').textContent = S.isAr ? '🎉 فزت بهذه اللوحة!' : '🎉 Board Won!';
-  } else if (w === 'O') {
+  } else {
     aiWins++; S.beep(200, 0.12);
     document.getElementById('aiWinsEl').textContent = `${aiWins}/${mission.aiMax}`;
     document.getElementById('msg').textContent = S.isAr ? 'نقطة للخصم!' : 'AI took this board!';
-  } else {
-    S.beep(440, 0.08);
-    document.getElementById('msg').textContent = S.isAr ? 'تعادل!' : 'Draw!';
   }
+  S.refreshGoal();
   if (wins >= mission.need) { S.finishWithWait(true, Math.max(S.minScore, wins * 15)); return; }
   if (aiWins >= mission.aiMax) { S.endRound(false, S.getScore()); return; }
-  setTimeout(() => { if (!S.isEnded()) resetBoard(); }, 680);
+  const gen = roundGen;
+  nextTimer = setTimeout(() => { if (gen === roundGen && !S.isEnded()) resetBoard(); }, 760);
 }
 function play(i) {
-  if (lock || b[i] || S.isEnded()) return;
-  b[i] = 'X'; S.beep(480, 0.04); render();
-  const w = winner(b);
-  if (w) { finishSub(w); return; }
+  if (lock || S.isEnded()) return;
+  if (xQueue.indexOf(i) !== -1 || oQueue.indexOf(i) !== -1) return;
+  xQueue = applyMove(xQueue, i);
+  S.beep(480, 0.04); render();
+  if (isWin3(xQueue)) { finishSub('X'); return; }
   lock = true;
-  setTimeout(() => {
-    if (S.isEnded()) return;
+  document.getElementById('msg').textContent = S.isAr ? 'دور الخصم (O)...' : 'AI turn (O)...';
+  const gen = roundGen;
+  aiTimer = setTimeout(() => {
+    if (gen !== roundGen || S.isEnded()) return;
     const ai = aiPick();
-    if (ai !== undefined) b[ai] = 'O';
+    if (ai !== undefined) {
+      oQueue = applyMove(oQueue, ai);
+      S.beep(340, 0.04);
+    }
     render();
-    const w2 = winner(b);
-    if (w2) finishSub(w2);
-    else lock = false;
-  }, 240);
+    if (isWin3(oQueue)) {
+      finishSub('O');
+    } else {
+      lock = false;
+      document.getElementById('msg').textContent = S.isAr ? 'دورك (X)' : 'Your turn (X)';
+    }
+  }, 260);
 }
+
+S.fitGrid(boardEl, 1, 1, 340);
 S.setGoal({
   target: 30,
-  autoWin: true,
+  autoWin: false,
   customProgress: () => ({
     cur: Math.min(mission.need, wins), max: mission.need,
     ar: `فُز ${mission.need} مرات (قبل ${mission.aiMax} للخصم)`,
@@ -125,6 +253,9 @@ S.setGoal({
   }),
 });
 S.start(() => {
+  roundGen++;
+  if (aiTimer) clearTimeout(aiTimer);
+  if (nextTimer) clearTimeout(nextTimer);
   mission = S.pickMission([{ need: 2, aiMax: 2 }, { need: 3, aiMax: 2 }]);
   wins = 0; aiWins = 0; roundNo = 0;
   document.getElementById('aiWinsEl').textContent = `0/${mission.aiMax}`;

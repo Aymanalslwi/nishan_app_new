@@ -4,11 +4,11 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Memory Flip</title>
 <style>
   .stage { padding: 12px; }
-  .grid { width: 100%; max-width: 336px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; direction: ltr; }
+  .grid { width: 100%; max-width: 356px; aspect-ratio: 1 / 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr); gap: 9px; direction: ltr; }
   .card {
     background: linear-gradient(145deg, #1d3566, #112244); border: 1.5px solid rgba(139, 92, 246, 0.38);
     border-radius: 16px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; position: relative; font-size: 28px;
+    cursor: pointer; position: relative; font-size: clamp(20px, 6.2vw, 28px);
     box-shadow: 0 5px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     transition: transform 0.16s ease, background 0.18s ease, border-color 0.18s ease;
   }
@@ -22,9 +22,10 @@
   html.light .card .back, body.light .card .back { color: #6d28d9; border-color: rgba(109, 40, 217, 0.35); }
   .card .front { display: none; }
   .card.flipped { background: var(--surface); border-color: #a855f7; transform: scale(1.02); }
+  .card.peeking { background: var(--surface); border-color: #f59e0b; transform: scale(1.01); }
   .card.matched { background: linear-gradient(145deg, rgba(16, 185, 129, 0.24), rgba(5, 150, 105, 0.14)); border-color: var(--good); }
-  .card.flipped .back, .card.matched .back { display: none; }
-  .card.flipped .front, .card.matched .front { display: block; }
+  .card.flipped .back, .card.peeking .back, .card.matched .back { display: none; }
+  .card.flipped .front, .card.peeking .front, .card.matched .front { display: block; }
 </style>
 </head>
 <body>
@@ -32,8 +33,8 @@
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الأزواج</small><strong id="pairsEl">0/8</strong></div>
-      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">50s</strong></div>
-      <div class="pill"><small id="l3">محاولات متبقية</small><strong id="mvEl">20</strong></div>
+      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">55s</strong></div>
+      <div class="pill"><small id="l3">محاولات متبقية</small><strong id="mvEl">24</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🃏</span></div>
   </div>
@@ -43,7 +44,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">طابق جميع الأزواج الـ 8 قبل نفاد الوقت أو المحاولات</div>
+    <div class="hint" id="hint">احفظ مواقع البطاقات في البداية، ثم طابق الأزواج الـ 8 قبل نفاد الوقت أو المحاولات</div>
   </div>
 </div>
 <script>
@@ -52,26 +53,29 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Pairs';
   document.getElementById('l2').textContent = 'Countdown';
   document.getElementById('l3').textContent = 'Moves Left';
-  document.getElementById('hint').textContent = 'Match all 8 pairs before countdown or moves hit 0';
+  document.getElementById('hint').textContent = 'Memorize the quick peek, then match all 8 pairs before time or moves hit 0';
 }
 const ICONS = ['💎', '🚀', '🏆', '⚡', '🛡️', '🎯', '👑', '🔥'];
-let cards = [], firstIdx = null, lock = false, matched = 0, movesLeft = 20, timeLeft = 50, mission = { time: 50, mv: 20 };
+const gridEl = document.getElementById('grid');
+let cards = [], firstIdx = null, lock = false, peeking = false, matched = 0, movesLeft = 24, timeLeft = 55;
+let mission = { time: 55, mv: 24 }, peekTimer = null, flipTimer = null, roundGen = 0;
 
 function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
 function render() {
-  const grid = document.getElementById('grid'); grid.innerHTML = '';
+  gridEl.innerHTML = '';
   cards.forEach((c, idx) => {
     const el = document.createElement('div');
-    el.className = 'card' + (c.matched ? ' matched' : c.flipped ? ' flipped' : '');
+    const stateCls = c.matched ? ' matched' : peeking ? ' peeking' : c.flipped ? ' flipped' : '';
+    el.className = 'card' + stateCls;
     el.innerHTML = `<span class="back">✦</span><span class="front">${c.icon}</span>`;
-    el.onclick = () => tapCard(idx); grid.appendChild(el);
+    el.onclick = () => tapCard(idx); gridEl.appendChild(el);
   });
   document.getElementById('pairsEl').textContent = `${matched}/8`;
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
   document.getElementById('mvEl').textContent = movesLeft;
 }
 function tapCard(i) {
-  if (S.isEnded() || lock) return;
+  if (S.isEnded() || lock || peeking || movesLeft <= 0) return;
   const c = cards[i]; if (c.flipped || c.matched) return;
   c.flipped = true; S.beep(420, 0.04); render();
   if (firstIdx === null) { firstIdx = i; return; }
@@ -80,33 +84,59 @@ function tapCard(i) {
   if (prev.icon === c.icon) {
     prev.matched = true; c.matched = true; matched++; firstIdx = null;
     S.addScore(15); S.beep(640, 0.09); render();
-    if (matched === 8) { S.finishWithWait(true, Math.max(S.minScore, matched * 15 + timeLeft)); }
+    if (matched === 8) {
+      S.finishWithWait(true, Math.max(S.minScore, matched * 15 + timeLeft));
+    } else if (movesLeft <= 0 && matched < 8) {
+      lock = true;
+      const gen = roundGen;
+      flipTimer = setTimeout(() => {
+        if (gen !== roundGen || S.isEnded()) return;
+        S.endRound(false, matched * 5);
+      }, 280);
+    }
   } else {
     lock = true; const prevI = firstIdx; firstIdx = null;
-    setTimeout(() => {
+    const gen = roundGen;
+    S.refreshGoal();
+    flipTimer = setTimeout(() => {
+      if (gen !== roundGen) return;
       if (cards[prevI]) cards[prevI].flipped = false;
       if (cards[i]) cards[i].flipped = false;
       lock = false; render();
-      if (movesLeft <= 0 && matched < 8) S.endRound(false, matched * 5);
+      if (movesLeft <= 0 && matched < 8 && !S.isEnded()) S.endRound(false, matched * 5);
     }, 440);
   }
 }
+S.fitGrid(gridEl, 1, 1, 356);
 S.setGoal({
   target: 8,
   autoWin: false,
   customProgress: () => ({
     cur: matched, max: 8,
-    ar: `طابق الـ 8 أزواج (${movesLeft} محاولة • ${timeLeft}ث)`,
-    en: `Match 8 pairs (${movesLeft} tries • ${timeLeft}s)`,
+    ar: peeking ? 'احفظ مواقع البطاقات...' : `طابق الـ 8 أزواج (${movesLeft} محاولة • ${timeLeft}ث)`,
+    en: peeking ? 'Memorize the board...' : `Match 8 pairs (${movesLeft} tries • ${timeLeft}s)`,
+    hideCounter: peeking,
     readyToWin: matched >= 8,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ time: 52, mv: 22 }, { time: 45, mv: 20 }, { time: 40, mv: 18 }]);
+  roundGen++;
+  if (peekTimer) clearTimeout(peekTimer);
+  if (flipTimer) clearTimeout(flipTimer);
+  mission = S.pickMission([{ time: 55, mv: 24 }, { time: 50, mv: 22 }, { time: 46, mv: 20 }]);
   cards = shuffle([...ICONS, ...ICONS]).map(icon => ({ icon, flipped: false, matched: false }));
-  firstIdx = null; lock = false; matched = 0; movesLeft = mission.mv; timeLeft = mission.time;
+  firstIdx = null; lock = true; peeking = true; matched = 0; movesLeft = mission.mv; timeLeft = mission.time;
   render();
+  const gen = roundGen;
+  peekTimer = setTimeout(() => {
+    if (gen !== roundGen || S.isEnded()) return;
+    peeking = false; lock = false;
+    S.beep(360, 0.05);
+    render();
+    S.refreshGoal();
+  }, 1400);
 }, () => {
+  if (peeking) return;
   timeLeft = Math.max(0, timeLeft - 1);
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
   if (timeLeft <= 0 && matched < 8) S.endRound(false, matched * 5);

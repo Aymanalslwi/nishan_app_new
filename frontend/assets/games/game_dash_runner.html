@@ -31,7 +31,7 @@ if (!S.isAr) {
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 let W = 320, H = 400, player, obs = [], sparks = [], coins = 0, spawnT = 0, floorOff = 0, lastTs = 0;
-let mission = { sec: 26, coins: 10 };
+let mission = { sec: 26, coins: 9 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
@@ -59,7 +59,16 @@ function step(ts) {
     spawnT += dt;
     if (spawnT > Math.max(0.68, 1.15 - S.getElapsed() * 0.012)) {
       spawnT = 0;
-      if (Math.random() < 0.58) obs.push({ x: W + 24, y: groundY - 78, kind: 'coin', r: 13 });
+      const roll = Math.random();
+      if (roll < 0.24) {
+        const midY = Math.max(30, groundY - 138);
+        const sideY = Math.max(46, groundY - 114);
+        obs.push({ x: W + 12, y: sideY, kind: 'coin', r: 12 });
+        obs.push({ x: W + 44, y: midY, kind: 'coin', r: 12 });
+        obs.push({ x: W + 76, y: sideY, kind: 'coin', r: 12 });
+      } else if (roll < 0.72) {
+        obs.push({ x: W + 24, y: groundY - 78, kind: 'coin', r: 13 });
+      }
       const dbl = Math.random() < 0.35;
       obs.push({ x: W + 24, y: groundY, kind: 'spike', w: dbl ? 38 : 24, h: 32 });
     }
@@ -72,7 +81,7 @@ function step(ts) {
           obs.splice(i, 1); continue;
         }
       } else {
-        if (player.x + 24 > o.x && player.x + 4 < o.x + o.w && player.y > o.y - o.h + 4) {
+        if (player.x + 24 > o.x + 7 && player.x + 4 < o.x + o.w - 7 && player.y > o.y - o.h + 8) {
           S.endRound(false, S.getScore()); break;
         }
       }
@@ -103,6 +112,7 @@ function step(ts) {
 }
 canvas.addEventListener('touchstart', e => { e.preventDefault(); jump(); }, { passive: false });
 canvas.addEventListener('mousedown', jump);
+window.addEventListener('keydown', e => { if (e.code === 'Space' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } });
 S.watchCanvas(canvas, () => { resize(); if (player && player.jumps === 2) player.y = H - 54; });
 S.setGoal({
   target: 100,
@@ -118,7 +128,7 @@ S.setGoal({
   },
 });
 S.start(() => {
-  mission = S.pickMission([{ sec: 22, coins: 7 }, { sec: 26, coins: 9 }, { sec: 30, coins: 11 }]);
+  mission = S.pickMission([{ sec: 26, coins: 9 }, { sec: 30, coins: 11 }, { sec: 34, coins: 13 }]);
   resize(); player = { x: 46, y: H - 54, vy: 0, jumps: 2 }; obs = []; sparks = []; coins = 0; spawnT = 0.5;
   document.getElementById('jmpEl').textContent = '2x';
 });

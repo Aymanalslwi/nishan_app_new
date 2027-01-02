@@ -1,14 +1,18 @@
 <!DOCTYPE html>
 <!-- MIT License | Nishan Game: Brick Breaker (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Brick Breaker</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Brick Breaker</title>
+<style>
+  #c { touch-action: none; }
+</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الطوب المحطم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
   </div>
@@ -18,7 +22,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">بعض الطوب العلوي مدرّع ويحتاج ضربتين! أكمل تحطيم العدد المطلوب بقلبين فقط</div>
+    <div class="hint" id="hint">الطوب المدرّع يحتاج ضربتين! المس أو اسحب لإطلاق الكرة وتحطيم الهدف</div>
   </div>
 </div>
 <script>
@@ -27,11 +31,12 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Broken';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Lives';
-  document.getElementById('hint').textContent = 'Top steel bricks need 2 hits! Smash target count with 2 lives';
+  document.getElementById('hint').textContent = 'Armored bricks take 2 hits! Tap or drag to launch & smash the target';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, lives = 2, broken = 0, bricks = [], sparks = [], trail = [], lastTs = 0;
-let paddle = { x: 115, w: 80, h: 14 }, ball = { x: 160, y: 260, vx: 215, vy: -285, r: 8 }, mission = { brk: 20 };
+let W = 320, H = 400, lives = 3, broken = 0, bricks = [], sparks = [], trail = [], lastTs = 0;
+let ballHeld = true, holdTimer = 0.75, holdGrace = 0.14;
+let paddle = { x: 115, w: 80, h: 14 }, ball = { x: 160, y: 260, vx: 205, vy: -280, r: 8 }, mission = { brk: 20 };
 const PALETTE = [['#94a3b8','#475569'], ['#f59e0b','#d97706'], ['#ef4444','#b91c1c'], ['#10b981','#059669'], ['#3b82f6','#1d4ed8']];
 
 function resize() {
@@ -40,22 +45,35 @@ function resize() {
   W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
   canvas.width = W * dpr; canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  paddle.w = Math.max(70, W * 0.24);
+  paddle.w = Math.max(72, W * 0.25);
   paddle.x = Math.min(Math.max(0, paddle.x), W - paddle.w);
+  ball.x = Math.min(Math.max(ball.r, ball.x), W - ball.r);
 }
 function buildBricks() {
   bricks = [];
   const cols = 6, rows = 5, pad = 6, topOff = 22;
   const bw = (W - pad * (cols + 1)) / cols, bh = 21;
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const hp = r < 2 ? 2 : 1;
+    const armored = r < 3 && (r + c) % 2 === 0;
+    const hp = armored ? 2 : 1;
     bricks.push({ x: pad + c * (bw + pad), y: topOff + r * (bh + pad), w: bw, h: bh, alive: true, hp, maxHp: hp, c: PALETTE[r] });
   }
 }
 function resetBall() {
-  ball.x = W / 2; ball.y = H - 56;
-  ball.vx = (Math.random() < 0.5 ? 1 : -1) * (205 + Math.random() * 55);
-  ball.vy = -285; trail = [];
+  ballHeld = true;
+  holdTimer = 0.75;
+  holdGrace = 0.14;
+  ball.x = paddle.x + paddle.w / 2;
+  ball.y = H - 30 - ball.r - 1;
+  ball.vx = (Math.random() < 0.5 ? 1 : -1) * (185 + Math.random() * 55);
+  ball.vy = -280;
+  trail = [];
+}
+function launchBall() {
+  if (!ballHeld || S.isEnded()) return;
+  ballHeld = false;
+  holdTimer = 0;
+  S.beep(460, 0.04);
 }
 function addBurst(x, y, col) {
   for (let i = 0; i < 8; i++) {
@@ -67,41 +85,81 @@ function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
   if (!S.isEnded()) {
-    ball.x += ball.vx * dt; ball.y += ball.vy * dt;
-    trail.push({ x: ball.x, y: ball.y });
-    if (trail.length > 7) trail.shift();
-    if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(310, 0.03); }
-    if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(310, 0.03); }
-    if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); S.beep(340, 0.03); }
-
     const py = H - 30;
-    if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + paddle.h && ball.x >= paddle.x - 5 && ball.x <= paddle.x + paddle.w + 5) {
-      const hit = (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2);
-      const speed = Math.min(460, Math.hypot(ball.vx, ball.vy) * 1.02);
-      const angle = hit * (Math.PI / 2.9);
-      ball.vx = speed * Math.sin(angle); ball.vy = -Math.abs(speed * Math.cos(angle));
-      ball.y = py - ball.r; S.beep(480, 0.05);
-    }
+    if (ballHeld) {
+      ball.x = paddle.x + paddle.w / 2;
+      ball.y = py - ball.r - 1;
+      holdTimer -= dt;
+      holdGrace = Math.max(0, holdGrace - dt);
+      if (holdTimer <= 0) launchBall();
+    } else {
+      const speedNow = Math.hypot(ball.vx, ball.vy);
+      const substeps = Math.max(1, Math.min(4, Math.ceil((speedNow * dt) / (ball.r * 0.75))));
+      const sdt = dt / substeps;
+      for (let st = 0; st < substeps; st++) {
+        ball.x += ball.vx * sdt;
+        ball.y += ball.vy * sdt;
 
-    for (const b of bricks) {
-      if (!b.alive) continue;
-      if (ball.x + ball.r > b.x && ball.x - ball.r < b.x + b.w && ball.y + ball.r > b.y && ball.y - ball.r < b.y + b.h) {
-        ball.vy = -ball.vy; b.hp--;
-        if (b.hp <= 0) {
-          b.alive = false; broken++; S.addScore(10); S.beep(640, 0.05);
-          addBurst(b.x + b.w / 2, b.y + b.h / 2, b.c[0]);
-          if (broken >= mission.brk) S.finishWithWait(true, Math.max(S.minScore, broken * 10));
-        } else {
-          S.beep(420, 0.04); addBurst(ball.x, ball.y, '#e2e8f0');
+        if (ball.x - ball.r < 0) { ball.x = ball.r; ball.vx = Math.abs(ball.vx); S.beep(310, 0.03); }
+        if (ball.x + ball.r > W) { ball.x = W - ball.r; ball.vx = -Math.abs(ball.vx); S.beep(310, 0.03); }
+        if (ball.y - ball.r < 0) { ball.y = ball.r; ball.vy = Math.abs(ball.vy); S.beep(340, 0.03); }
+
+        if (ball.vy > 0 && ball.y + ball.r >= py && ball.y - ball.r <= py + paddle.h && ball.x + ball.r >= paddle.x - 3 && ball.x - ball.r <= paddle.x + paddle.w + 3) {
+          const hit = Math.max(-1, Math.min(1, (ball.x - (paddle.x + paddle.w / 2)) / (paddle.w / 2)));
+          const speed = Math.min(450, Math.hypot(ball.vx, ball.vy) * 1.018);
+          const angle = hit * (Math.PI / 2.9);
+          ball.vx = speed * Math.sin(angle);
+          ball.vy = -Math.abs(speed * Math.cos(angle));
+          ball.y = py - ball.r;
+          S.beep(480, 0.05);
         }
-        break;
+
+        for (const b of bricks) {
+          if (!b.alive) continue;
+          const left = (ball.x + ball.r) - b.x;
+          const right = (b.x + b.w) - (ball.x - ball.r);
+          const top = (ball.y + ball.r) - b.y;
+          const bottom = (b.y + b.h) - (ball.y - ball.r);
+          if (left > 0 && right > 0 && top > 0 && bottom > 0) {
+            const ox = Math.min(left, right);
+            const oy = Math.min(top, bottom);
+            if (ox < oy) {
+              if (left < right) { ball.x = b.x - ball.r; ball.vx = -Math.abs(ball.vx); }
+              else { ball.x = b.x + b.w + ball.r; ball.vx = Math.abs(ball.vx); }
+            } else {
+              if (top < bottom) { ball.y = b.y - ball.r; ball.vy = -Math.abs(ball.vy); }
+              else { ball.y = b.y + b.h + ball.r; ball.vy = Math.abs(ball.vy); }
+            }
+            b.hp--;
+            if (b.hp <= 0) {
+              b.alive = false;
+              broken++;
+              S.addScore(10);
+              S.beep(640, 0.05);
+              addBurst(b.x + b.w / 2, b.y + b.h / 2, b.c[0]);
+              if (broken >= mission.brk) S.winStage(Math.max(S.minScore, broken * 10));
+            } else {
+              S.beep(420, 0.04);
+              addBurst(ball.x, ball.y, '#e2e8f0');
+            }
+            break;
+          }
+        }
+
+        if (ball.y - ball.r > H) {
+          lives--;
+          S.beep(190, 0.14);
+          document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+          if (lives <= 0) S.endRound(false, broken * 10);
+          else resetBall();
+          break;
+        }
+        if (S.isEnded()) break;
       }
-    }
-    if (ball.y - ball.r > H) {
-      lives--; S.beep(190, 0.14);
-      document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
-      if (lives <= 0) S.endRound(false, broken * 10);
-      else resetBall();
+      if (!ballHeld) {
+        trail.push({ x: ball.x, y: ball.y });
+        if (trail.length > 7) trail.shift();
+      }
     }
     for (let i = sparks.length - 1; i >= 0; i--) {
       sparks[i].x += sparks[i].vx * dt; sparks[i].y += sparks[i].vy * dt; sparks[i].life -= dt;
@@ -114,10 +172,13 @@ function step(ts) {
     const gr = ctx.createLinearGradient(b.x, b.y, b.x, b.y + b.h);
     gr.addColorStop(0, b.c[0]); gr.addColorStop(1, b.c[1]);
     ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 6); ctx.fill();
-    if (b.hp > 1) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke(); }
-    else if (b.maxHp > 1) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.moveTo(b.x + 8, b.y + 4); ctx.lineTo(b.x + b.w * 0.5, b.y + b.h - 4); ctx.stroke();
+    if (b.hp > 1) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.32)';
+      ctx.fillRect(b.x + 5, b.y + 3, b.w - 10, 3);
+    } else if (b.maxHp > 1) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.48)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(b.x + 8, b.y + 4); ctx.lineTo(b.x + b.w * 0.48, b.y + b.h * 0.55); ctx.lineTo(b.x + b.w * 0.65, b.y + b.h - 4); ctx.stroke();
     }
   });
   sparks.forEach(s => { ctx.globalAlpha = Math.max(0, s.life * 2.5); ctx.fillStyle = s.col; ctx.beginPath(); ctx.arc(s.x, s.y, 3, 0, Math.PI * 2); ctx.fill(); });
@@ -127,24 +188,54 @@ function step(ts) {
   const pg = ctx.createLinearGradient(paddle.x, 0, paddle.x + paddle.w, 0);
   pg.addColorStop(0, '#38bdf8'); pg.addColorStop(0.5, '#f8fafc'); pg.addColorStop(1, '#3b82f6');
   ctx.fillStyle = pg; ctx.beginPath(); ctx.roundRect(paddle.x, H - 30, paddle.w, paddle.h, 7); ctx.fill();
+  if (ballHeld) {
+    const p = 1 - Math.max(0, holdTimer) / 0.75;
+    ctx.strokeStyle = 'rgba(251, 191, 36, ' + (0.7 * (1 - p * 0.5)).toFixed(2) + ')';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ball.x, ball.y, ball.r + 4 + p * 8, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2); ctx.fill();
   requestAnimationFrame(step);
 }
 function movePaddle(cx) {
   const r = canvas.getBoundingClientRect();
   paddle.x = Math.min(Math.max(0, cx - r.left - paddle.w / 2), W - paddle.w);
+  if (ballHeld) ball.x = paddle.x + paddle.w / 2;
 }
-canvas.addEventListener('touchstart', e => movePaddle(e.touches[0].clientX), { passive: true });
-canvas.addEventListener('touchmove', e => movePaddle(e.touches[0].clientX), { passive: true });
-canvas.addEventListener('mousemove', e => { if (e.buttons) movePaddle(e.clientX); });
+canvas.addEventListener('touchstart', e => {
+  if (!e.touches.length) return;
+  movePaddle(e.touches[0].clientX);
+  if (ballHeld) launchBall();
+}, { passive: true });
+canvas.addEventListener('touchmove', e => {
+  e.preventDefault();
+  if (!e.touches.length) return;
+  movePaddle(e.touches[0].clientX);
+  if (ballHeld && holdGrace <= 0) launchBall();
+}, { passive: false });
+canvas.addEventListener('mousedown', e => {
+  movePaddle(e.clientX);
+  if (ballHeld) launchBall();
+});
+canvas.addEventListener('mousemove', e => {
+  if (e.buttons) {
+    movePaddle(e.clientX);
+    if (ballHeld && holdGrace <= 0) launchBall();
+  }
+});
 S.watchCanvas(canvas, () => {
   const prev = bricks.map(b => ({ alive: b.alive, hp: b.hp }));
   resize();
-  if (bricks.length === 30) { buildBricks(); bricks.forEach((b, i) => { b.alive = prev[i].alive; b.hp = prev[i].hp; }); }
+  if (bricks.length === 30) {
+    buildBricks();
+    bricks.forEach((b, i) => { b.alive = prev[i].alive; b.hp = prev[i].hp; });
+  }
 });
 S.setGoal({
   target: 200,
-  autoWin: false,
+  autoWin: true,
   customProgress: () => ({
     cur: Math.min(mission.brk, broken),
     max: mission.brk,
@@ -154,9 +245,9 @@ S.setGoal({
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ brk: 16 }, { brk: 20 }, { brk: 24 }]);
-  resize(); lives = 2; broken = 0; sparks = [];
-  document.getElementById('livesEl').textContent = '❤️❤️';
+  mission = S.pickMission([{ brk: 20 }, { brk: 24 }, { brk: 28 }]);
+  resize(); lives = 3; broken = 0; sparks = [];
+  document.getElementById('livesEl').textContent = '❤️❤️❤️';
   paddle.x = (W - paddle.w) / 2; buildBricks(); resetBall();
 });
 requestAnimationFrame(step);

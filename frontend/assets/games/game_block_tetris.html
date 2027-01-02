@@ -3,8 +3,8 @@
 <html lang="ar">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Block Drop</title>
 <style>
-  .pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; direction: ltr; }
-  .pad .btn { padding: 12px 4px; font-size: 17px; }
+  .pad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; direction: ltr; }
+  .pad .btn { padding: 11px 2px; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
 </style>
 </head>
 <body>
@@ -13,17 +13,18 @@
     <div class="hud">
       <div class="pill"><small id="l1">الصفوف</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الهدف</small><strong id="linesEl">0/3</strong></div>
+      <div class="pill"><small id="l3">الهدف</small><strong id="linesEl">0/4</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🧱</span></div>
   </div>
   <div class="stage"><canvas id="c"></canvas></div>
   <div>
     <div class="pad">
-      <button class="btn" onclick="shift(-1)">⬅️</button>
-      <button class="btn" onclick="rot()">🔄</button>
-      <button class="btn" onclick="drop()">⬇️</button>
-      <button class="btn" onclick="shift(1)">➡️</button>
+      <button class="btn" id="btnLeft" aria-label="Left">⬅️</button>
+      <button class="btn" id="btnRot" aria-label="Rotate">🔄</button>
+      <button class="btn" id="btnSoft" aria-label="Soft Drop">⬇️</button>
+      <button class="btn" id="btnHard" aria-label="Hard Drop">⏬</button>
+      <button class="btn" id="btnRight" aria-label="Right">➡️</button>
     </div>
     <div class="controls">
       <button class="btn" id="muteBtn"></button>
@@ -39,24 +40,54 @@ if (!S.isAr) {
   document.getElementById('l3').textContent = 'Target';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-const WCOLS = 10, HROWS = 16;
-const SHAPES = [[[1,1,1,1]],[[1,1],[1,1]],[[0,1,0],[1,1,1]],[[1,0,0],[1,1,1]],[[0,0,1],[1,1,1]],[[0,1,1],[1,1,0]],[[1,1,0],[0,1,1]]];
+const WCOLS = 10, HROWS = 18;
+const SHAPES = [
+  [[1,1,1,1]],
+  [[1,1],[1,1]],
+  [[0,1,0],[1,1,1]],
+  [[1,0,0],[1,1,1]],
+  [[0,0,1],[1,1,1]],
+  [[0,1,1],[1,1,0]],
+  [[1,1,0],[0,1,1]],
+];
 const COLS = ['#06b6d4','#eab308','#a855f7','#f97316','#3b82f6','#22c55e','#ef4444'];
-let board, cur, lines = 0, cell = 18, loop = null, mission = { rows: 3 };
+const KICKS = [0, -1, 1, -2, 2];
+const LOCK_DELAY = 380;
 
+let board, cur, bag = [], nextIdx = 0, lines = 0, cell = 16;
+let mission = { rows: 4 };
+let lastTs = 0, fallAcc = 0, lockAcc = 0, lockResets = 0;
+
+function getTickMs() {
+  return Math.max(260, 460 - lines * 22);
+}
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
-  cell = Math.max(12, Math.floor(Math.min(((r.width || 300) - 16) / WCOLS, ((r.height || 320) - 12) / HROWS)));
+  cell = Math.max(11, Math.floor(Math.min(((r.width || 300) - 16) / WCOLS, ((r.height || 340) - 10) / HROWS)));
   const w = cell * WCOLS, h = cell * HROWS;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
   canvas.width = w * dpr; canvas.height = h * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+function pullFromBag() {
+  if (!bag.length) {
+    bag = [0, 1, 2, 3, 4, 5, 6];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return bag.pop();
+}
 function newPiece() {
-  const idx = Math.floor(Math.random() * SHAPES.length);
+  const idx = nextIdx;
+  nextIdx = pullFromBag();
   const m = SHAPES[idx].map(r => r.slice());
   cur = { m, x: Math.floor((WCOLS - m[0].length) / 2), y: 0, c: COLS[idx] };
+  fallAcc = 0;
+  lockAcc = 0;
+  lockResets = 0;
   if (collide(cur.m, cur.x, cur.y)) S.endRound(false, lines);
 }
 function collide(m, px, py) {
@@ -67,6 +98,12 @@ function collide(m, px, py) {
   }
   return false;
 }
+function grantLockForgiveness() {
+  if (cur && collide(cur.m, cur.x, cur.y + 1) && lockResets < 6) {
+    lockAcc = 0;
+    lockResets++;
+  }
+}
 function merge() {
   cur.m.forEach((row, r) => row.forEach((v, c) => {
     if (v && cur.y + r >= 0) board[cur.y + r][cur.x + c] = cur.c;
@@ -76,21 +113,55 @@ function merge() {
     if (board[r].every(Boolean)) { board.splice(r, 1); board.unshift(Array(WCOLS).fill(null)); cleared++; r++; }
   }
   if (cleared > 0) {
-    lines += cleared; S.addScore(cleared); S.beep(700, 0.09);
+    lines += cleared;
+    S.addScore(cleared);
+    S.beep(700, 0.09);
     document.getElementById('linesEl').textContent = `${lines}/${mission.rows}`;
+  } else {
+    S.beep(260, 0.03);
   }
-  newPiece();
+  if (!S.isEnded()) newPiece();
 }
 function drawCell(cx, cy, col, ghost) {
   ctx.fillStyle = ghost ? 'rgba(148,163,184,0.22)' : col;
   ctx.beginPath(); ctx.roundRect(cx * cell + 1, cy * cell + 1, cell - 2, cell - 2, 4); ctx.fill();
   if (!ghost) { ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(cx * cell + 3, cy * cell + 2, cell - 6, 3); }
 }
+function drawNextPreview() {
+  const shape = SHAPES[nextIdx];
+  const col = COLS[nextIdx];
+  if (!shape) return;
+  const mc = Math.max(6, Math.floor(cell * 0.48));
+  const bw = Math.max(mc * 4 + 12, 46);
+  const bh = mc * 2 + 20;
+  const bx = WCOLS * cell - bw - 4;
+  const by = 4;
+  ctx.save();
+  ctx.fillStyle = S.isLight ? 'rgba(255,255,255,0.84)' : 'rgba(15,23,42,0.78)';
+  ctx.strokeStyle = S.isLight ? 'rgba(100,116,139,0.35)' : 'rgba(148,163,184,0.32)';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = S.isLight ? '#475569' : '#94a3b8';
+  ctx.font = '700 9px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(S.isAr ? 'التالي' : 'NEXT', bx + bw / 2, by + 3);
+  const sw = shape[0].length * mc, sh = shape.length * mc;
+  const ox = bx + (bw - sw) / 2;
+  const oy = by + 14 + (bh - 16 - sh) / 2;
+  shape.forEach((row, r) => row.forEach((v, c) => {
+    if (!v) return;
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.roundRect(ox + c * mc + 0.7, oy + r * mc + 0.7, mc - 1.4, mc - 1.4, 2); ctx.fill();
+  }));
+  ctx.restore();
+}
 function draw() {
   if (!board) return;
   ctx.clearRect(0, 0, WCOLS * cell, HROWS * cell);
   for (let r = 0; r < HROWS; r++) for (let c = 0; c < WCOLS; c++) {
-    ctx.strokeStyle = 'rgba(148,163,184,0.09)'; ctx.strokeRect(c * cell, r * cell, cell, cell);
+    ctx.strokeStyle = S.isLight ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.09)';
+    ctx.strokeRect(c * cell, r * cell, cell, cell);
     if (board[r][c]) drawCell(c, r, board[r][c], false);
   }
   if (cur) {
@@ -99,41 +170,147 @@ function draw() {
     cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawCell(cur.x + c, gy + r, cur.c, true); }));
     cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawCell(cur.x + c, cur.y + r, cur.c, false); }));
   }
+  drawNextPreview();
 }
-window.shift = function (dx) { if (!S.isEnded() && !collide(cur.m, cur.x + dx, cur.y)) { cur.x += dx; S.beep(360, 0.03); draw(); } };
+window.shift = function (dx) {
+  if (S.isEnded() || !cur) return;
+  if (!collide(cur.m, cur.x + dx, cur.y)) {
+    cur.x += dx;
+    grantLockForgiveness();
+    S.beep(360, 0.03);
+    draw();
+  }
+};
 window.rot = function () {
-  if (S.isEnded()) return;
+  if (S.isEnded() || !cur) return;
   const rm = cur.m[0].map((_, c) => cur.m.map(row => row[c]).reverse());
-  if (!collide(rm, cur.x, cur.y)) { cur.m = rm; S.beep(480, 0.04); draw(); }
+  for (const dx of KICKS) {
+    if (!collide(rm, cur.x + dx, cur.y)) {
+      cur.m = rm;
+      cur.x += dx;
+      grantLockForgiveness();
+      S.beep(480, 0.04);
+      draw();
+      return;
+    }
+  }
+  for (const dx of [0, -1, 1]) {
+    if (!collide(rm, cur.x + dx, cur.y - 1)) {
+      cur.m = rm;
+      cur.x += dx;
+      cur.y -= 1;
+      grantLockForgiveness();
+      S.beep(480, 0.04);
+      draw();
+      return;
+    }
+  }
 };
-window.drop = function () {
-  if (S.isEnded()) return;
+window.softDrop = function () {
+  if (S.isEnded() || !cur) return;
+  if (!collide(cur.m, cur.x, cur.y + 1)) {
+    cur.y++;
+    fallAcc = 0;
+    S.beep(300, 0.02);
+    draw();
+  } else {
+    lockAcc += 160;
+  }
+};
+window.hardDrop = function () {
+  if (S.isEnded() || !cur) return;
   while (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
-  merge(); draw();
+  merge();
+  draw();
 };
+
+function bindHold(el, fn) {
+  let t1 = null, t2 = null;
+  const stop = () => {
+    if (t1) { clearTimeout(t1); t1 = null; }
+    if (t2) { clearInterval(t2); t2 = null; }
+  };
+  el.onpointerdown = e => {
+    e.preventDefault();
+    stop();
+    fn();
+    t1 = setTimeout(() => {
+      t2 = setInterval(() => {
+        if (S.isEnded()) { stop(); return; }
+        fn();
+      }, 75);
+    }, 140);
+  };
+  el.onpointerup = stop;
+  el.onpointercancel = stop;
+  el.onpointerleave = stop;
+  window.addEventListener('blur', stop);
+}
+
+bindHold(document.getElementById('btnLeft'), () => window.shift(-1));
+bindHold(document.getElementById('btnRight'), () => window.shift(1));
+bindHold(document.getElementById('btnSoft'), () => window.softDrop());
+document.getElementById('btnRot').onpointerdown = e => { e.preventDefault(); window.rot(); };
+document.getElementById('btnHard').onpointerdown = e => { e.preventDefault(); window.hardDrop(); };
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft') { e.preventDefault(); window.shift(-1); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); window.shift(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); window.rot(); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); window.softDrop(); }
+  else if (e.key === ' ') { e.preventDefault(); window.hardDrop(); }
+});
+
+function loopStep(ts) {
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016);
+  lastTs = ts;
+  if (!S.isEnded() && board && cur) {
+    const dtMs = dt * 1000;
+    if (!collide(cur.m, cur.x, cur.y + 1)) {
+      lockAcc = 0;
+      fallAcc += dtMs;
+      const tickMs = getTickMs();
+      if (fallAcc >= tickMs) {
+        fallAcc -= tickMs;
+        cur.y++;
+        draw();
+      }
+    } else {
+      fallAcc = 0;
+      lockAcc += dtMs;
+      if (lockAcc >= LOCK_DELAY) {
+        merge();
+        draw();
+      }
+    }
+  }
+  requestAnimationFrame(loopStep);
+}
+
 S.watchCanvas(canvas, () => { resize(); draw(); });
 S.setGoal({
-  target: 3,
+  target: 4,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.rows, lines), max: mission.rows,
-    ar: `أكمل ${mission.rows} صفوف أفقية`, en: `Clear ${mission.rows} full rows`,
+    cur: Math.min(mission.rows, lines),
+    max: mission.rows,
+    ar: `أكمل ${mission.rows} صفوف أفقية`,
+    en: `Clear ${mission.rows} full rows`,
     readyToWin: lines >= mission.rows,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ rows: 3 }, { rows: 4 }, { rows: 5 }]);
-  resize(); board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));
-  lines = 0; document.getElementById('linesEl').textContent = `0/${mission.rows}`;
-  newPiece(); draw();
-  if (loop) clearInterval(loop);
-  loop = setInterval(() => {
-    if (S.isEnded()) return;
-    if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
-    else merge();
-    draw();
-  }, 370);
+  mission = S.pickMission([{ rows: 4 }, { rows: 5 }, { rows: 6 }]);
+  resize();
+  board = Array.from({ length: HROWS }, () => Array(WCOLS).fill(null));
+  lines = 0;
+  bag = [];
+  nextIdx = pullFromBag();
+  document.getElementById('linesEl').textContent = `0/${mission.rows}`;
+  newPiece();
+  draw();
 });
+requestAnimationFrame(loopStep);
 </script>
 </body>
 </html>

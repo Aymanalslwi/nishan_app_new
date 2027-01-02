@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <!-- MIT License | Nishan Game: Fruit Slash (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fruit Slash</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Fruit Slash</title>
+<style>canvas { touch-action: none; }</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">الفواكه</small><strong id="score">0</strong></div>
-      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">30s</strong></div>
-      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
+      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">38s</strong></div>
+      <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🍉</span></div>
   </div>
@@ -18,7 +20,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">قطّع العدد المطلوب من الفواكه قبل نفاد الوقت بقلبين فقط وتجنب القنابل!</div>
+    <div class="hint" id="hint">قطّع الفواكه قبل نفاد الوقت • سقوط 3 فواكه يخصم قلباً وتجنب القنابل!</div>
   </div>
 </div>
 <script>
@@ -27,7 +29,7 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Sliced';
   document.getElementById('l2').textContent = 'Time Left';
   document.getElementById('l3').textContent = 'Lives';
-  document.getElementById('hint').textContent = 'Slice target fruits before time runs out with 2 lives!';
+  document.getElementById('hint').textContent = 'Slice target fruits before time runs out • 3 dropped fruits cost 1 heart!';
 }
 const FRUIT_TYPES = [
   { kind: 'watermelon', c1: '#22c55e', c2: '#ef4444', juice: '#fb7185' },
@@ -36,42 +38,124 @@ const FRUIT_TYPES = [
   { kind: 'lemon', c1: '#ca8a04', c2: '#fde047', juice: '#fef08a' },
   { kind: 'berry', c1: '#6d28d9', c2: '#a855f7', juice: '#d8b4fe' },
 ];
+const GRAVITY = 580;
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
-let W = 320, H = 400, objs = [], slices = [], parts = [], trail = [], lives = 2, sliced = 0, timeLeft = 30, spawnT = 0, lastTs = 0, swiping = false;
-let mission = { fruits: 16, sec: 30 };
+let W = 320, H = 400, objs = [], slices = [], parts = [], trail = [];
+let lives = 3, dropped = 0, sliced = 0, timeLeft = 38, spawnT = 0, lastTs = 0;
+let swiping = false, prevPt = null, activePtrId = null;
+let warnFlash = 0, msgPop = '', msgLife = 0;
+let mission = { fruits: 28, sec: 38 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  W = Math.max(220, r.width || 320);
+  H = Math.max(240, r.height || 400);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
+
+function updateLivesHud() {
+  document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
+}
+
+function loseLife(reasonAr, reasonEn) {
+  lives--;
+  warnFlash = 0.45;
+  msgPop = S.isAr ? reasonAr : reasonEn;
+  msgLife = 0.8;
+  S.beep(160, 0.16);
+  updateLivesHud();
+  if (lives <= 0) S.endRound(false, S.getScore());
+}
+
 function spawnSplash(x, y, col) {
   for (let i = 0; i < 10; i++) {
-    const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.4, sp = 70 + Math.random() * 110;
+    const a = (Math.PI * 2 * i) / 10 + Math.random() * 0.4;
+    const sp = 75 + Math.random() * 115;
     parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 3 + Math.random() * 3, col, life: 0.45 });
   }
 }
-function checkSlice(x, y) {
+
+function segCircleHit(x1, y1, x2, y2, cx, cy, r) {
+  const dx = x2 - x1, dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  let t = 0;
+  if (lenSq > 0.0001) {
+    t = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / lenSq));
+  }
+  const px = x1 + t * dx, py = y1 + t * dy;
+  return Math.hypot(cx - px, cy - py) <= r;
+}
+
+function checkSliceSeg(x1, y1, x2, y2) {
   if (S.isEnded()) return;
   for (let i = objs.length - 1; i >= 0; i--) {
     const o = objs[i];
-    if (Math.hypot(o.x - x, o.y - y) < 31) {
+    const hitR = o.bomb ? o.r + 3 : o.r + 9;
+    if (segCircleHit(x1, y1, x2, y2, o.x, o.y, hitR)) {
       objs.splice(i, 1);
       if (o.bomb) {
-        lives--; S.beep(160, 0.16); spawnSplash(o.x, o.y, '#ef4444');
-        document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
-        if (lives <= 0) S.endRound(false, S.getScore());
+        spawnSplash(o.x, o.y, '#ef4444');
+        loseLife('💣 قنبلة! -❤️', '💣 BOMB! -❤️');
+        if (S.isEnded()) return;
       } else {
-        sliced++; S.addScore(10); S.beep(620, 0.05);
+        sliced++;
+        S.addScore(10);
+        S.beep(620 + Math.min(200, (sliced % 6) * 28), 0.05);
         spawnSplash(o.x, o.y, o.ft.juice);
-        slices.push({ x: o.x, y: o.y, vx: -60, vy: -40, r: o.r, ft: o.ft, half: -1, life: 0.55 });
-        slices.push({ x: o.x, y: o.y, vx: 60, vy: -30, r: o.r, ft: o.ft, half: 1, life: 0.55 });
+        slices.push({ x: o.x, y: o.y, vx: -65, vy: -45, r: o.r, ft: o.ft, half: -1, life: 0.55 });
+        slices.push({ x: o.x, y: o.y, vx: 65, vy: -35, r: o.r, ft: o.ft, half: 1, life: 0.55 });
       }
     }
   }
 }
+
+function launchObj(x, bomb) {
+  const vy = -Math.sqrt(2 * GRAVITY * H * (0.68 + Math.random() * 0.20));
+  const vx = (W / 2 - x) * (0.25 + Math.random() * 0.35);
+  objs.push({
+    x, y: H + 24, r: 22, vx, vy,
+    ang: Math.random() * 6, spin: (Math.random() - 0.5) * 3.5,
+    ft: FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)],
+    bomb,
+  });
+}
+
+function spawnWave() {
+  const fruitCount = Math.random() < 0.58 ? 2 : 1;
+  const waveFruitXs = [];
+  const margin = 38;
+  for (let k = 0; k < fruitCount; k++) {
+    let x = margin + Math.random() * Math.max(20, W - margin * 2);
+    if (waveFruitXs.length) {
+      for (let t = 0; t < 6; t++) {
+        if (waveFruitXs.every(fx => Math.abs(fx - x) >= 34)) break;
+        x = margin + Math.random() * Math.max(20, W - margin * 2);
+      }
+    }
+    waveFruitXs.push(x);
+    launchObj(x, false);
+  }
+  // Optional bomb kept >= 58px away from simultaneous wave fruits
+  if (Math.random() < 0.34) {
+    const recentFruitXs = waveFruitXs.slice();
+    for (const o of objs) {
+      if (!o.bomb && o.y > H - 70 && o.vy < 0) recentFruitXs.push(o.x);
+    }
+    let bombX = null;
+    for (let t = 0; t < 14; t++) {
+      const cand = margin + Math.random() * Math.max(20, W - margin * 2);
+      if (recentFruitXs.every(fx => Math.abs(fx - cand) >= 58)) {
+        bombX = cand;
+        break;
+      }
+    }
+    if (bombX !== null) launchObj(bombX, true);
+  }
+}
+
 function drawFruit(x, y, r, ft, ang) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(ang || 0);
   const g = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.15, 0, 0, r);
@@ -81,6 +165,7 @@ function drawFruit(x, y, r, ft, ang) {
   ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.ellipse(4, -r - 2, 6, 3, -0.4, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
+
 function drawBomb(x, y, r) {
   ctx.save(); ctx.translate(x, y);
   const g = ctx.createRadialGradient(-6, -6, 3, 0, 0, r);
@@ -91,61 +176,178 @@ function drawBomb(x, y, r) {
   ctx.fillStyle = '#ef4444'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✕', 0, 1);
   ctx.restore();
 }
+
 function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
+  if (warnFlash > 0) warnFlash = Math.max(0, warnFlash - dt);
+  if (msgLife > 0) msgLife = Math.max(0, msgLife - dt);
+
   if (!S.isEnded()) {
+    const p = Math.min(1, S.getElapsed() / Math.max(28, mission.sec));
+    const waveGap = 1.24 - p * 0.28; // ~1.24s -> 0.96s
     spawnT += dt;
-    if (spawnT > 0.72) {
+    if (spawnT >= waveGap) {
       spawnT = 0;
-      const count = 1 + Math.floor(Math.random() * 2);
-      for (let k = 0; k < count; k++) {
-        const bomb = Math.random() < 0.25;
-        objs.push({
-          x: 42 + Math.random() * (W - 84), y: H + 24, r: 22,
-          vx: (Math.random() - 0.5) * 100, vy: -(Math.min(550, H * 1.2) + Math.random() * 75),
-          ang: Math.random() * 6, spin: (Math.random() - 0.5) * 3.5,
-          ft: FRUIT_TYPES[Math.floor(Math.random() * FRUIT_TYPES.length)], bomb,
-        });
+      spawnWave();
+    }
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      o.vy += GRAVITY * dt;
+      o.x += o.vx * dt;
+      o.y += o.vy * dt;
+      o.ang += o.spin * dt;
+      if (o.y > H + 46 && o.vy > 0) {
+        objs.splice(i, 1);
+        if (!o.bomb) {
+          dropped++;
+          if (dropped >= 3) {
+            dropped = 0;
+            loseLife('🍉 سقطت 3 فواكه! -❤️', '🍉 3 DROPPED! -❤️');
+          } else {
+            S.beep(260, 0.04);
+          }
+        }
       }
     }
-    for (let i = objs.length - 1; i >= 0; i--) { const o = objs[i]; o.vy += 460 * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.ang += o.spin * dt; if (o.y > H + 60 && o.vy > 0) objs.splice(i, 1); }
-    for (let i = slices.length - 1; i >= 0; i--) { const s = slices[i]; s.vy += 480 * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt; if (s.life <= 0) slices.splice(i, 1); }
-    for (let i = parts.length - 1; i >= 0; i--) { const p = parts[i]; p.vy += 260 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; if (p.life <= 0) parts.splice(i, 1); }
+    for (let i = slices.length - 1; i >= 0; i--) {
+      const s = slices[i];
+      s.vy += GRAVITY * dt; s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.life <= 0) slices.splice(i, 1);
+    }
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const pt = parts[i];
+      pt.vy += 280 * dt; pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt;
+      if (pt.life <= 0) parts.splice(i, 1);
+    }
   }
+
   ctx.clearRect(0, 0, W, H);
-  parts.forEach(p => { ctx.globalAlpha = Math.max(0, p.life * 2); ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); });
+
+  // Subtle dropped-fruit counter badge (0/3)
+  ctx.save();
+  const bx = W - 12, by = 14;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillStyle = dropped >= 2 ? '#f87171' : (S.isLight ? 'rgba(15,23,42,0.7)' : 'rgba(226,232,240,0.75)');
+  const dropLbl = S.isAr ? `سقوط: ${dropped}/3` : `Drops: ${dropped}/3`;
+  ctx.fillText(dropLbl, bx, by + 10);
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.arc(bx - 6 - i * 13, by + 23, 4.2, 0, Math.PI * 2);
+    ctx.fillStyle = i < dropped ? '#ef4444' : (S.isLight ? 'rgba(15,23,42,0.18)' : 'rgba(255,255,255,0.2)');
+    ctx.fill();
+  }
+  ctx.restore();
+
+  parts.forEach(pt => {
+    ctx.globalAlpha = Math.max(0, pt.life * 2);
+    ctx.fillStyle = pt.col;
+    ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
+  });
   ctx.globalAlpha = 1;
-  slices.forEach(s => { ctx.save(); ctx.globalAlpha = Math.max(0, s.life * 1.8); ctx.beginPath(); ctx.arc(s.x, s.y, s.r * 0.85, s.half < 0 ? 0.5 : Math.PI + 0.5, s.half < 0 ? Math.PI + 0.5 : Math.PI * 2 + 0.5); ctx.fillStyle = s.ft.c2; ctx.fill(); ctx.restore(); });
+
+  slices.forEach(s => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, s.life * 1.8);
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r * 0.85, s.half < 0 ? 0.5 : Math.PI + 0.5, s.half < 0 ? Math.PI + 0.5 : Math.PI * 2 + 0.5);
+    ctx.fillStyle = s.ft.c2;
+    ctx.fill();
+    ctx.restore();
+  });
+
   objs.forEach(o => o.bomb ? drawBomb(o.x, o.y, o.r) : drawFruit(o.x, o.y, o.r, o.ft, o.ang));
+
   if (trail.length > 1) {
-    ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(trail[0].x, trail[0].y); for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y); ctx.stroke();
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.9)';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(trail[0].x, trail[0].y);
+    for (let i = 1; i < trail.length; i++) ctx.lineTo(trail[i].x, trail[i].y);
+    ctx.stroke();
     trail = trail.slice(-7);
   }
+
+  if (warnFlash > 0) {
+    ctx.fillStyle = `rgba(239, 68, 68, ${warnFlash * 0.45})`;
+    ctx.fillRect(0, 0, W, H);
+  }
+  if (msgLife > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, msgLife * 2);
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fca5a5';
+    ctx.fillText(msgPop, W / 2, H * 0.42);
+    ctx.restore();
+  }
+
   requestAnimationFrame(step);
 }
-function pt(cx, cy) { const r = canvas.getBoundingClientRect(), x = cx - r.left, y = cy - r.top; trail.push({ x, y }); checkSlice(x, y); }
-canvas.addEventListener('touchstart', e => { swiping = true; trail = []; pt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-canvas.addEventListener('touchmove', e => { if (swiping) pt(e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-canvas.addEventListener('touchend', () => { swiping = false; trail = []; });
-canvas.addEventListener('mousedown', e => { swiping = true; trail = []; pt(e.clientX, e.clientY); });
-canvas.addEventListener('mousemove', e => { if (swiping) pt(e.clientX, e.clientY); });
-canvas.addEventListener('mouseup', () => { swiping = false; trail = []; });
+
+function getPt(e) {
+  const r = canvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+canvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  swiping = true;
+  activePtrId = e.pointerId;
+  trail = [];
+  const p = getPt(e);
+  prevPt = p;
+  trail.push(p);
+  checkSliceSeg(p.x, p.y, p.x, p.y);
+});
+window.addEventListener('pointermove', e => {
+  if (!swiping || e.pointerId !== activePtrId) return;
+  const p = getPt(e);
+  trail.push(p);
+  if (prevPt) checkSliceSeg(prevPt.x, prevPt.y, p.x, p.y);
+  prevPt = p;
+});
+function endSwipe(e) {
+  if (e.pointerId !== undefined && e.pointerId !== activePtrId) return;
+  swiping = false;
+  activePtrId = null;
+  prevPt = null;
+  trail = [];
+}
+window.addEventListener('pointerup', endSwipe);
+window.addEventListener('pointercancel', endSwipe);
+
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 160,
+  target: 280,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.fruits, sliced), max: mission.fruits,
-    ar: `قطّع ${mission.fruits} فاكهة (${timeLeft}ث)`, en: `Slice ${mission.fruits} fruits (${timeLeft}s)`,
+    cur: Math.min(mission.fruits, sliced),
+    max: mission.fruits,
+    ar: `قطّع ${mission.fruits} فاكهة (${timeLeft}ث)`,
+    en: `Slice ${mission.fruits} fruits (${timeLeft}s)`,
     readyToWin: sliced >= mission.fruits,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ fruits: 13, sec: 28 }, { fruits: 16, sec: 30 }, { fruits: 20, sec: 34 }]);
-  resize(); objs = []; slices = []; parts = []; trail = []; lives = 2; sliced = 0; timeLeft = mission.sec; spawnT = 0.5;
-  document.getElementById('livesEl').textContent = '❤️❤️';
+  mission = S.pickMission([{ fruits: 28, sec: 38 }, { fruits: 34, sec: 42 }, { fruits: 40, sec: 46 }]);
+  resize();
+  objs = [];
+  slices = [];
+  parts = [];
+  trail = [];
+  lives = 3;
+  dropped = 0;
+  sliced = 0;
+  timeLeft = mission.sec;
+  spawnT = 0.85;
+  warnFlash = 0;
+  msgLife = 0;
+  prevPt = null;
+  swiping = false;
+  updateLivesHud();
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
 }, () => {
   timeLeft = Math.max(0, timeLeft - 1);

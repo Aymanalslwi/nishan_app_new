@@ -1,14 +1,16 @@
 <!DOCTYPE html>
 <!-- MIT License | Nishan Game: Stack Tower (nishan-sdk) -->
 <html lang="ar">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Stack Tower</title></head>
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Stack Tower</title>
+<style>canvas { touch-action: none; }</style>
+</head>
 <body>
 <div class="wrap">
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
       <div class="pill"><small id="l2">الوقت</small><strong id="timer">0s</strong></div>
-      <div class="pill"><small id="l3">الطابق</small><strong id="lvlEl">1/10</strong></div>
+      <div class="pill"><small id="l3">الطابق</small><strong id="lvlEl">1/16</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>🏗️</span></div>
   </div>
@@ -18,7 +20,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">أسقط الكتل بدقة حتى الوصول للقمة المحددة دون انحراف</div>
+    <div class="hint" id="hint">طابق الكتل بدقة (&lt;5px) • 3 تطابقات مثالية متتالية توسّع الكتلة بوميض ذهبي!</div>
   </div>
 </div>
 <script>
@@ -27,83 +29,247 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Stage Pts';
   document.getElementById('l2').textContent = 'Time';
   document.getElementById('l3').textContent = 'Floor';
-  document.getElementById('hint').textContent = 'Stack blocks accurately to reach the target summit!';
+  document.getElementById('hint').textContent = 'Drop slabs accurately! 3 perfect hits in a row widen your slab!';
 }
 const canvas = document.getElementById('c'), ctx = canvas.getContext('2d');
 const COLS = [['#f97316','#ea580c'],['#f59e0b','#d97706'],['#22c55e','#16a34a'],['#06b6d4','#0284c7'],['#3b82f6','#1d4ed8'],['#8b5cf6','#6d28d9']];
-let W = 320, H = 400, stack = [], cur = null, bursts = [], dir = 1, lastTs = 0, mission = { fl: 10 };
+const BH = 24;
+let W = 320, H = 400, baseW = 134, stack = [], cur = null, bursts = [], cuts = [], dir = 1, lastTs = 0;
+let perfectStreak = 0, goldFlash = 0, bannerText = '', bannerLife = 0;
+let mission = { fl: 16 };
 
 function resize() {
   const r = canvas.parentElement.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  W = Math.max(220, r.width || 320); H = Math.max(240, r.height || 400);
-  canvas.width = W * dpr; canvas.height = H * dpr;
+  W = Math.max(220, r.width || 320);
+  H = Math.max(240, r.height || 400);
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  baseW = Math.min(134, W * 0.42);
+  if (cur) {
+    cur.x = Math.max(0, Math.min(W - cur.w, cur.x));
+  }
 }
+
+function getLayout() {
+  const maxVis = Math.max(6, Math.floor((H - 64) / BH));
+  const offset = Math.max(0, stack.length - maxVis);
+  return { maxVis, offset };
+}
+
+function floorY(idx, offset) {
+  return H - 28 - (idx - offset) * BH;
+}
+
 function spawnCur() {
   const top = stack[stack.length - 1];
-  const sp = 175 + Math.min(200, stack.length * 14);
+  const sp = 185 + Math.min(250, stack.length * 12);
   dir = stack.length % 2 === 0 ? 1 : -1;
-  cur = { x: dir === 1 ? 0 : W - top.w, w: top.w, sp, col: COLS[stack.length % COLS.length] };
+  cur = { x: dir === 1 ? 0 : Math.max(0, W - top.w), w: top.w, sp, col: COLS[stack.length % COLS.length] };
 }
+
 function dropBlock() {
   if (S.isEnded() || !cur) return;
   const prev = stack[stack.length - 1];
-  const left = Math.max(prev.x, cur.x), right = Math.min(prev.x + prev.w, cur.x + cur.w);
+  const { offset } = getLayout();
+  const dropY = floorY(stack.length, offset);
+  const left = Math.max(prev.x, cur.x);
+  const right = Math.min(prev.x + prev.w, cur.x + cur.w);
   const overlap = right - left;
-  if (overlap <= 8) { S.endRound(false, S.getScore()); return; }
-  const perfect = Math.abs(cur.x - prev.x) < 7;
-  const newW = perfect ? prev.w : overlap, newX = perfect ? prev.x : left;
-  stack.push({ x: newX, w: newW, col: cur.col, perfect });
-  S.addScore(perfect ? 15 : 10);
-  S.beep(perfect ? 740 : 480, 0.06);
-  if (perfect) bursts.push({ x: newX, w: newW, idx: stack.length - 1, life: 0.4 });
+
+  if (overlap <= 6) {
+    cuts.push({
+      x: cur.x + cur.w / 2, y: dropY + BH / 2, w: cur.w, h: BH - 2,
+      vx: cur.x < prev.x ? -45 : 45, vy: -30, rot: 0, rotV: cur.x < prev.x ? -2.4 : 2.4,
+      col: cur.col, life: 0.75,
+    });
+    cur = null;
+    S.endRound(false, S.getScore());
+    return;
+  }
+
+  const perfect = Math.abs(cur.x - prev.x) < 5;
+  let newW = perfect ? prev.w : overlap;
+  let newX = perfect ? prev.x : left;
+  let widened = false;
+
+  if (perfect) {
+    perfectStreak++;
+    if (perfectStreak >= 3) {
+      perfectStreak = 0;
+      widened = true;
+      const grownW = Math.min(baseW, prev.w + 6);
+      const growDelta = grownW - prev.w;
+      newW = grownW;
+      newX = Math.max(4, Math.min(W - newW - 4, prev.x - growDelta / 2));
+      goldFlash = 0.45;
+      bannerText = S.isAr ? '✨ 3× مثالي! توسيع +6' : '✨ 3x PERFECT! +6 WIDTH';
+      bannerLife = 0.95;
+      S.beep(784, 0.07, 'triangle');
+      setTimeout(() => S.beep(1046, 0.11, 'triangle'), 75);
+    } else {
+      bannerText = S.isAr ? `✨ مثالي ×${perfectStreak}` : `✨ PERFECT x${perfectStreak}`;
+      bannerLife = 0.55;
+      S.beep(720 + perfectStreak * 70, 0.06);
+    }
+    bursts.push({ x: newX, w: newW, idx: stack.length, life: widened ? 0.55 : 0.38, gold: widened });
+  } else {
+    perfectStreak = 0;
+    S.beep(460, 0.06);
+    // Spawn sliced offcut piece with gravity & rotation
+    if (cur.x < prev.x) {
+      const cw = prev.x - cur.x;
+      if (cw > 1) {
+        cuts.push({
+          x: cur.x + cw / 2, y: dropY + BH / 2, w: cw, h: BH - 2,
+          vx: -46 - Math.random() * 22, vy: -35, rot: 0, rotV: -2.6,
+          col: cur.col, life: 0.72,
+        });
+      }
+    }
+    if (cur.x + cur.w > prev.x + prev.w) {
+      const cx = prev.x + prev.w;
+      const cw = (cur.x + cur.w) - cx;
+      if (cw > 1) {
+        cuts.push({
+          x: cx + cw / 2, y: dropY + BH / 2, w: cw, h: BH - 2,
+          vx: 46 + Math.random() * 22, vy: -35, rot: 0, rotV: 2.6,
+          col: cur.col, life: 0.72,
+        });
+      }
+    }
+  }
+
+  stack.push({ x: newX, w: newW, col: cur.col, perfect, widened });
+  S.addScore(widened ? 20 : perfect ? 15 : 10);
   document.getElementById('lvlEl').textContent = `${stack.length}/${mission.fl}`;
-  if (stack.length >= mission.fl) { S.finishWithWait(true); return; }
+  if (stack.length >= mission.fl) {
+    cur = null;
+    S.finishWithWait(true);
+    return;
+  }
   spawnCur();
 }
+
 function step(ts) {
   const dt = Math.min(0.032, (ts - lastTs) / 1000 || 0.016);
   lastTs = ts;
   if (!S.isEnded() && cur) {
     cur.x += dir * cur.sp * dt;
     if (cur.x <= 0) { cur.x = 0; dir = 1; }
-    if (cur.x + cur.w >= W) { cur.x = W - cur.w; dir = -1; }
+    if (cur.x + cur.w >= W) { cur.x = Math.max(0, W - cur.w); dir = -1; }
   }
-  for (let i = bursts.length - 1; i >= 0; i--) { bursts[i].life -= dt; if (bursts[i].life <= 0) bursts.splice(i, 1); }
+  if (goldFlash > 0) goldFlash = Math.max(0, goldFlash - dt);
+  if (bannerLife > 0) bannerLife = Math.max(0, bannerLife - dt);
+
+  for (let i = bursts.length - 1; i >= 0; i--) {
+    bursts[i].life -= dt;
+    if (bursts[i].life <= 0) bursts.splice(i, 1);
+  }
+  for (let i = cuts.length - 1; i >= 0; i--) {
+    const c = cuts[i];
+    c.vy += 780 * dt;
+    c.x += c.vx * dt;
+    c.y += c.vy * dt;
+    c.rot += c.rotV * dt;
+    c.life -= dt;
+    if (c.life <= 0 || c.y > H + 60) cuts.splice(i, 1);
+  }
+
   ctx.clearRect(0, 0, W, H);
-  const bh = 25, maxVis = Math.floor((H - 60) / bh), offset = Math.max(0, stack.length - maxVis);
+  const { offset } = getLayout();
   const drawBlock = (b, y) => {
-    const gr = ctx.createLinearGradient(b.x, y, b.x, y + bh - 2);
-    gr.addColorStop(0, b.col[0]); gr.addColorStop(1, b.col[1]);
-    ctx.fillStyle = gr; ctx.beginPath(); ctx.roundRect(b.x, y, b.w, bh - 2, 6); ctx.fill();
+    const gr = ctx.createLinearGradient(b.x, y, b.x, y + BH - 2);
+    gr.addColorStop(0, b.col[0]);
+    gr.addColorStop(1, b.col[1]);
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.roundRect(b.x, y, b.w, BH - 2, 6);
+    ctx.fill();
+    if (b.widened) {
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.75)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
   };
-  for (let i = offset; i < stack.length; i++) drawBlock(stack[i], H - 28 - (i - offset) * bh);
-  if (cur) drawBlock(cur, H - 28 - (stack.length - offset) * bh);
-  bursts.forEach(bs => {
-    const y = H - 28 - (bs.idx - offset) * bh;
-    ctx.globalAlpha = Math.max(0, bs.life * 2.5); ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(bs.x - 4, y - 4, bs.w + 8, bh + 6, 8); ctx.stroke();
+
+  for (let i = offset; i < stack.length; i++) drawBlock(stack[i], floorY(i, offset));
+  if (cur) drawBlock(cur, floorY(stack.length, offset));
+
+  // Falling sliced offcut pieces
+  cuts.forEach(c => {
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, c.life * 1.6));
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.rot);
+    const gr = ctx.createLinearGradient(0, -c.h / 2, 0, c.h / 2);
+    gr.addColorStop(0, c.col[0]);
+    gr.addColorStop(1, c.col[1]);
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.roundRect(-c.w / 2, -c.h / 2, c.w, c.h, 5);
+    ctx.fill();
+    ctx.restore();
   });
-  ctx.globalAlpha = 1;
+
+  // Perfect / golden combo bursts
+  bursts.forEach(bs => {
+    const y = floorY(bs.idx, offset);
+    const pad = bs.gold ? 6 + (0.55 - bs.life) * 14 : 4;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, bs.life * 2.2);
+    ctx.strokeStyle = bs.gold ? '#facc15' : '#fef08a';
+    ctx.lineWidth = bs.gold ? 4 : 3;
+    ctx.beginPath();
+    ctx.roundRect(bs.x - pad, y - pad, bs.w + pad * 2, BH - 2 + pad * 2, 8);
+    ctx.stroke();
+    ctx.restore();
+  });
+
+  // Golden screen pulse on 3x perfect combo
+  if (goldFlash > 0) {
+    ctx.save();
+    ctx.fillStyle = `rgba(250, 204, 21, ${goldFlash * 0.42})`;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  if (bannerLife > 0) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, bannerLife * 2);
+    ctx.font = 'bold 17px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fde047';
+    ctx.fillText(bannerText, W / 2, 34);
+    ctx.restore();
+  }
+
   requestAnimationFrame(step);
 }
-canvas.addEventListener('touchstart', e => { e.preventDefault(); dropBlock(); }, { passive: false });
-canvas.addEventListener('mousedown', dropBlock);
+
+canvas.addEventListener('pointerdown', e => { e.preventDefault(); dropBlock(); });
 S.watchCanvas(canvas, resize);
 S.setGoal({
-  target: 100,
+  target: 160,
   autoWin: true,
   customProgress: () => ({
-    cur: Math.min(mission.fl, stack.length), max: mission.fl,
-    ar: `ابنِ ${mission.fl} طوابق`, en: `Build ${mission.fl} floors`,
+    cur: Math.min(mission.fl, stack.length),
+    max: mission.fl,
+    ar: `ابنِ ${mission.fl} طابقاً`,
+    en: `Build ${mission.fl} floors`,
     readyToWin: stack.length >= mission.fl,
   }),
 });
 S.start(() => {
-  mission = S.pickMission([{ fl: 8 }, { fl: 10 }, { fl: 12 }]);
-  resize(); bursts = [];
-  const baseW = Math.min(165, W * 0.50);
+  mission = S.pickMission([{ fl: 16 }, { fl: 20 }, { fl: 24 }]);
+  resize();
+  bursts = [];
+  cuts = [];
+  perfectStreak = 0;
+  goldFlash = 0;
+  bannerLife = 0;
+  baseW = Math.min(134, W * 0.42);
   stack = [{ x: (W - baseW) / 2, w: baseW, col: COLS[0] }];
   document.getElementById('lvlEl').textContent = `1/${mission.fl}`;
   spawnCur();

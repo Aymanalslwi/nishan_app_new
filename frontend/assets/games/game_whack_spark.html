@@ -4,18 +4,20 @@
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Whack Spark</title>
 <style>
   .stage { padding: 14px; }
-  .grid { width: 100%; max-width: 332px; aspect-ratio: 1/1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; direction: ltr; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 11px; direction: ltr; touch-action: manipulation; user-select: none; }
   .hole {
+    box-sizing: border-box;
     background: var(--surface2); border: 2px solid var(--border); border-radius: 22px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     font-size: 34px; cursor: pointer; box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.25);
-    transition: transform 0.1s ease;
+    transition: transform 0.08s ease, border-color 0.1s ease, background 0.1s ease;
   }
   .hole:active { transform: scale(0.92); }
   .hole.bolt { background: radial-gradient(circle, rgba(250, 204, 21, 0.28), rgba(234, 179, 8, 0.08)); border-color: #eab308; }
   .hole.gem { background: radial-gradient(circle, rgba(56, 189, 248, 0.3), rgba(37, 99, 235, 0.1)); border-color: #38bdf8; }
   .hole.bomb { background: radial-gradient(circle, rgba(239, 68, 68, 0.28), rgba(185, 28, 28, 0.08)); border-color: #ef4444; }
-  .hole small { font-size: 10px; font-weight: 900; opacity: 0.85; }
+  .hole.flash { transform: scale(1.05); }
+  .hole small { font-size: 10px; font-weight: 900; opacity: 0.85; min-height: 12px; }
 </style>
 </head>
 <body>
@@ -23,7 +25,7 @@
   <div>
     <div class="hud">
       <div class="pill"><small id="l1">التقدم</small><strong id="score">0</strong></div>
-      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">30s</strong></div>
+      <div class="pill"><small id="l2">العد التنازلي</small><strong id="leftEl">35s</strong></div>
       <div class="pill"><small id="l3">القلوب</small><strong id="livesEl">❤️❤️</strong></div>
     </div>
     <div class="goal-bar" id="goalBar"><span id="goalText">...</span><span>⚡</span></div>
@@ -34,7 +36,7 @@
       <button class="btn" id="muteBtn"></button>
       <button class="btn" id="restartBtn"></button>
     </div>
-    <div class="hint" id="hint">اصطد الشرار (+10) والماس (+20) للهدف قبل انتهاء العد التنازلي بقلبين فقط!</div>
+    <div class="hint" id="hint">اصطد الشرار (+10) والماس (+20) بسرعة وتجنب القنابل قبل نفاد الوقت!</div>
   </div>
 </div>
 <script>
@@ -43,61 +45,176 @@ if (!S.isAr) {
   document.getElementById('l1').textContent = 'Score';
   document.getElementById('l2').textContent = 'Time Left';
   document.getElementById('l3').textContent = 'Lives';
-  document.getElementById('hint').textContent = 'Tap sparks & gems to beat the goal before countdown ends!';
+  document.getElementById('hint').textContent = 'Tap sparks (+10) & gems (+20) fast and dodge bombs before time runs out!';
 }
-let holes = Array(9).fill(''), lives = 2, timeLeft = 30, loop = null, mission = { pts: 150, sec: 30 };
 
-function render() {
-  const g = document.getElementById('grid'); g.innerHTML = '';
-  holes.forEach((h, i) => {
-    const d = document.createElement('div');
-    d.className = 'hole' + (h === '⚡' ? ' bolt' : h === '💎' ? ' gem' : h === '💣' ? ' bomb' : '');
-    const pts = h === '⚡' ? '+10' : h === '💎' ? '+20' : '';
-    d.innerHTML = h ? `<span>${h}</span>${pts ? `<small>${pts}</small>` : ''}` : '';
-    d.onpointerdown = () => hit(i);
-    g.appendChild(d);
-  });
+const gridEl = document.getElementById('grid');
+const holes = [];
+let lives = 2, timeLeft = 35, mission = { pts: 280, sec: 35 };
+let nextTargetAt = 0, nextBombAt = 0, rafRunning = false;
+
+function initGrid() {
+  gridEl.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    const el = document.createElement('div');
+    el.className = 'hole';
+    const iconEl = document.createElement('span');
+    const ptsEl = document.createElement('small');
+    el.appendChild(iconEl);
+    el.appendChild(ptsEl);
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      hit(i);
+    });
+    gridEl.appendChild(el);
+    holes.push({ el, iconEl, ptsEl, kind: '', spawnedAt: 0, expiresAt: 0, lastClearedAt: -9999 });
+  }
+  S.fitGrid(gridEl, 1, 1, 344);
 }
+
+function updateHoleDOM(h) {
+  h.el.className = 'hole' + (h.kind === '⚡' ? ' bolt' : h.kind === '💎' ? ' gem' : h.kind === '💣' ? ' bomb' : '');
+  h.iconEl.textContent = h.kind;
+  h.ptsEl.textContent = h.kind === '⚡' ? '+10' : h.kind === '💎' ? '+20' : '';
+}
+
+function setHole(i, kind, now, lifeMs) {
+  const h = holes[i];
+  if (!h) return;
+  h.kind = kind;
+  if (kind) {
+    h.spawnedAt = now;
+    h.expiresAt = now + lifeMs;
+  } else {
+    h.spawnedAt = 0;
+    h.expiresAt = 0;
+    h.lastClearedAt = now;
+  }
+  updateHoleDOM(h);
+}
+
 function hit(i) {
   if (S.isEnded()) return;
-  const h = holes[i]; if (!h) return;
-  holes[i] = '';
-  if (h === '⚡') { S.addScore(10); S.beep(660, 0.05); }
-  else if (h === '💎') { S.addScore(20); S.beep(880, 0.07); }
-  else if (h === '💣') {
-    lives--; S.beep(180, 0.14);
+  const h = holes[i];
+  if (!h || !h.kind) return;
+  const now = performance.now();
+  const kind = h.kind;
+
+  // 130ms fresh-bomb tap grace window prevents unfair last-millisecond spawns
+  if (kind === '💣' && (now - h.spawnedAt) < 130) return;
+
+  setHole(i, '', now, 0);
+  if (kind === '⚡') {
+    S.addScore(10);
+    S.beep(660, 0.05);
+  } else if (kind === '💎') {
+    S.addScore(20);
+    S.beep(880, 0.07);
+  } else if (kind === '💣') {
+    lives--;
+    S.beep(180, 0.14);
     document.getElementById('livesEl').textContent = '❤️'.repeat(Math.max(0, lives)) || '💔';
     if (lives <= 0) S.endRound(false, S.getScore());
   }
-  render();
 }
-function spawn() {
-  if (S.isEnded()) return;
-  holes = Array(9).fill('');
-  const count = 2 + Math.floor(Math.random() * 2);
-  for (let k = 0; k < count; k++) {
-    const idx = Math.floor(Math.random() * 9), r = Math.random();
-    holes[idx] = r < 0.28 ? '💣' : r < 0.42 ? '💎' : '⚡';
+
+function currentLifeMs() {
+  const p = Math.min(1, S.getElapsed() / Math.max(25, mission.sec));
+  return Math.round(880 - p * 320); // 880ms ramping down to 560ms
+}
+
+function spawnTarget(now) {
+  let activeTargets = 0;
+  const empty = [];
+  for (let i = 0; i < 9; i++) {
+    if (holes[i].kind === '⚡' || holes[i].kind === '💎') activeTargets++;
+    else if (!holes[i].kind) empty.push(i);
   }
-  render();
+  if (activeTargets >= 2 || !empty.length) return;
+  const idx = empty[Math.floor(Math.random() * empty.length)];
+  const kind = Math.random() < 0.22 ? '💎' : '⚡';
+  setHole(idx, kind, now, currentLifeMs());
 }
+
+function spawnBomb(now) {
+  let activeBombs = 0;
+  const safeEmpty = [];
+  for (let i = 0; i < 9; i++) {
+    if (holes[i].kind === '💣') activeBombs++;
+    else if (!holes[i].kind && (now - holes[i].lastClearedAt) >= 480) safeEmpty.push(i);
+  }
+  const maxBombs = S.getElapsed() > 18 ? 2 : 1;
+  if (activeBombs >= maxBombs || !safeEmpty.length) return;
+  const idx = safeEmpty[Math.floor(Math.random() * safeEmpty.length)];
+  setHole(idx, '💣', now, currentLifeMs() + 120);
+}
+
+function loop() {
+  const now = performance.now();
+  if (!S.isEnded()) {
+    let activeTargets = 0;
+    for (let i = 0; i < 9; i++) {
+      const h = holes[i];
+      if (h.kind && now >= h.expiresAt) {
+        setHole(i, '', now, 0);
+      } else if (h.kind === '⚡' || h.kind === '💎') {
+        activeTargets++;
+      }
+    }
+
+    const p = Math.min(1, S.getElapsed() / Math.max(25, mission.sec));
+    if (now >= nextTargetAt) {
+      spawnTarget(now);
+      const baseGap = 860 - p * 180; // ~13–15 pts/s pace (1–2 active targets)
+      nextTargetAt = now + baseGap * (0.86 + Math.random() * 0.28);
+    } else if (activeTargets === 0 && nextTargetAt - now > 220) {
+      nextTargetAt = now + 180;
+    }
+
+    if (now >= nextBombAt) {
+      spawnBomb(now);
+      const bombGap = 1800 - p * 600;
+      nextBombAt = now + bombGap * (0.85 + Math.random() * 0.3);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+initGrid();
+
 S.setGoal({
-  target: 150,
+  target: 280,
   autoWin: true,
   customProgress: (sc) => ({
-    cur: Math.min(mission.pts, sc), max: mission.pts,
-    ar: `اجمع ${mission.pts} نقطة (${timeLeft}ث)`, en: `Score ${mission.pts} pts (${timeLeft}s)`,
+    cur: Math.min(mission.pts, sc),
+    max: mission.pts,
+    ar: `اجمع ${mission.pts} نقطة (${timeLeft}ث)`,
+    en: `Score ${mission.pts} pts (${timeLeft}s)`,
     readyToWin: sc >= mission.pts,
   }),
 });
+
 S.start(() => {
-  mission = S.pickMission([{ pts: 130, sec: 28 }, { pts: 160, sec: 30 }, { pts: 200, sec: 35 }]);
-  lives = 2; timeLeft = mission.sec; holes = Array(9).fill('');
+  mission = S.pickMission([{ pts: 280, sec: 35 }, { pts: 340, sec: 38 }, { pts: 400, sec: 42 }]);
+  lives = 2;
+  timeLeft = mission.sec;
+  const now = performance.now();
+  for (let i = 0; i < 9; i++) {
+    holes[i].kind = '';
+    holes[i].spawnedAt = 0;
+    holes[i].expiresAt = 0;
+    holes[i].lastClearedAt = -9999;
+    updateHoleDOM(holes[i]);
+  }
   document.getElementById('livesEl').textContent = '❤️❤️';
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
-  spawn();
-  if (loop) clearInterval(loop);
-  loop = setInterval(spawn, 690);
+  spawnTarget(now);
+  nextTargetAt = now + 520;
+  nextBombAt = now + 1550;
+  if (!rafRunning) {
+    rafRunning = true;
+    requestAnimationFrame(loop);
+  }
 }, () => {
   timeLeft = Math.max(0, timeLeft - 1);
   document.getElementById('leftEl').textContent = `${timeLeft}s`;
